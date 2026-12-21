@@ -6,21 +6,11 @@ import type {
 } from '../../shared/agent-usage/rate-limits/rate-limit-types'
 import type { GlobalSettings } from '../../shared/settings/global-settings-types'
 import { CLAUDE_USAGE_LIMIT_NOTICE_PERCENT } from '../../shared/agent-accounts/claude/claude-usage-limit-notice'
-import {
-  getManagedAccountDisplayName,
-  getManagedAccountInlineLabel
-} from '../../shared/agent-accounts/managed-account-display-names'
 import { englishTranslate } from '../../shared/i18n/english-translate'
 import { getRuntimeDesktopSurface } from '../runtime/construction/runtime-desktop-surface'
 import type { OwnerNotice } from '../runtime/push/notifications/runtime-mobile-notification-controller'
 
-type NoticeSettings = Pick<
-  GlobalSettings,
-  | 'notifications'
-  | 'claudeUsageLimitNotice'
-  | 'claudeManagedAccounts'
-  | 'managedAccountDisplayNames'
->
+type NoticeSettings = Pick<GlobalSettings, 'notifications' | 'claudeUsageLimitNotice'>
 
 type NoticeWindow = 'session' | 'weekly' | 'fableWeekly'
 
@@ -30,30 +20,9 @@ const WINDOWS: readonly { key: NoticeWindow; percent: number }[] = [
   { key: 'fableWeekly', percent: CLAUDE_USAGE_LIMIT_NOTICE_PERCENT.weekly }
 ]
 
-function accountLabel(provenance: string | undefined, settings: NoticeSettings): string | null {
-  const id = /^profile:([^:]+)/.exec(provenance ?? '')?.[1]
-  const account = settings.claudeManagedAccounts?.find((candidate) => candidate.id === id)
-  return account
-    ? getManagedAccountInlineLabel({
-        email: account.email,
-        displayName: getManagedAccountDisplayName(
-          settings.managedAccountDisplayNames,
-          'claude',
-          account.id
-        )
-      })
-    : null
-}
-
-function noticeText(
-  key: NoticeWindow,
-  window: RateLimitWindow,
-  account: string | null
-): { title: string; body: string } {
+function noticeText(key: NoticeWindow, window: RateLimitWindow): { title: string; body: string } {
   const translate = getRuntimeDesktopSurface().translateNotification ?? englishTranslate
   const values = {
-    account:
-      account ?? translate('accounts.claude.usageLimitNotice.systemAccount', 'Your Claude login'),
     percent: Math.round(window.usedPercent),
     window:
       key === 'session'
@@ -68,12 +37,12 @@ function noticeText(
     body: window.resetDescription
       ? translate(
           'accounts.claude.usageLimitNotice.bodyWithReset',
-          '{{account}} has used {{percent}}% of its {{window}} limit. It resets {{reset}}.',
+          'Your Claude account has used {{percent}}% of its {{window}} limit. It resets {{reset}}.',
           values
         )
       : translate(
           'accounts.claude.usageLimitNotice.body',
-          '{{account}} has used {{percent}}% of its {{window}} limit.',
+          'Your Claude account has used {{percent}}% of its {{window}} limit.',
           values
         )
   }
@@ -144,7 +113,7 @@ export function createClaudeUsageLimitNotices(deps: {
         window: key,
         percent: Math.round(window.usedPercent)
       })
-      deps.notify({ id, ...noticeText(key, window, accountLabel(provenance, settings)) })
+      deps.notify({ id, ...noticeText(key, window) })
     }
   }
 }

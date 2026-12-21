@@ -28568,13 +28568,12 @@
       },
       "organizationSuffix": "Organization ···{{suffix}}",
       "usageLimitNotice": {
-        "systemAccount": "Your Claude login",
         "session": "5-hour",
         "weekly": "weekly",
         "fableWeekly": "Fable weekly",
         "title": "Claude is near its usage limit",
-        "bodyWithReset": "{{account}} has used {{percent}}% of its {{window}} limit. It resets {{reset}}.",
-        "body": "{{account}} has used {{percent}}% of its {{window}} limit."
+        "bodyWithReset": "Your Claude account has used {{percent}}% of its {{window}} limit. It resets {{reset}}.",
+        "body": "Your Claude account has used {{percent}}% of its {{window}} limit."
       },
       "personalOrganization": "Personal",
       "signedInAsOther": "Signed in as {{value0}} instead. Sign in again to use this account",

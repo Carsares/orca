@@ -4,7 +4,7 @@ import type {
   RateLimitState,
   RateLimitWindow
 } from '../../shared/agent-usage/rate-limits/rate-limit-types'
-import type { ClaudeManagedAccount } from '../../shared/agent-accounts/managed-account-types'
+import type { GlobalSettings } from '../../shared/settings/global-settings-types'
 import { getDefaultNotificationSettings } from '../../shared/notifications/notification-settings-defaults'
 import { createClaudeUsageLimitNotices } from './claude-usage-limit-notice'
 
@@ -41,16 +41,12 @@ function state(
   }
 }
 
-type NoticeSettings = Parameters<typeof createClaudeUsageLimitNotices>[0]['settings']
-
-function setup(settings: Partial<ReturnType<NoticeSettings>> = {}) {
+function setup(settings: Partial<GlobalSettings> = {}) {
   let now = NOW
   const notify = vi.fn()
   const onState = createClaudeUsageLimitNotices({
     settings: () => ({
       notifications: getDefaultNotificationSettings(),
-      claudeManagedAccounts: [],
-      managedAccountDisplayNames: {},
       ...settings
     }),
     notify,
@@ -70,12 +66,12 @@ describe('createClaudeUsageLimitNotices', () => {
       {
         id: 'claude-usage-limit:system:session',
         title: 'Claude is near its usage limit',
-        body: 'Your Claude login has used 90% of its 5-hour limit. It resets 3 PM.'
+        body: 'Your Claude account has used 90% of its 5-hour limit. It resets 3 PM.'
       },
       {
         id: 'claude-usage-limit:system:weekly',
         title: 'Claude is near its usage limit',
-        body: 'Your Claude login has used 95% of its weekly limit. It resets 3 PM.'
+        body: 'Your Claude account has used 95% of its weekly limit. It resets 3 PM.'
       }
     ])
   })
@@ -131,26 +127,30 @@ describe('createClaudeUsageLimitNotices', () => {
     expect(muted.notify).not.toHaveBeenCalled()
   })
 
-  it('counts only the selected account and names it', () => {
-    const account: ClaudeManagedAccount = {
+  it('deduplicates by selected account without disclosing its identity', () => {
+    const account = {
       id: 'work',
       email: 'work@example.com',
       managedAuthPath: '/accounts/work',
-      authMethod: 'subscription-oauth',
+      authMethod: 'subscription-oauth' as const,
       createdAt: NOW,
       updatedAt: NOW,
       lastAuthenticatedAt: NOW
     }
-    const { onState, notify } = setup({ claudeManagedAccounts: [account] })
+    const { onState, notify } = setup({
+      claudeManagedAccounts: [account, { ...account, id: 'other', email: 'other@example.com' }],
+      managedAccountDisplayNames: { claude: { work: 'PrivateName' } }
+    })
     const inactive = { ...state({ session: window(99) }).claude! }
     onState(state({ session: window(50) }, inactive))
     expect(notify).not.toHaveBeenCalled()
 
     onState(state({ session: window(93, null), authProvenance: 'profile:work' }))
-    expect(notify).toHaveBeenCalledWith({
-      id: 'claude-usage-limit:profile:work:session',
-      title: 'Claude is near its usage limit',
-      body: 'work@example.com has used 93% of its 5-hour limit.'
-    })
+    onState(state({ session: window(93, null), authProvenance: 'profile:other' }))
+    onState(state({ session: window(96, null), authProvenance: 'profile:work' }))
+    expect(notify.mock.calls.map(([notice]) => notice.body)).toEqual([
+      'Your Claude account has used 93% of its 5-hour limit.',
+      'Your Claude account has used 93% of its 5-hour limit.'
+    ])
   })
 })
