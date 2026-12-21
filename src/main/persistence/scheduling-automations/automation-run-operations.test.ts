@@ -76,16 +76,20 @@ it('keeps a scheduled run distinct from a Run Now row at the same timestamp', ()
 it('keeps a full polling history migratable as in-flight checks finish', () => {
   const source = runOperations()
   const polling = { ...automation, precheck: { command: 'check', timeoutSeconds: 5 } }
-  for (let i = 0; i < 110; i++) {
+  for (let i = 0; i < 112; i++) {
     const run = createAutomationRun(source, polling, slot + i)
     updateAutomationRun(source, {
       runId: run.id,
-      status: i < 98 ? 'completed' : 'skipped_precheck'
+      status: i < 100 ? 'completed' : 'skipped_precheck'
     })
   }
+  const pending = createAutomationRun(source, polling, slot + 112)
+  const completed = createAutomationRun(source, polling, slot + 113)
+  updateAutomationRun(source, { runId: completed.id, status: 'completed' })
+  updateAutomationRun(source, { runId: pending.id, status: 'skipped_precheck' })
   const target = runOperations().state
   target.automations = [polling]
   const { newRuns } = prepareOrcadMigrationAutomationState([], source.state.automationRuns, target)
-  expect(newRuns.filter((run) => run.status === 'completed')).toHaveLength(98)
+  expect(newRuns.filter((run) => run.status === 'completed')).toHaveLength(100)
   expect(newRuns.filter((run) => run.status === 'skipped_precheck')).toHaveLength(10)
 })

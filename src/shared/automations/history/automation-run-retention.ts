@@ -9,6 +9,10 @@ export function skippedPrecheckCapacity(
   return Math.max(limit - realCount, Math.min(limit, 10))
 }
 
+export function isUnresolvedScheduledRun(run: AutomationRun): boolean {
+  return run.trigger === 'scheduled' && (run.status === 'pending' || run.status === 'dispatching')
+}
+
 function isNewerOrEqualRun(a: AutomationRun, b: AutomationRun): boolean {
   return a.createdAt !== b.createdAt ? a.createdAt > b.createdAt : a.scheduledFor >= b.scheduledFor
 }
@@ -37,10 +41,7 @@ export function pruneAutomationRuns(
     for (const run of automationRuns) {
       if (!isFinalAutomationRunStatus(run.status)) {
         protectedIds.add(run.id)
-        if (
-          run.trigger === 'scheduled' &&
-          (run.status === 'pending' || run.status === 'dispatching')
-        ) {
+        if (isUnresolvedScheduledRun(run)) {
           possibleSkips++
         }
       }
@@ -62,12 +63,12 @@ export function pruneAutomationRuns(
     }
     const evictable = automationRuns.filter((run) => !protectedIds.has(run.id))
     const real = evictable.filter((run) => run.status !== 'skipped_precheck')
-    keepNewest(real, limit - protectedIds.size)
-    // Pruning happens at creation, before scheduled checks can become skipped rows.
+    // A pending check cannot displace a completed run until its outcome is known.
+    keepNewest(real, limit - protectedIds.size + possibleSkips)
     const definiteRuns = real.length + protectedIds.size - possibleSkips
     keepNewest(
       evictable.filter((run) => run.status === 'skipped_precheck'),
-      skippedPrecheckCapacity(definiteRuns, limit) - possibleSkips
+      skippedPrecheckCapacity(definiteRuns, limit)
     )
   }
 

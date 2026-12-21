@@ -27,6 +27,7 @@ import type { HostWorktreeTarget } from '../../../shared/worktree/host-qualified
 import { parseWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 import { foldOccurrence, touchAutomation } from './automation-run-occurrence-folding'
 import * as cm from './automation-context-migration'
+import { replaceRunWithRetention } from './automation-run-replacement'
 import * as runTracker from '../loading-store/automation-state/automation-runs-change-tracker'
 
 export type AutomationRunOperations = {
@@ -267,7 +268,7 @@ export function updateAutomationRun(
     return markAutomationRunResultIgnored(guarded.previous)
   }
   const prev = operations.state.automationRuns
-  const { nextRuns, delta } = runTracker.replaceAutomationRunById(prev, result.runId, updated)
+  const { nextRuns, delta } = replaceRunWithRetention(prev, current, updated)
   operations.state.automationRuns = nextRuns
   operations.recordAutomationRunsDelta?.(delta, prev, nextRuns)
   if (!isFinalAutomationRunStatus(current.status) && isFinalAutomationRunStatus(updated.status)) {
