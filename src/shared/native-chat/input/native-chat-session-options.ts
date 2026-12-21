@@ -148,6 +148,14 @@ export type SessionOptionsCliUpdate = {
 }
 
 export type SessionOptionsSurface = {
+  sessionPreset?: {
+    scope: string
+    apply: (preset: {
+      model: string
+      effort: string
+      speed: { id: 'fastMode'; value: boolean } | { id: 'serviceTier'; value: string }
+    }) => Promise<boolean>
+  }
   demandModelCatalog?: () => void
   /** Asks the host whether the chat's own agent CLI is behind; a picker showing another agent asks for that one. */
   checkCliUpdate?: () => void

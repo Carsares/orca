@@ -101,6 +101,7 @@ export function structuredAgentSessionOptionAvailability(
 }
 
 export type StructuredAgentSessionOptionWriteOptions = {
+  sessionOnly?: boolean
   requireConfirmed?: boolean
   onUnconfirmed?: () => void
 }
@@ -156,6 +157,7 @@ export function createStructuredAgentSessionOptionsWriteOwner(read: () => WriteC
       if (
         !admitsStructuredAgentSessionOption(context, id, value) ||
         encoded === null ||
+        (options?.sessionOnly && context.hold) ||
         (options?.requireConfirmed && context.queues)
       ) {
         return false
@@ -201,6 +203,9 @@ export function createStructuredAgentSessionOptionsWriteOwner(read: () => WriteC
         pick?.modelId ?? null,
         undefined,
         (operation) => {
+          if (options?.sessionOnly) {
+            operation.sessionOnly = true
+          }
           receipt = {
             operation,
             controller,

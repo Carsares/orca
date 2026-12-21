@@ -21888,6 +21888,17 @@
   },
   "components": {
     "native-chat": {
+      "modelPresets": {
+        "fast": "快速",
+        "standard": "标准",
+        "failed": "预设未完全应用，请在发送前检查模型、推理强度和速度。",
+        "title": "聊天预设",
+        "storage": "无法保存预设。",
+        "replace": "覆盖",
+        "save": "保存",
+        "cost": "可能产生额外费用",
+        "apply": "应用到当前聊天"
+      },
       "install": {
         "checking": "正在检查 {{agent}} 是否已在此主机上就绪…",
         "cliInstall": "安装",

@@ -23123,6 +23123,17 @@
       "useKnownId": "Use known user ID \"{{value0}}\""
     },
     "native-chat": {
+      "modelPresets": {
+        "fast": "Fast",
+        "standard": "Standard",
+        "failed": "Preset incomplete. Check model, effort and speed before sending.",
+        "title": "Chat presets",
+        "storage": "Could not save preset.",
+        "replace": "Replace",
+        "save": "Save",
+        "cost": "May cost extra",
+        "apply": "Apply to chat"
+      },
       "install": {
         "checking": "Checking whether {{agent}} is ready on this host…",
         "cliInstall": "Install",

@@ -93,6 +93,7 @@ export function resetClientAppVersionForTests(): void {
 }
 
 type NativeChatHarnessSwitcherPopoverProps = {
+  presets?: React.ReactNode
   harnessSwitch: NativeChatHarnessSwitchControl
   model: SessionOptionDescriptor
   options: readonly SessionOptionDescriptor[]
@@ -115,6 +116,7 @@ function HarnessSwitcherBody({
   onSetOption,
   onClose,
   onNotePick,
+  presets,
   paneAgent,
   onPaneChange,
   loadingAgents
@@ -344,6 +346,11 @@ function HarnessSwitcherBody({
       onClose={close}
       footer={
         <>
+          {displayedAgent === activeAgent &&
+          !harnessSwitch.targetSelection &&
+          !harnessSwitch.pendingSwitch
+            ? presets
+            : null}
           <HarnessPendingSwitchNotice harnessSwitch={harnessSwitch} onNotePick={onNotePick} />
           {lockReason ? (
             <div

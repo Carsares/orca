@@ -23,6 +23,7 @@ export type SelectionOperation = {
   key: string
   value: string
   model: string | null
+  sessionOnly?: true
   /** False when remembering must leave the new-chat model alone. */
   adoptsModel?: false
   transmitted: boolean
@@ -94,6 +95,7 @@ export function createStructuredSessionSelectionController(
       )
       const key = operation.key === 'model' ? 'model' : JSON.stringify([model, operation.key])
       if (
+        !operation.sessionOnly &&
         model &&
         value !== null &&
         STRUCTURED_LAUNCH_SEED_OPTION_IDS.some((id) => id === operation.key) &&
