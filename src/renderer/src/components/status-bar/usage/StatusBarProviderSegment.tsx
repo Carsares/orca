@@ -34,7 +34,7 @@ import {
 } from '../../../../../shared/agent-usage/status-copy/usage-error-copy'
 import { getTightestUsageSection, getUsageHeadlineSection } from './usage-headline-sections'
 import { formatBareUsagePercentage } from './usage-percentage-label'
-import { formatUsageChipTitle } from './usage-chip-title'
+import { formatDualUsageChipTitle, formatUsageChipTitle } from './usage-chip-title'
 import { ApiSpendChip } from './ApiSpendChip'
 import { formatBalanceOnlyLabel, formatCompactExtraUsage } from './format-compact-extra-usage'
 import { useTranslate, useIntlLocale } from '@/i18n/use-translate'
@@ -223,6 +223,8 @@ type ProviderSegmentProps = {
   mode?: StatusBarUsageMode
   /** The user's usage setting; the compact look follows it, not the width-driven `mode`. */
   barMode?: StatusBarUsageMode
+  /** Compact: show both stacked quotas labeled instead of only the tightest (#72032). */
+  showBothQuotas?: boolean
   /** Remote host the readings come from; the chip tooltip would otherwise hide the row's. */
   hostLabel?: string
   countdownActive?: boolean
@@ -246,6 +248,7 @@ export function ProviderSegment({
   display,
   mode = 'verbose',
   barMode = mode,
+  showBothQuotas = false,
   hostLabel,
   countdownActive = true,
   measuring = false
@@ -263,7 +266,6 @@ export function ProviderSegment({
       ? getUsageHeadlineSection(p, t, 'all')
       : getTightestUsageSection(p, t, 'all')
     : null
-  const showLabels = mode === 'verbose' || !compact
   // Why: gate only the clock, never the label, so visibility can't change width and re-trigger itself.
   const now = useResetCountdownClock(
     !p
@@ -275,7 +277,10 @@ export function ProviderSegment({
   )
   const activeNow = countdownActive ? now : undefined
   // Why: measuring copies have no clock, so they measure the widest form a lifting block returns to.
-  const sections = getStatusBarUsageSections(p, mode, t, activeNow, !measuring)
+  const sections = getStatusBarUsageSections(p, mode, t, activeNow, !measuring, showBothQuotas)
+  const dualQuotas = showBothQuotas && sections.length > 1
+  // Dual quotas keep their labels even in the narrowed compact form, or the two percents are unreadable.
+  const showLabels = mode === 'verbose' || !compact || dualQuotas
   const groupedBuckets = sections.map((section) => section.window).filter(isGroupedUsagePool)
 
   const compactBar = barMode === 'compact'
@@ -380,7 +385,14 @@ export function ProviderSegment({
   // Why the form, not barMode: a narrow Detailed chip is a bare percent too, so it needs the name.
   const compactTitle =
     mode === 'compact' && (tightest || balanceLabel) && !measuring
-      ? [formatUsageChipTitle(p, sections[0], display, t), hostLabel].filter(Boolean).join('\n')
+      ? [
+          dualQuotas
+            ? formatDualUsageChipTitle(p, sections, display, t)
+            : formatUsageChipTitle(p, sections[0], display, t),
+          hostLabel
+        ]
+          .filter(Boolean)
+          .join('\n')
       : undefined
 
   return (
@@ -414,7 +426,11 @@ export function ProviderSegment({
                   : formatStatusBarSectionLabel(p, section, activeNow, t, sectionPoolLabels)
               }
               display={display}
-              showLabel={showLabels && section.label !== '' && !(compactBar && section.labelFirst)}
+              showLabel={
+                showLabels &&
+                section.label !== '' &&
+                !(compactBar && section.labelFirst && !dualQuotas)
+              }
               labelFirst={section.labelFirst}
               compact={compactBar}
             />
