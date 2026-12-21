@@ -78,9 +78,10 @@ export function listAutomationRunsPage(
   limit = 100,
   cursor?: string
 ) {
-  const runs = state.automationRuns ?? []
-  const selected = automationId ? runs.filter((r) => r.automationId === automationId) : runs.slice()
-  selected.sort(runCursor.compareAutomationRunsNewestFirst)
+  if (automationId) {
+    return runCursor.paginateAutomationRuns(listAutomationRuns(state, automationId), limit, cursor)
+  }
+  const selected = state.automationRuns?.toSorted(runCursor.compareAutomationRunsNewestFirst) ?? []
   const page = runCursor.paginateAutomationRuns(selected, limit, cursor)
   return { ...page, runs: page.runs.map(normalizeRun) }
 }
