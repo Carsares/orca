@@ -2160,6 +2160,8 @@
       "editMemory": "編輯",
       "addMemoryPlaceholder": "記住新的內容…",
       "memoryEmpty": "還沒有儲存任何記憶。",
+      "memoryNoMatch": "沒有符合的記憶。",
+      "searchMemory": "搜尋記憶",
       "saving": "儲存中…",
       "unsaved": "未儲存",
       "saved": "已儲存",

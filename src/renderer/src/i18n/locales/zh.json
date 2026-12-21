@@ -1569,6 +1569,8 @@
       "editMemory": "编辑",
       "addMemoryPlaceholder": "记住新的内容…",
       "memoryEmpty": "还没有保存任何记忆",
+      "memoryNoMatch": "没有匹配的记忆",
+      "searchMemory": "搜索记忆",
       "memoryAlreadySaved": "这条已经在记忆里了",
       "memoryNoFact": "请先输入一些文字",
       "saving": "正在保存…",
