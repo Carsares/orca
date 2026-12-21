@@ -347,7 +347,7 @@ function HarnessSwitcherBody({
       footer={
         <>
           {displayedAgent === activeAgent &&
-          !harnessSwitch.targetSelection &&
+          !harnessSwitch.pickedTargetSelection &&
           !harnessSwitch.pendingSwitch
             ? presets
             : null}
