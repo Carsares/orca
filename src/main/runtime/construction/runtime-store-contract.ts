@@ -1,6 +1,6 @@
 import type { Store } from '../../persistence/loading-store/store'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
-import type { VoiceSettings } from '../../../shared/speech/speech-types'
+import type { WorkerInactivitySettings } from '../../../shared/orchestration/workers/worker-inactivity-settings'
 
 export type RuntimeStore = {
   getRepos: Store['getRepos']
@@ -146,7 +146,7 @@ export type RuntimeStore = {
   removeSparsePreset?: Store['removeSparsePreset']
   getMobileClientTabSelections?: Store['getMobileClientTabSelections']
   setMobileClientTabSelections?: Store['setMobileClientTabSelections']
-  getSettings(): {
+  getSettings(): WorkerInactivitySettings & {
     agentCliUpdateMode?: GlobalSettings['agentCliUpdateMode']
     checkAgentCliUpdates?: boolean
     agentCliAutoUpdatePromptSeen?: boolean
@@ -180,8 +180,6 @@ export type RuntimeStore = {
     deleteAgentTranscriptsWithWorkspace?: GlobalSettings['deleteAgentTranscriptsWithWorkspace']
     nestedWorkerMaxDepth?: GlobalSettings['nestedWorkerMaxDepth']
     orchestrationWorkerAutoReleaseEnabled?: GlobalSettings['orchestrationWorkerAutoReleaseEnabled']
-    orchestrationWorkerNoProgressMinutes?: GlobalSettings['orchestrationWorkerNoProgressMinutes']
-    orchestrationWorkerToolQuietMinutes?: GlobalSettings['orchestrationWorkerToolQuietMinutes']
     orchestrationCoordinatorApprovalsEnabled?: GlobalSettings['orchestrationCoordinatorApprovalsEnabled']
     workspaceDir: string
     nestWorkspaces: boolean
@@ -262,7 +260,7 @@ export type RuntimeStore = {
     mobileEmulatorEnabled?: boolean
     mobileEmulatorDefaultDeviceUdid?: string | null
     machineName?: GlobalSettings['machineName']
-    voice?: VoiceSettings
+    voice?: GlobalSettings['voice']
     claudeAgentTeamsMode?: GlobalSettings['claudeAgentTeamsMode']
     claudeAccountSwitchRunningSessions?: GlobalSettings['claudeAccountSwitchRunningSessions']
     antigravityAccountSwitchRunningSessions?: GlobalSettings['antigravityAccountSwitchRunningSessions']
