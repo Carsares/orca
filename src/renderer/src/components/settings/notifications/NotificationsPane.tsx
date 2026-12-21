@@ -1,8 +1,9 @@
+import { CLAUDE_USAGE_LIMIT_NOTICE_PERCENT } from '../../../../../shared/agent-accounts/claude/claude-usage-limit-notice'
 import { useEffect, useRef, useState } from 'react'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { Button } from '../../ui/button'
-import { BellRing, Bot, CircleDot, EyeOff, MessageCircleQuestion, Siren } from 'lucide-react'
+import { BellRing, Bot, CircleDot, EyeOff, Gauge, MessageCircleQuestion, Siren } from 'lucide-react'
 import { isMac } from '@/app-shell/chrome/app-window-chrome'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { useAppStore } from '@/store/index'
@@ -259,6 +260,23 @@ export function NotificationsPane({
           onToggle={() =>
             void updateNotificationSettings({
               suppressWhenFocused: !notificationSettings.suppressWhenFocused
+            })
+          }
+        />
+
+        <NotificationSettingToggle
+          icon={<Gauge className="size-4" />}
+          label={t('settings.notifications.claudeUsageLimit.label', 'Claude usage near limit')}
+          description={t(
+            'settings.notifications.claudeUsageLimit.description',
+            'The selected Claude account reaches {{session}}% of its 5-hour limit or {{weekly}}% of its weekly limit. Once per window.',
+            CLAUDE_USAGE_LIMIT_NOTICE_PERCENT
+          )}
+          checked={settings.claudeUsageLimitNotice !== false}
+          disabled={!notificationSettings.enabled}
+          onToggle={() =>
+            void updateSettings({
+              claudeUsageLimitNotice: settings.claudeUsageLimitNotice === false
             })
           }
         />
