@@ -3,7 +3,16 @@ import { useEffect, useRef, useState } from 'react'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { Button } from '../../ui/button'
-import { BellRing, Bot, CircleDot, EyeOff, Gauge, MessageCircleQuestion, Siren } from 'lucide-react'
+import {
+  BellRing,
+  Bot,
+  CircleDot,
+  EyeOff,
+  Gauge,
+  MessageCircleQuestion,
+  Siren,
+  Workflow
+} from 'lucide-react'
 import { isMac } from '@/app-shell/chrome/app-window-chrome'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { useAppStore } from '@/store/index'
@@ -150,6 +159,25 @@ export function NotificationsPane({
           onToggle={() =>
             void updateNotificationSettings({
               agentTaskComplete: !notificationSettings.agentTaskComplete
+            })
+          }
+        />
+
+        <NotificationSettingToggle
+          icon={<Workflow className="size-4" />}
+          label={t(
+            'settings.notifications.activeWorkerComplete.label',
+            'Selected worker completion'
+          )}
+          description={t(
+            'settings.notifications.activeWorkerComplete.description',
+            'Show a desktop alert when the worker in the selected chat or terminal finishes a turn, even if Orca is minimized.'
+          )}
+          checked={notificationSettings.notifyActiveWorkerComplete}
+          disabled={!notificationSettings.enabled || !notificationSettings.agentTaskComplete}
+          onToggle={() =>
+            void updateNotificationSettings({
+              notifyActiveWorkerComplete: !notificationSettings.notifyActiveWorkerComplete
             })
           }
         />
