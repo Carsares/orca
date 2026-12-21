@@ -118,6 +118,7 @@ export type AutomationPrecheckResult = {
   stderr: string
   stdoutTruncated: boolean
   stderrTruncated: boolean
+  uncaughtException?: true
   error: string | null
   startedAt: number
   completedAt: number
