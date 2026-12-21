@@ -144,6 +144,7 @@ import {
   AgentActivitySetReadParams
 } from './agent-activity/agent-activity-params'
 import {
+  AgentExportPageParams,
   AgentListParams,
   AgentReadParams,
   AgentSendParams,
@@ -1355,6 +1356,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'accounts.zcodePlanClearApiKey': null,
   'accounts.zcodePlanCredentialsStatus': null,
   'accounts.zcodePlanSaveApiKey': UsageCredentialApiKeyParams,
+  'agent.exportPage': AgentExportPageParams,
   'agent.launch': AgentLaunch,
   'agent.launchReplay': AgentLaunchReplay,
   'agent.list': AgentListParams,
