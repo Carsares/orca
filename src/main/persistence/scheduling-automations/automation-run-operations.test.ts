@@ -1,7 +1,12 @@
 import { expect, it } from 'vitest'
+import { prepareOrcadMigrationAutomationState } from '../migrating-orcad-catalog/destination/orcad-destination-automation-state'
 import type { Automation } from '../../../shared/automations/automation-definition'
 import { getDefaultPersistedState } from '../../../shared/orca-profiles/constants'
-import { createAutomationRun, type AutomationRunOperations } from './automation-run-operations'
+import {
+  createAutomationRun,
+  updateAutomationRun,
+  type AutomationRunOperations
+} from './automation-run-operations'
 
 const slot = Date.parse('2026-11-30T09:30:00Z')
 
@@ -31,18 +36,56 @@ const automation: Automation = {
   updatedAt: slot
 }
 
-it('keeps a scheduled run distinct from a Run Now row at the same timestamp', () => {
-  const operations: AutomationRunOperations = {
+function runOperations(): AutomationRunOperations {
+  return {
     state: getDefaultPersistedState('/home/test'),
     flush: () => {},
     recordManualRun: () => {},
     getWorkspaceDisplayName: () => null
   }
+}
 
+it('retries a skipped one-time precheck at the same deadline and deduplicates the pending retry', () => {
+  const operations = runOperations()
+  const wait = {
+    ...automation,
+    createdAt: slot - 60_000,
+    once: { by: slot },
+    precheck: { command: 'check', timeoutSeconds: 5 }
+  }
+  const first = createAutomationRun(operations, wait, slot)
+  updateAutomationRun(operations, { runId: first.id, status: 'skipped_precheck' })
+
+  const retry = createAutomationRun(operations, wait, slot)
+  expect(retry).toMatchObject({ status: 'pending', runNumber: 2 })
+  expect(createAutomationRun(operations, wait, slot).id).toBe(retry.id)
+  updateAutomationRun(operations, { runId: retry.id, status: 'completed' })
+  expect(createAutomationRun(operations, wait, slot).id).toBe(retry.id)
+})
+
+it('keeps a scheduled run distinct from a Run Now row at the same timestamp', () => {
+  const operations = runOperations()
   const manual = createAutomationRun(operations, automation, slot, 'manual')
   const scheduled = createAutomationRun(operations, automation, slot, 'scheduled')
 
   expect(scheduled.id).not.toBe(manual.id)
   expect(scheduled.trigger).toBe('scheduled')
   expect(createAutomationRun(operations, automation, slot, 'scheduled').id).toBe(scheduled.id)
+})
+
+it('keeps a full polling history migratable as in-flight checks finish', () => {
+  const source = runOperations()
+  const polling = { ...automation, precheck: { command: 'check', timeoutSeconds: 5 } }
+  for (let i = 0; i < 110; i++) {
+    const run = createAutomationRun(source, polling, slot + i)
+    updateAutomationRun(source, {
+      runId: run.id,
+      status: i < 98 ? 'completed' : 'skipped_precheck'
+    })
+  }
+  const target = runOperations().state
+  target.automations = [polling]
+  const { newRuns } = prepareOrcadMigrationAutomationState([], source.state.automationRuns, target)
+  expect(newRuns.filter((run) => run.status === 'completed')).toHaveLength(98)
+  expect(newRuns.filter((run) => run.status === 'skipped_precheck')).toHaveLength(10)
 })

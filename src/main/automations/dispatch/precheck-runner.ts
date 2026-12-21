@@ -6,17 +6,18 @@ import { createOutputSink } from '@orca/process-host/bounded-output-sink'
 import type { ClientChannel } from 'ssh2'
 import type { AutomationPrecheck } from '../../../shared/automations/automation-definition'
 import type { AutomationPrecheckResult } from '../../../shared/automations/history/automation-run'
-import { MAX_AUTOMATION_PRECHECK_OUTPUT_CHARS } from '../../../shared/automations/launch/automation-precheck'
+import {
+  watchPrecheckStderr,
+  decodeByteTail,
+  MAX_PRECHECK_OUTPUT_BYTES,
+  type TailBuffer
+} from './precheck-output'
 import { getSshConnectionManager } from '../../ssh/targets/ssh-target-registry'
 import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
 import { admitSelfInitiatedTreeKill } from '../../pty/process-retirement/own-chromium-tree-kill-guard'
 import { errorMessage } from '../../../shared/errors/error-message'
-import { sliceTailAtCodeUnitLimit } from '../../../shared/text/surrogate-safe-text-slice'
 import { resolveHookCommand } from '../../workspace-hooks/windows-hook-command'
-import {
-  decodeShellOutputTail,
-  decodeWindowsShellOutput
-} from '../../windows/windows-shell-output-decoding'
+import { decodeWindowsShellOutput } from '../../windows/windows-shell-output-decoding'
 
 type AutomationPrecheckExecutionTarget =
   | {
@@ -29,37 +30,6 @@ type AutomationPrecheckExecutionTarget =
       connectionId: string
     }
 
-type TailBuffer = {
-  content: string
-  truncated: boolean
-}
-
-function appendTail(buffer: TailBuffer, chunk: string): TailBuffer {
-  const content = `${buffer.content}${chunk}`
-  if (content.length <= MAX_AUTOMATION_PRECHECK_OUTPUT_CHARS) {
-    return { ...buffer, content }
-  }
-  return {
-    content: sliceTailAtCodeUnitLimit(content, MAX_AUTOMATION_PRECHECK_OUTPUT_CHARS),
-    truncated: true
-  }
-}
-
-// Four bytes per character keeps enough raw output to fill the character cap after decoding.
-const MAX_PRECHECK_OUTPUT_BYTES = MAX_AUTOMATION_PRECHECK_OUTPUT_CHARS * 4
-
-// Decode once at the end so characters split across chunks survive and cmd.exe messages can use its code page.
-function decodeByteTail(
-  sink: ReturnType<typeof createOutputSink>,
-  decode: (bytes: Buffer) => string
-): TailBuffer {
-  const truncated = sink.truncated()
-  return appendTail(
-    { content: '', truncated },
-    decodeShellOutputTail(sink.buffer(), truncated, decode)
-  )
-}
-
 function createPrecheckResult(args: {
   precheck: AutomationPrecheck
   startedAt: number
@@ -68,6 +38,7 @@ function createPrecheckResult(args: {
   exitCode: number | null
   timedOut: boolean
   error: string | null
+  uncaughtException?: boolean
 }): AutomationPrecheckResult {
   const completedAt = Date.now()
   return {
@@ -79,6 +50,7 @@ function createPrecheckResult(args: {
     stderr: args.stderr.content,
     stdoutTruncated: args.stdout.truncated,
     stderrTruncated: args.stderr.truncated,
+    ...(args.uncaughtException ? { uncaughtException: true as const } : {}),
     error: args.error,
     startedAt: args.startedAt,
     completedAt
@@ -156,6 +128,7 @@ function spawnLocalPrecheck(
   return new Promise((resolve) => {
     const stdout = createOutputSink(MAX_PRECHECK_OUTPUT_BYTES, 'tail')
     const stderr = createOutputSink(MAX_PRECHECK_OUTPUT_BYTES, 'tail')
+    const stderrWatch = watchPrecheckStderr(stderr)
     let timedOut = false
     let settled = false
     let timeout: ReturnType<typeof setTimeout> | null = null
@@ -163,6 +136,8 @@ function spawnLocalPrecheck(
     const child = spawn(command, {
       cwd: target.cwd,
       detached: process.platform !== 'win32',
+      // Nothing writes precheck input; an open stdin pipe hangs commands that read to EOF.
+      stdio: ['ignore', 'pipe', 'pipe'],
       env: process.env,
       shell: true,
       windowsHide: true
@@ -185,7 +160,8 @@ function spawnLocalPrecheck(
           stderr: decodeByteTail(stderr, decodeWindowsShellOutput),
           exitCode,
           timedOut,
-          error
+          error,
+          uncaughtException: stderrWatch.seen()
         })
       )
     }
@@ -212,7 +188,7 @@ function spawnLocalPrecheck(
     }, timeoutMs)
 
     child.stdout?.on('data', stdout.write)
-    child.stderr?.on('data', stderr.write)
+    child.stderr?.on('data', stderrWatch.write)
     child.on('error', (error) => {
       settle(null, error.message)
     })
@@ -239,6 +215,7 @@ function runSshChannelPrecheck(args: {
   return new Promise((resolve) => {
     const stdout = createOutputSink(MAX_PRECHECK_OUTPUT_BYTES, 'tail')
     const stderr = createOutputSink(MAX_PRECHECK_OUTPUT_BYTES, 'tail')
+    const stderrWatch = watchPrecheckStderr(stderr)
     let exitCode: number | null = null
     let timedOut = false
     let settled = false
@@ -258,7 +235,8 @@ function runSshChannelPrecheck(args: {
           stderr: decodeByteTail(stderr, decodeUtf8),
           exitCode,
           timedOut,
-          error
+          error,
+          uncaughtException: stderrWatch.seen()
         })
       )
     }
@@ -276,7 +254,7 @@ function runSshChannelPrecheck(args: {
     channel.on('error', fail)
     channel.stderr.on('error', fail)
     channel.on('data', stdout.write)
-    channel.stderr.on('data', stderr.write)
+    channel.stderr.on('data', stderrWatch.write)
     channel.on('exit', (code: number | null) => {
       exitCode = typeof code === 'number' ? code : null
     })

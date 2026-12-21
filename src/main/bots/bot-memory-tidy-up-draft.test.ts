@@ -19,6 +19,9 @@ async function tidy(
     memory: {
       change: async (_botId, _folder, _by, make, beforeWrite) => {
         const change = await make(file, null)
+        if (!change) {
+          return { added: [], removed: [] }
+        }
         await beforeWrite?.(change)
         file = applyBotMemoryChange(file, change)
         return change

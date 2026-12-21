@@ -1,6 +1,13 @@
 import { isFinalAutomationRunStatus, type AutomationRun } from './automation-run'
 
 export const MAX_AUTOMATION_RUNS_PER_AUTOMATION = 100
+// Leave room for legacy histories that used the full shared limit.
+export function skippedPrecheckCapacity(
+  realCount: number,
+  limit = MAX_AUTOMATION_RUNS_PER_AUTOMATION
+): number {
+  return Math.max(limit - realCount, Math.min(limit, 10))
+}
 
 function isNewerOrEqualRun(a: AutomationRun, b: AutomationRun): boolean {
   return a.createdAt !== b.createdAt ? a.createdAt > b.createdAt : a.scheduledFor >= b.scheduledFor
@@ -26,9 +33,16 @@ export function pruneAutomationRuns(
       }
     }
     const protectedIds = new Set<string>()
+    let possibleSkips = 0
     for (const run of automationRuns) {
       if (!isFinalAutomationRunStatus(run.status)) {
         protectedIds.add(run.id)
+        if (
+          run.trigger === 'scheduled' &&
+          (run.status === 'pending' || run.status === 'dispatching')
+        ) {
+          possibleSkips++
+        }
       }
     }
     for (const run of newestByPty.values()) {
@@ -37,18 +51,24 @@ export function pruneAutomationRuns(
     for (const id of protectedIds) {
       kept.add(id)
     }
-    const remaining = Math.max(0, limit - protectedIds.size)
-    if (remaining === 0) {
-      continue
+    const keepNewest = (group: AutomationRun[], max: number): void => {
+      // Order by append createdAt then scheduledFor for stable same-millisecond eviction.
+      if (group.length > max) {
+        group.sort((a, b) => b.createdAt - a.createdAt || b.scheduledFor - a.scheduledFor)
+      }
+      for (const run of group.slice(0, Math.max(0, max))) {
+        kept.add(run.id)
+      }
     }
     const evictable = automationRuns.filter((run) => !protectedIds.has(run.id))
-    // Order by append createdAt then scheduledFor for stable same-millisecond eviction.
-    if (evictable.length > remaining) {
-      evictable.sort((a, b) => b.createdAt - a.createdAt || b.scheduledFor - a.scheduledFor)
-    }
-    for (const run of evictable.slice(0, remaining)) {
-      kept.add(run.id)
-    }
+    const real = evictable.filter((run) => run.status !== 'skipped_precheck')
+    keepNewest(real, limit - protectedIds.size)
+    // Pruning happens at creation, before scheduled checks can become skipped rows.
+    const definiteRuns = real.length + protectedIds.size - possibleSkips
+    keepNewest(
+      evictable.filter((run) => run.status === 'skipped_precheck'),
+      skippedPrecheckCapacity(definiteRuns, limit) - possibleSkips
+    )
   }
 
   // Survivors keep their original append order — callers index by position.
