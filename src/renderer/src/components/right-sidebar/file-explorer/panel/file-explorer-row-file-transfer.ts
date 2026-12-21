@@ -1,5 +1,14 @@
+import { getSelectedFolderTwinHostId } from '@/lib/workspace/ownership/folder-workspace-runtime-owner'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
+import {
+  remoteFileClipboardUrl,
+  resolveRemoteFileUrlTarget
+} from '@/components/editor/monaco/remote-file-url-target'
+import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
+import { getRuntimeGitRemoteFileUrl } from '@/runtime/source-control/git/runtime-git-working-tree-client'
+import { useAppStore } from '@/store/index'
+import { captureFileExplorerOperationGuard } from '../navigation/file-explorer-operation-owner'
 import { extractIpcErrorMessage } from '@/runtime/errors/ipc-error'
 import { downloadRuntimeFile } from '@/runtime/files/reads/runtime-file-read-client'
 import { showDownloadedFileToast } from '@/lib/files/download/downloaded-file-toast'
@@ -62,5 +71,88 @@ export async function copyFileToOsClipboard(
     }
   } catch (error) {
     toast.error(extractIpcErrorMessage(error, failureMessage))
+  }
+}
+
+let latestRemoteUrlCopy = 0
+
+export async function copyRemoteFileUrl(node: TreeNode, worktreeId: string): Promise<void> {
+  const request = ++latestRemoteUrlCopy
+  try {
+    const guard = captureFileExplorerOperationGuard(worktreeId, node.operationOwner)
+    const file = {
+      worktreeId,
+      filePath: node.path,
+      relativePath: node.relativePath,
+      runtimeEnvironmentId: runtimeTargetEnvironmentId(guard.route.target)
+    }
+    const resolveTarget = () => {
+      const state = useAppStore.getState()
+      return state.activeWorktreeId === worktreeId
+        ? resolveRemoteFileUrlTarget(
+            state,
+            file,
+            node.relativePath,
+            getSelectedFolderTwinHostId(state, worktreeId)
+          )
+        : null
+    }
+    const resolved = resolveTarget()
+    if (!resolved || (resolved.git.target.kind === 'local' && resolved.git.connectionId)) {
+      return
+    }
+
+    const isCurrent = () => {
+      if (request !== latestRemoteUrlCopy) {
+        return false
+      }
+      try {
+        guard.assertCurrent()
+        // A folder can keep the same host while a different child repo takes over the path.
+        const current = resolveTarget()
+        if (
+          !current ||
+          current.git.worktreeId !== resolved.git.worktreeId ||
+          current.git.worktreePath !== resolved.git.worktreePath ||
+          current.git.connectionId !== resolved.git.connectionId ||
+          current.relativePath !== resolved.relativePath
+        ) {
+          return false
+        }
+        return true
+      } catch {
+        return false
+      }
+    }
+    try {
+      // The editor RPC requires a line. All supported hosts put it in the fragment.
+      const url = await getRuntimeGitRemoteFileUrl(resolved.git, {
+        relativePath: resolved.relativePath,
+        line: 1
+      })
+      if (!isCurrent()) {
+        return
+      }
+      if (!url) {
+        throw new Error('Missing remote URL')
+      }
+      const link = remoteFileClipboardUrl(url)
+      if (!link) {
+        throw new Error('Invalid remote URL')
+      }
+      await window.api.ui.writeClipboardText(link, isCurrent)
+    } catch {
+      if (!isCurrent()) {
+        return
+      }
+      toast.error(
+        translate(
+          'auto.components.editor.richMarkdownLinkClipboard.copyLinkFailed',
+          'Failed to copy link'
+        )
+      )
+    }
+  } catch {
+    // The Explorer owner changed before the request could start.
   }
 }

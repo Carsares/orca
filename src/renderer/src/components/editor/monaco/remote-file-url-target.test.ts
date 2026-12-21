@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { AppState } from '@/store/types'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import { folderWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
-import { resolveRemoteFileUrlTarget } from './remote-file-url-target'
+import { remoteFileClipboardUrl, resolveRemoteFileUrlTarget } from './remote-file-url-target'
 
 function folderState(folderPath: string, repoPath: string, connectionId?: string): AppState {
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the resolver reads only these slices
@@ -25,6 +25,42 @@ function folderFile(filePath: string, relativePath: string): OpenFile {
 }
 
 describe('resolveRemoteFileUrlTarget in a folder workspace', () => {
+  it('isolates identical child paths by selected folder host and rejects ambiguity', () => {
+    const state = folderState('/ws', '/ws/app')
+    const file = folderFile('/ws/app/a.ts', 'app/a.ts')
+    state.activeWorktreeId = file.worktreeId
+    state.folderWorkspaces[0].executionHostId = 'local'
+    state.folderWorkspaces = [
+      ...state.folderWorkspaces,
+      {
+        ...state.folderWorkspaces[0],
+        executionHostId: 'ssh:box',
+        connectionId: 'box'
+      }
+    ]
+    state.repos = [
+      ...state.repos,
+      {
+        ...state.repos[0],
+        id: 'other',
+        executionHostId: 'ssh:box',
+        connectionId: 'box'
+      }
+    ]
+    const resolve = () =>
+      resolveRemoteFileUrlTarget(
+        state,
+        file,
+        file.relativePath,
+        state.activeWorkspaceExecutionHostId ?? undefined
+      )
+    expect(resolve()).toBeNull()
+    state.activeWorkspaceExecutionHostId = 'local'
+    expect(resolve()?.git.worktreeId).toBe('r::/ws/app')
+    state.activeWorkspaceExecutionHostId = 'ssh:box'
+    expect(resolve()?.git.connectionId).toBe('box')
+  })
+
   it.each([
     ['/ws', '/ws/app', '/ws/app/src/a.ts'],
     // The folder and the repo can name one WSL directory through different UNC hosts.
@@ -60,4 +96,16 @@ describe('resolveRemoteFileUrlTarget in a folder workspace', () => {
 
     expect(resolveRemoteFileUrlTarget(state, file, file.relativePath)).toBeNull()
   })
+})
+
+it('rejects credentials or unexpected query data before copying a remote file link', () => {
+  expect(
+    remoteFileClipboardUrl('https://user:secret@github.com/org/repo/blob/main/a.ts')
+  ).toBeNull()
+  expect(
+    remoteFileClipboardUrl('https://github.com/org/repo/blob/main/a.ts?token=secret')
+  ).toBeNull()
+  expect(
+    remoteFileClipboardUrl('https://bitbucket.org/org/repo/src/sha/a.ts?at=topic%2Fa#a.ts-1')
+  ).toBe('https://bitbucket.org/org/repo/src/sha/a.ts?at=topic%2Fa')
 })
