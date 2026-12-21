@@ -22,10 +22,7 @@ import {
   nextAutomationRunNumber,
   pruneAutomationRuns
 } from '../../../shared/automations/history/automation-run-retention'
-import {
-  compareAutomationRunsNewestFirst,
-  paginateAutomationRuns
-} from '../../../shared/automations/history/automation-run-cursor'
+import * as runCursor from '../../../shared/automations/history/automation-run-cursor'
 import type { HostWorktreeTarget } from '../../../shared/worktree/host-qualified-identity'
 import { parseWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 import { foldOccurrence, touchAutomation } from './automation-run-occurrence-folding'
@@ -44,20 +41,18 @@ export type AutomationRunOperations = {
   getWorkspaceDisplayName: (workspaceId: string | null | undefined) => string | null
 }
 
+function normalizeRun(run: ReadonlyAutomationRun): ReadonlyAutomationRun {
+  return { ...run, precheckResult: cm.normalizeAutomationPrecheckResult(run.precheckResult) }
+}
+
 function normalizedNewestFirst(runs: readonly AutomationRun[]): readonly ReadonlyAutomationRun[] {
-  return runs
-    .map((run) => ({
-      ...run,
-      precheckResult: cm.normalizeAutomationPrecheckResult(run.precheckResult)
-    }))
-    .sort(compareAutomationRunsNewestFirst)
+  return runs.map(normalizeRun).sort(runCursor.compareAutomationRunsNewestFirst)
 }
 
 export function listAutomationRuns(state: PersistedState, automationId?: string) {
   const runs = state.automationRuns ?? []
-  return normalizedNewestFirst(
-    automationId ? runs.filter((r) => r.automationId === automationId) : runs
-  )
+  const selected = automationId ? runs.filter((r) => r.automationId === automationId) : runs
+  return normalizedNewestFirst(selected)
 }
 
 /** Each named automation's runs, newest first, from one pass over the run history. */
@@ -82,7 +77,11 @@ export function listAutomationRunsPage(
   limit = 100,
   cursor?: string
 ) {
-  return paginateAutomationRuns(listAutomationRuns(state, automationId), limit, cursor)
+  const runs = state.automationRuns ?? []
+  const selected = automationId ? runs.filter((r) => r.automationId === automationId) : runs.slice()
+  selected.sort(runCursor.compareAutomationRunsNewestFirst)
+  const page = runCursor.paginateAutomationRuns(selected, limit, cursor)
+  return { ...page, runs: page.runs.map(normalizeRun) }
 }
 
 export function createAutomationRun(
