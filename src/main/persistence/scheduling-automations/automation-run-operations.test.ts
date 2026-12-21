@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { prepareOrcadMigrationAutomationState } from '../migrating-orcad-catalog/destination/orcad-destination-automation-state'
 import type { Automation } from '../../../shared/automations/automation-definition'
 import { getDefaultPersistedState } from '../../../shared/orca-profiles/constants'
 import {
@@ -70,4 +71,21 @@ it('keeps a scheduled run distinct from a Run Now row at the same timestamp', ()
   expect(scheduled.id).not.toBe(manual.id)
   expect(scheduled.trigger).toBe('scheduled')
   expect(createAutomationRun(operations, automation, slot, 'scheduled').id).toBe(scheduled.id)
+})
+
+it('keeps a full polling history migratable as in-flight checks finish', () => {
+  const source = runOperations()
+  const polling = { ...automation, precheck: { command: 'check', timeoutSeconds: 5 } }
+  for (let i = 0; i < 110; i++) {
+    const run = createAutomationRun(source, polling, slot + i)
+    updateAutomationRun(source, {
+      runId: run.id,
+      status: i < 98 ? 'completed' : 'skipped_precheck'
+    })
+  }
+  const target = runOperations().state
+  target.automations = [polling]
+  const { newRuns } = prepareOrcadMigrationAutomationState([], source.state.automationRuns, target)
+  expect(newRuns.filter((run) => run.status === 'completed')).toHaveLength(98)
+  expect(newRuns.filter((run) => run.status === 'skipped_precheck')).toHaveLength(10)
 })

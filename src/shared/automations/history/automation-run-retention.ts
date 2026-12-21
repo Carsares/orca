@@ -33,9 +33,16 @@ export function pruneAutomationRuns(
       }
     }
     const protectedIds = new Set<string>()
+    let possibleSkips = 0
     for (const run of automationRuns) {
       if (!isFinalAutomationRunStatus(run.status)) {
         protectedIds.add(run.id)
+        if (
+          run.trigger === 'scheduled' &&
+          (run.status === 'pending' || run.status === 'dispatching')
+        ) {
+          possibleSkips++
+        }
       }
     }
     for (const run of newestByPty.values()) {
@@ -56,10 +63,11 @@ export function pruneAutomationRuns(
     const evictable = automationRuns.filter((run) => !protectedIds.has(run.id))
     const real = evictable.filter((run) => run.status !== 'skipped_precheck')
     keepNewest(real, limit - protectedIds.size)
-    // Why: a polling precheck's skipped rows get their own cap so they never evict real runs.
+    // Pruning happens at creation, before scheduled checks can become skipped rows.
+    const definiteRuns = real.length + protectedIds.size - possibleSkips
     keepNewest(
       evictable.filter((run) => run.status === 'skipped_precheck'),
-      skippedPrecheckCapacity(real.length + protectedIds.size, limit)
+      skippedPrecheckCapacity(definiteRuns, limit) - possibleSkips
     )
   }
 
