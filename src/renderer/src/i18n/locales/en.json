@@ -24243,6 +24243,11 @@
         "orcaBrowserFailed": "Couldn't open {{value0}} in the Orca Browser"
       },
       "contextUsage": {
+        "toolResults": "Tool results",
+        "toolCalls": "Tool calls",
+        "assistantMessages": "Assistant messages",
+        "userMessages": "User messages",
+        "otherMessages": "Other message tokens",
         "label": "Context {{used}} of {{window}} tokens, {{percent}}% used",
         "percentLabel": "Context {{percent}}% used",
         "title": "Context",

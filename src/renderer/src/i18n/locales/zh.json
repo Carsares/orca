@@ -22986,6 +22986,11 @@
         "orcaBrowserFailed": "无法在 Orca 浏览器中打开 {{value0}}"
       },
       "contextUsage": {
+        "toolResults": "工具结果",
+        "toolCalls": "工具调用",
+        "assistantMessages": "助手消息",
+        "userMessages": "用户消息",
+        "otherMessages": "其他消息用量",
         "label": "上下文 {{used}}/{{window}} token，已用 {{percent}}%",
         "title": "上下文",
         "estimated": "根据上一次响应的估算值",
