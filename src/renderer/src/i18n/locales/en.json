@@ -23136,6 +23136,17 @@
       "useKnownId": "Use known user ID \"{{value0}}\""
     },
     "native-chat": {
+      "modelPresets": {
+        "fast": "Fast",
+        "standard": "Standard",
+        "failed": "Preset incomplete. Check model, effort and speed before sending.",
+        "title": "Chat presets",
+        "storage": "Could not save preset.",
+        "replace": "Replace",
+        "save": "Save",
+        "cost": "May cost extra",
+        "apply": "Apply to chat"
+      },
       "install": {
         "checking": "Checking whether {{agent}} is ready on this host…",
         "cliInstall": "Install",
@@ -24245,6 +24256,11 @@
         "orcaBrowserFailed": "Couldn't open {{value0}} in the Orca Browser"
       },
       "contextUsage": {
+        "toolResults": "Tool results",
+        "toolCalls": "Tool calls",
+        "assistantMessages": "Assistant messages",
+        "userMessages": "User messages",
+        "otherMessages": "Other message tokens",
         "label": "Context {{used}} of {{window}} tokens, {{percent}}% used",
         "percentLabel": "Context {{percent}}% used",
         "title": "Context",
@@ -35689,6 +35705,10 @@
     }
   },
   "activityInbox": {
+    "groupByBot": "Group by bot",
+    "groupLabelUnread": "{{label}}, {{count}} unread",
+    "otherActivity": "Other activity",
+    "unreadCount": "{{count}} unread",
     "accessRequest": "{{name}} asked for access",
     "accessContext": "Access request · {{source}}",
     "caughtUp": "You’re all caught up",

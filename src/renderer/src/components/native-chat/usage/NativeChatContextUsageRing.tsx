@@ -71,6 +71,23 @@ function ContextUsageRowList({
   rows: ReturnType<typeof keyContextUsageRows>
   className: string
 }): React.JSX.Element {
+  const t = useTranslate()
+  const label = (name: string): string => {
+    switch (name) {
+      case 'Tool results':
+        return t('components.native-chat.contextUsage.toolResults', 'Tool results')
+      case 'Tool calls':
+        return t('components.native-chat.contextUsage.toolCalls', 'Tool calls')
+      case 'Assistant messages':
+        return t('components.native-chat.contextUsage.assistantMessages', 'Assistant messages')
+      case 'User messages':
+        return t('components.native-chat.contextUsage.userMessages', 'User messages')
+      case 'Other message tokens':
+        return t('components.native-chat.contextUsage.otherMessages', 'Other message tokens')
+      default:
+        return name
+    }
+  }
   return (
     <ul className={cn('space-y-1 text-xs', className)}>
       {rows.map(({ key, row }) => (
@@ -81,10 +98,11 @@ function ContextUsageRowList({
               row.deferred ? 'text-muted-foreground' : 'text-foreground'
             )}
           >
-            {row.name}
+            {label(row.name)}
           </span>
           <span className="shrink-0 tabular-nums text-muted-foreground">
-            {row.deferred ? formatContextTokenCount(row.tokens) : `${row.percentage}%`}
+            {formatContextTokenCount(row.tokens)}
+            {row.deferred ? null : ` · ${row.percentage}%`}
           </span>
         </li>
       ))}

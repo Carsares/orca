@@ -21892,6 +21892,17 @@
   },
   "components": {
     "native-chat": {
+      "modelPresets": {
+        "fast": "快速",
+        "standard": "标准",
+        "failed": "预设未完全应用，请在发送前检查模型、推理强度和速度。",
+        "title": "聊天预设",
+        "storage": "无法保存预设。",
+        "replace": "覆盖",
+        "save": "保存",
+        "cost": "可能产生额外费用",
+        "apply": "应用到当前聊天"
+      },
       "install": {
         "checking": "正在检查 {{agent}} 是否已在此主机上就绪…",
         "cliInstall": "安装",
@@ -22979,6 +22990,11 @@
         "orcaBrowserFailed": "无法在 Orca 浏览器中打开 {{value0}}"
       },
       "contextUsage": {
+        "toolResults": "工具结果",
+        "toolCalls": "工具调用",
+        "assistantMessages": "助手消息",
+        "userMessages": "用户消息",
+        "otherMessages": "其他消息用量",
         "label": "上下文 {{used}}/{{window}} token，已用 {{percent}}%",
         "title": "上下文",
         "estimated": "根据上一次响应的估算值",
@@ -35575,6 +35591,10 @@
     }
   },
   "activityInbox": {
+    "groupByBot": "按 Bot 分组",
+    "groupLabelUnread": "{{label}}，{{count}} 条未读",
+    "otherActivity": "其他动态",
+    "unreadCount": "{{count}} 条未读",
     "accessRequest": "{{name}} 请求访问权限",
     "accessContext": "访问请求 · {{source}}",
     "caughtUp": "已全部处理",

@@ -1,3 +1,4 @@
+import { applyNativeChatModelPreset } from '../controls/native-chat-model-presets'
 import { useNativeChatPaneLifetimeEffect } from '../../../pane/ownership/native-chat-pane-lifetime'
 import { runtimeTargetForOwnerEnvironment } from '@/runtime/rpc/targets/runtime-client-target'
 import {
@@ -187,6 +188,30 @@ export function useStructuredAgentSessionOptions(args: StructuredAgentSessionOpt
   const optionSurface = useMemo<SessionOptionsSurface>(
     () => ({
       getSnapshot: () => optionSnapshot,
+      ...(transportEnabled && fence !== null && !providerStarting
+        ? {
+            sessionPreset: {
+              scope: JSON.stringify([environmentId, agent]),
+              apply: (preset: Parameters<typeof applyNativeChatModelPreset>[0]) =>
+                applyNativeChatModelPreset(
+                  preset,
+                  () => {
+                    const current = writeContextRef.current()
+                    return isCurrentContext() &&
+                      current.controller === controller &&
+                      current.ready &&
+                      !current.providerStarting &&
+                      !current.hold &&
+                      !controller.pendingId()
+                      ? current.snapshot
+                      : []
+                  },
+                  (id, value) =>
+                    setStructuredOption(id, value, { sessionOnly: true, requireConfirmed: true })
+                )
+            }
+          }
+        : {}),
       demandModelCatalog,
       checkCliUpdate,
       ...(surfaceCliUpdate ? { cliUpdate: surfaceCliUpdate } : {}),
@@ -195,7 +220,22 @@ export function useStructuredAgentSessionOptions(args: StructuredAgentSessionOpt
       invokeAction: async () => ({ snapshot: optionSnapshot }),
       subscribe: () => () => {}
     }),
-    [setOption, optionSnapshot, demandModelCatalog, checkCliUpdate, writer, surfaceCliUpdate]
+    [
+      environmentId,
+      agent,
+      transportEnabled,
+      fence,
+      providerStarting,
+      isCurrentContext,
+      controller,
+      setStructuredOption,
+      setOption,
+      optionSnapshot,
+      demandModelCatalog,
+      checkCliUpdate,
+      writer,
+      surfaceCliUpdate
+    ]
   )
 
   const steerInterrupts =

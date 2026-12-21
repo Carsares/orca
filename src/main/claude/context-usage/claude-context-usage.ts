@@ -134,6 +134,53 @@ function categoryName(value: unknown): string | null {
   return name.length > 0 && name.length <= MAX_CONTEXT_CATEGORY_NAME_CHARS ? name : null
 }
 
+// Keep only aggregate counts. Attachment estimates can include unsent hook output.
+function splitMessageUsage(
+  categories: AgentSessionContextUsageCategory[],
+  breakdown: unknown
+): void {
+  if (!isRecord(breakdown)) {
+    return
+  }
+  const messages = categories.filter((row) => row.name === 'Messages' && !row.deferred)
+  const [parent] = messages
+  if (!parent || messages.length !== 1 || !Number.isSafeInteger(parent.tokens)) {
+    return
+  }
+  const parts: AgentSessionContextUsageCategory[] = []
+  let remaining = parent.tokens
+  for (const [key, name] of [
+    ['toolResultTokens', 'Tool results'],
+    ['toolCallTokens', 'Tool calls'],
+    ['assistantMessageTokens', 'Assistant messages'],
+    ['userMessageTokens', 'User messages']
+  ] as const) {
+    const tokens = breakdown[key]
+    if (tokens === undefined || tokens === 0) {
+      continue
+    }
+    if (
+      typeof tokens !== 'number' ||
+      !Number.isSafeInteger(tokens) ||
+      tokens < 0 ||
+      tokens > remaining
+    ) {
+      return
+    }
+    remaining -= tokens
+    parts.push({ name, tokens })
+  }
+  if (!parts.length) {
+    return
+  }
+  if (remaining) {
+    parts.push({ name: 'Other message tokens', tokens: remaining })
+  }
+  if (categories.length - 1 + parts.length <= MAX_CONTEXT_CATEGORIES) {
+    categories.splice(categories.indexOf(parent), 1, ...parts)
+  }
+}
+
 export function claudeContextReportFromControl(
   value: unknown,
   capturedAt: number
@@ -156,6 +203,7 @@ export function claudeContextReportFromControl(
       categories.push({ name, tokens, ...(entry.isDeferred === true ? { deferred: true } : {}) })
     }
   }
+  splitMessageUsage(categories, value.messageBreakdown)
   const autoCompactAtTokens =
     value.isAutoCompactEnabled === true ? count(value.autoCompactThreshold) : null
   return {
