@@ -35582,6 +35582,10 @@
     }
   },
   "activityInbox": {
+    "groupByBot": "按 Bot 分组",
+    "groupLabelUnread": "{{label}}，{{count}} 条未读",
+    "otherActivity": "其他动态",
+    "unreadCount": "{{count}} 条未读",
     "accessRequest": "{{name}} 请求访问权限",
     "accessContext": "访问请求 · {{source}}",
     "caughtUp": "已全部处理",

@@ -35669,6 +35669,10 @@
     }
   },
   "activityInbox": {
+    "groupByBot": "Group by bot",
+    "groupLabelUnread": "{{label}}, {{count}} unread",
+    "otherActivity": "Other activity",
+    "unreadCount": "{{count}} unread",
     "accessRequest": "{{name}} asked for access",
     "accessContext": "Access request · {{source}}",
     "caughtUp": "You’re all caught up",
