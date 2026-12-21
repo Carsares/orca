@@ -55,11 +55,11 @@ function FactSource({ source }: { source: string }): React.JSX.Element {
 }
 
 /** Changes to MEMORY.md, made on the bot's host so each is one history row and no turn end undoes
- *  it. `fact` names a fact by its words as the list shows them. */
+ *  it. Reword by displayed text and forget by the original line. */
 export type BotMemoryEdits = {
   add: (text: string) => Promise<void>
   reword: (fact: string, text: string) => Promise<void>
-  forget: (fact: string) => Promise<void>
+  forget: (exactLine: string) => Promise<void>
 }
 
 /** MEMORY.md one fact per row inside an inset card, with an always-ready Quick-Add composer on top. */
@@ -347,7 +347,9 @@ export function BotMemoryList({
                     size="icon-xs"
                     aria-label={forgetLabel}
                     title={forgetLabel}
-                    onClick={() => void run(() => edits.forget(fact.text))}
+                    onClick={() =>
+                      void run(() => edits.forget(file.disk.split(/\r?\n/)[fact.line]!))
+                    }
                   >
                     <Trash2 className="size-3" />
                   </Button>
