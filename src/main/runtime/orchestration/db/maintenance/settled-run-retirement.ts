@@ -68,6 +68,7 @@ const RUN_CHILD_DELETES: readonly ChildDeleteSpec[] = [
   byDispatch('message_dispatch_provenance'),
   byMessage('message_dispatch_provenance'),
   byMessage('structured_mail_sends'),
+  byMessage('mail_receipts'),
   byLegacyPrincipal('legacy_operation_receipts'),
   byLegacyPrincipal('legacy_mail_receipts'),
   { table: 'legacy_compatibility_principals', where: LEGACY_PRINCIPAL_WHERE },

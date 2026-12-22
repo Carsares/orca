@@ -17,6 +17,14 @@ it('attributes only actual consuming reads, subsequent activity and replies from
     expect(receipt()).toBeUndefined()
     db.markAsRead([message.id], { kind: 'terminal', handle: 'b' })
     observeWorking(db, 'terminal:c')
+    db.insertMessage({
+      from: 'b',
+      to: 'a',
+      subject: 'heartbeat',
+      runId,
+      type: 'heartbeat',
+      threadId: message.id
+    })
     expect(receipt()).toBe('Seen')
     observeWorking(db, 'terminal:b')
     send('c', 'a', message.id)

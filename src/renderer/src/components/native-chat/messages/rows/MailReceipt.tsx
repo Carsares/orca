@@ -33,19 +33,46 @@ export function MailReceipt({
       return
     }
     const controller = new AbortController()
-    void callRuntimeRpc<{ receipt?: { state: string } }>(
-      environmentId ? { kind: 'environment', environmentId } : { kind: 'local' },
-      'orchestration.inbox',
-      { run, receiptId, limit: 1 },
-      { signal: controller.signal, timeoutMs: 5000 }
-    )
-      .then((result) => {
-        if (!controller.signal.aborted && result.receipt) {
-          setSnapshot({ key, state: result.receipt.state })
+
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let pending = false
+    let done = false
+    let delay = 5000
+    const refresh = async () => {
+      clearTimeout(timer)
+      if (controller.signal.aborted || pending || done || document.hidden) {
+        return
+      }
+      pending = true
+      try {
+        const result = await callRuntimeRpc<{ receipt?: { state: string } }>(
+          environmentId ? { kind: 'environment', environmentId } : { kind: 'local' },
+          'orchestration.inbox',
+          { run, receiptId, limit: 1 },
+          { signal: controller.signal, timeoutMs: 5000 }
+        )
+        if (!controller.signal.aborted) {
+          const state = result.receipt?.state
+          done = state === 'Done'
+          setSnapshot(state ? { key, state } : undefined)
         }
-      })
-      .catch(() => undefined)
-    return () => controller.abort()
+      } catch {
+        // Keep the last observation while a host reconnects.
+      } finally {
+        pending = false
+        if (!controller.signal.aborted && !done && !document.hidden) {
+          timer = setTimeout(refresh, delay)
+          delay = Math.min(delay * 2, 60000)
+        }
+      }
+    }
+    void refresh()
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      controller.abort()
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', refresh)
+    }
   }, [environmentId, run, receiptId, key])
   const state = snapshot?.key === key ? snapshot.state : undefined
   const label =
