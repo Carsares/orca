@@ -1,3 +1,5 @@
+const proxyAlias = /^(?:http|https|all|no)_proxy$/i
+
 /** Reject empty names, `=`, and NUL, which cannot form valid POSIX/Windows `NAME=VALUE` entries. */
 export function isValidEnvironmentVariableName(name: string): boolean {
   return name.length > 0 && !name.includes('=') && !name.includes('\0')
@@ -31,7 +33,22 @@ export function overlayEnvironmentVariables<T extends string | undefined>(
   platform: NodeJS.Platform
 ): Record<string, T> {
   if (platform !== 'win32') {
-    return { ...base, ...overrides }
+    const merged = { ...base, ...overrides }
+    if (overrides) {
+      const aliases = new Set(
+        Object.keys(overrides)
+          .filter((key) => proxyAlias.test(key))
+          .map((key) => key.toUpperCase())
+      )
+      if (aliases.size) {
+        for (const key of Object.keys(base)) {
+          if (aliases.has(key.toUpperCase()) && !Object.hasOwn(overrides, key)) {
+            delete merged[key]
+          }
+        }
+      }
+    }
+    return merged
   }
   const normalized: Record<string, T> = {}
   for (const [key, value] of Object.entries(overrides ?? {})) {
