@@ -14,6 +14,7 @@ import {
   AgentLaunchStructuredSessionRefusedError,
   type AgentLaunchSurfaceFactory
 } from '../../../../agent-launch/agent-launch-surface-factories'
+import { openReleasedHolder } from './agent-launch-resume-holder'
 import { getStructuredAgentSessionHost } from '../../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import type { StructuredAgentSessionHost } from '../../../../native-chat/agent-session-wire/host/structured-agent-session-host'
 import { callerTabPerson } from '../../../../bots/team-share/teammate-rules'
@@ -39,6 +40,7 @@ import {
   type TerminalSpawnDispatch
 } from '../../../../agent-launch/agent-launch-not-started'
 import { AgentLaunchTabClosedError } from '../../../../../shared/agent-launch/contracts/agent-launch-tab-closed'
+import { createRefusedBeforeCommit } from './agent-launch-commit-proof'
 import {
   agentLaunchMovesHostWindow,
   agentLaunchTabViewerRule,
@@ -69,6 +71,7 @@ export function agentLaunchSurfaceFactory(
       tabId,
       withoutPrompt,
       firstMessage,
+      resumeFrom,
       signal
     }) => {
       const sessionId = requested ?? createOrcaSessionId(randomUUID)
@@ -96,6 +99,9 @@ export function agentLaunchSurfaceFactory(
         (withoutPrompt === true &&
           context.clientCapabilities?.includes(AGENT_SESSION_CREATE_MESSAGE_RUNTIME_CAPABILITY) ===
             true)
+      const activate =
+        !callerPresentsSurface &&
+        (presentation === undefined || (presentation === 'focused' && movesHostWindow))
       const created = await createStructuredAgentSessionForWorktree({
         runtime: context.runtime,
         ensureHost: async () => {
@@ -134,19 +140,32 @@ export function agentLaunchSurfaceFactory(
                 expectCreatorToReadPromptSuggestions(requireInstalledHost(), { sessionId, agent })
             }
           : {}),
+        ...(resumeFrom ? { resumeFrom } : {}),
         ...(signal ? { signal } : {}),
-        activate:
-          !callerPresentsSurface &&
-          (presentation === undefined || (presentation === 'focused' && movesHostWindow))
+        activate
       })
       if (!created.ok) {
+        const holder = resumeFrom
+          ? await openReleasedHolder(context, created.refusal, {
+              beforeCommit: createRefusedBeforeCommit(created),
+              worktreeId,
+              agent,
+              providerSessionId: resumeFrom.providerSessionId,
+              activate
+            })
+          : null
+        if (holder) {
+          return holder
+        }
         // A caller-named session conflict must surface to that caller, never downgrade to terminal.
         if (requested && created.refusal.code === 'agent_session_conflict') {
           throw new AgentLaunchSessionAlreadyExistsError()
         }
         throw new AgentLaunchStructuredSessionRefusedError(
           created.refusal.code,
-          created.refusal.message
+          created.refusal.message,
+          createRefusedBeforeCommit(created),
+          created.refusal.details
         )
       }
       return {
