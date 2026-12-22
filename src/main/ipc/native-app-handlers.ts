@@ -19,6 +19,7 @@ import {
 import { rebuildSystemTrayMenu } from '../tray/system-tray'
 import { resolveSenderWindow } from '../window/app-window-routing'
 import { setWindowMaterialSuppressed } from '../window/presentation/window-material-suppression'
+import { readNativeLayout } from './keyboard/macos-keyboard-layout-native'
 import { readCommandStdout } from './keyboard/macos-keyboard-input-source'
 import { registerMacKeyboardLayoutChangeNotifications } from './keyboard/macos-keyboard-layout-change-notifications'
 import { registerMacSymbolicHotkeysProbeHandler } from './keyboard/macos-symbolic-hotkeys-probe'
@@ -175,7 +176,10 @@ export function registerNativeAppHandlers(
       return null
     }
     try {
-      // Focus-in probes must not block the main loop.
+      const selected = readNativeLayout()?.inputSourceId?.trim()
+      if (selected) {
+        return selected
+      }
       const { readKeyboardInputSourceId } = await import('./keyboard/macos-keyboard-input-source')
       const trimmed = (await readKeyboardInputSourceId())?.trim() ?? ''
       return trimmed.length > 0 ? trimmed : null
