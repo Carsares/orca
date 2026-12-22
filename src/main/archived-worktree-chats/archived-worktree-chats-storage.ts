@@ -28,8 +28,7 @@ export async function loadArchivedWorktreeChatsFromDisk(
     if (error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT') {
       return { version: ARCHIVED_WORKTREE_CHATS_SCHEMA_VERSION, entries: [] }
     }
-    console.warn('[archived-worktree-chats] failed to read archive file, returning empty:', error)
-    return { version: ARCHIVED_WORKTREE_CHATS_SCHEMA_VERSION, entries: [] }
+    throw error
   }
 }
 
@@ -37,26 +36,16 @@ export async function saveArchivedWorktreeChatsToDisk(
   filePath: string,
   entries: readonly ArchivedWorktreeChatEntry[]
 ): Promise<ArchivedWorktreeChatStoreSnapshot> {
+  await loadArchivedWorktreeChatsFromDisk(filePath)
   const snapshot = serializeArchivedWorktreeChatStoreSnapshot(entries)
   const payload = `${JSON.stringify(snapshot, null, 2)}\n`
   await mkdir(dirname(filePath), { recursive: true })
   const tempPath = `${filePath}.${process.pid}.${randomUUID().slice(0, 8)}.tmp`
   try {
-    await writeFile(tempPath, payload, 'utf8')
+    await writeFile(tempPath, payload, { encoding: 'utf8', flush: true })
     await rename(tempPath, filePath)
   } catch (error) {
     await unlink(tempPath).catch(() => undefined)
-    // Windows rename over an open/locked file can fail with EPERM/EACCES; fall back to direct write.
-    if (
-      process.platform === 'win32' &&
-      error &&
-      typeof error === 'object' &&
-      'code' in error &&
-      (error.code === 'EPERM' || error.code === 'EACCES')
-    ) {
-      await writeFile(filePath, payload, 'utf8')
-      return snapshot
-    }
     throw error
   }
   return snapshot

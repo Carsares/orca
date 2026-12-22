@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -24,7 +24,7 @@ afterEach(async () => {
 })
 
 describe('archived-worktree-chats-storage', () => {
-  it('returns an empty snapshot when the file does not exist or contains corrupt JSON', async () => {
+  it('returns an empty snapshot when the file does not exist', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'orca-archived-chats-'))
     tempDirs.push(dir)
     const filePath = getArchivedWorktreeChatsFilePath(dir)
@@ -33,12 +33,30 @@ describe('archived-worktree-chats-storage', () => {
       version: 1,
       entries: []
     })
+  })
 
-    await writeFile(filePath, '{corrupted json', 'utf8')
-    expect(await loadArchivedWorktreeChatsFromDisk(filePath)).toEqual({
-      version: 1,
-      entries: []
-    })
+  it.each([
+    '{broken',
+    '{"entries":[]}',
+    '{"version":"1","entries":[]}',
+    '{"version":2,"entries":[]}',
+    '{"version":1,"entries":{}}',
+    '{"version":1,"entries":[null]}'
+  ])('preserves unreadable snapshots on load and save: %s', async (raw) => {
+    const dir = await mkdtemp(join(tmpdir(), 'orca-archive-invalid-'))
+    tempDirs.push(dir)
+    const path = getArchivedWorktreeChatsFilePath(dir)
+    await writeFile(path, raw)
+    await expect(loadArchivedWorktreeChatsFromDisk(path)).rejects.toThrow()
+    await expect(saveArchivedWorktreeChatsToDisk(path, [])).rejects.toThrow()
+    expect(await readFile(path, 'utf8')).toBe(raw)
+  })
+
+  it('propagates filesystem read errors', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'orca-archive-read-'))
+    tempDirs.push(dir)
+    await expect(loadArchivedWorktreeChatsFromDisk(dir)).rejects.toMatchObject({ code: 'EISDIR' })
+    await expect(saveArchivedWorktreeChatsToDisk(dir, [])).rejects.toThrow()
   })
 
   it('atomically persists and reloads archived entries across restarts', async () => {

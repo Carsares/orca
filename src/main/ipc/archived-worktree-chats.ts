@@ -24,7 +24,7 @@ export function registerArchivedWorktreeChatHandlers(ipc: IpcHandleRegistrar = i
     (_event, entries: readonly ArchivedWorktreeChatEntry[]) =>
       saveArchivedWorktreeChatsToDisk(
         getArchivedWorktreeChatsFilePath(getProfileUserDataPath()),
-        Array.isArray(entries) ? entries : []
+        entries
       )
   )
 

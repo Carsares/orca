@@ -195,15 +195,20 @@ export function upsertArchivedWorktreeChatEntries(
 export function parseArchivedWorktreeChatStoreSnapshot(
   raw: unknown
 ): ArchivedWorktreeChatStoreSnapshot {
-  if (!isRecord(raw) || !Array.isArray(raw.entries)) {
-    return { version: ARCHIVED_WORKTREE_CHATS_SCHEMA_VERSION, entries: [] }
+  if (
+    !isRecord(raw) ||
+    raw.version !== ARCHIVED_WORKTREE_CHATS_SCHEMA_VERSION ||
+    !Array.isArray(raw.entries)
+  ) {
+    throw new Error('Invalid or unsupported chat archive snapshot')
   }
   const parsed: ArchivedWorktreeChatEntry[] = []
   for (const item of raw.entries) {
     const entry = parseArchivedWorktreeChatEntry(item)
-    if (entry) {
-      parsed.push(entry)
+    if (!entry) {
+      throw new Error('Invalid chat archive entry')
     }
+    parsed.push(entry)
   }
   return {
     version: ARCHIVED_WORKTREE_CHATS_SCHEMA_VERSION,

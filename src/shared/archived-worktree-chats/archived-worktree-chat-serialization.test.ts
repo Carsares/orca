@@ -32,7 +32,7 @@ function makeEntry(overrides: Partial<ArchivedWorktreeChatEntry> = {}): Archived
 }
 
 describe('archived-worktree-chat-serialization', () => {
-  it('round-trips valid snapshots and drops corrupted entries without failing', () => {
+  it('round-trips valid snapshots', () => {
     const valid = makeEntry({
       lastResumedAt: 1_700_000_100_000,
       fallbackPreview: {
@@ -42,15 +42,7 @@ describe('archived-worktree-chat-serialization', () => {
       }
     })
     const serialized = serializeArchivedWorktreeChatStoreSnapshot([valid])
-    const reparsed = parseArchivedWorktreeChatStoreSnapshot({
-      version: 1,
-      entries: [
-        ...serialized.entries,
-        null,
-        { id: 'bad-agent', repoId: 'repo-1', agent: 'not-real', archivedAt: 10 },
-        { id: 'missing-ts', repoId: 'repo-1', agent: 'claude' }
-      ]
-    })
+    const reparsed = parseArchivedWorktreeChatStoreSnapshot(serialized)
 
     expect(reparsed.version).toBe(1)
     expect(reparsed.entries).toEqual([valid])
