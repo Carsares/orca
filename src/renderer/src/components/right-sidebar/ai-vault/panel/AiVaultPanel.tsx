@@ -1,3 +1,4 @@
+import { AiVaultScanError } from './AiVaultScanError'
 import { useMemo, useRef } from 'react'
 import { useShallow } from '@/store/shallow'
 import { useAppStore } from '@/store/index'
@@ -37,6 +38,7 @@ import {
 } from '../scope/use-ai-vault-panel-scan-scope'
 import { refreshAiVaultSessionBookmarks } from '../scope/ai-vault-session-bookmarks'
 import { AgentSessionContinuationDialog } from '@/components/agent-session-continuation/AgentSessionContinuationDialog'
+import { AiVaultBookmarkNoteDialog } from '../session-actions/AiVaultBookmarkNoteDialog'
 import { AiVaultScanIssueBanners } from '../scanning/AiVaultScanIssueBanners'
 import { useAiVaultSessionDeleteAction } from '../session-actions/ai-vault-session-delete-action'
 import { useAiVaultPanelSearch } from '../search/use-ai-vault-search'
@@ -182,8 +184,8 @@ export default function AiVaultPanel({
     submitted: querySubmitted
   })
   const { searching, searchHits } = search
-  const { listMode, stale, sessions, titleFallback, resolverSessions } =
-    useAiVaultPanelSearchSessions(search, history)
+  const { listMode, stale, sessions, titleFallback, resolverSessions, bookmarkNotes } =
+    useAiVaultPanelSearchSessions(search, history, { query, agents })
   const requestedScanKey = aiVaultLocalScanKey({
     scopePaths,
     scopeOnly,
@@ -250,6 +252,7 @@ export default function AiVaultPanel({
     hideEmptySessions,
     alwaysHideEmptySessions,
     bookmarkKeys: bookmarks?.keys,
+    bookmarkNotes,
     searchHits,
     titleFallback,
     // A group room's member rows list once, in the group's home.
@@ -323,11 +326,7 @@ export default function AiVaultPanel({
 
       {stripProgress ? <AiVaultScanProgressStrip {...stripProgress} /> : null}
 
-      {!searching && error ? (
-        <div className="border-b border-sidebar-border px-3 py-2 text-xs text-destructive wrap-anywhere">
-          {error}
-        </div>
-      ) : null}
+      {!searching && error ? <AiVaultScanError error={error} /> : null}
 
       {!searching && <AiVaultScanIssueBanners scanResult={scanResult} />}
       <AiVaultPanelSearch
@@ -410,6 +409,7 @@ export default function AiVaultPanel({
           onStarted={onSessionOpened}
         />
       )}
+      <AiVaultBookmarkNoteDialog />
     </div>
   )
 }
