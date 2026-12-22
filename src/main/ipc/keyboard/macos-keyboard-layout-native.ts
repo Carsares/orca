@@ -1,6 +1,6 @@
-import { app } from 'electron'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
+import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
 import type { KeyboardLayoutSnapshot } from '../../../shared/keybindings/keyboard-layout-snapshot'
 
 const KEYBOARD_LAYOUT_ADDON = 'orca_keyboard_layout.node'
@@ -39,12 +39,12 @@ function loadAddon(): KeyboardLayoutAddon | null {
     return addon
   }
   try {
-    const loaded: unknown = requireNative(
-      join(
-        app.isPackaged ? process.resourcesPath : join(app.getAppPath(), 'out/native'),
-        KEYBOARD_LAYOUT_ADDON
-      )
-    )
+    const app = getAppEnvironment()
+    const directory = app.isPackaged() ? process.resourcesPath : join(app.getAppPath(), 'out/native')
+    if (!directory) {
+      return null
+    }
+    const loaded: unknown = requireNative(join(directory, KEYBOARD_LAYOUT_ADDON))
     if (!isKeyboardLayoutAddon(loaded)) {
       throw new Error('keyboard layout reader has an unexpected shape')
     }
