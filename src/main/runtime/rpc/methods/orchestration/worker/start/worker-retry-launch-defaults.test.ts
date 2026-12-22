@@ -1,3 +1,8 @@
+import { testOrcaSessionId } from '../../../../../../../shared/agent-session/identity/orca-session-address-test-fixture'
+import * as authority from '../../../../../orchestration/terminal-authority/structured-sessions/structured-worker-authority'
+import { agentSessionRecordFixture } from '../../../../../../../shared/agent-session/lifecycle/records/agent-session-record.test-fixture'
+import { agentSessionConversationView } from '../../../../../../../shared/agent-session/lifecycle/leases/agent-session-conversation-view'
+import { workerLaunchDefaults } from './launch/worker-launch-defaults'
 import { updateWorkerObservation } from '../../../../../orchestration/db/worker-dispatch/worker-dispatch-outcome'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import '../../../../../orchestration/db/contract-constants'
@@ -14,136 +19,13 @@ import { WorkerStartParams } from '../../../../../../../shared/rpc-contract/orch
 import { peerCoordinatorCaller } from '../../../../../orchestration/addressing/orchestration-caller-identity'
 import { startRemoteOwnedWorker } from '../../../../../orchestration/federation/remote-owned/remote-owned-start'
 import { OrchestrationError } from '../../../../../orchestration/orchestration-error'
-import { eraseRpcMethods, isStreamingMethod, type RpcContext } from '../../../../core'
-import { ORCHESTRATION_METHODS } from '../../orchestration'
-import {
-  coordinatorPaneKey,
-  createWorkerReleaseFixture,
-  isStartReceipt,
-  type WorkerReleaseFixture
-} from '../release/worker-release.test-fixture'
+import { isStartReceipt } from '../release/worker-release.test-fixture'
+import { createRetryStartFixture } from './worker-retry-start.test-fixture'
 import {
   callRemoteStartWithRetryLaunchFallback,
-  prepareRemoteOwnedRetryLaunch
+  prepareRemoteOwnedRetryLaunch,
+  withRetryWorkerLaunchDefaults
 } from './worker-retry-launch-defaults'
-
-function createRetryStartFixture() {
-  const base: WorkerReleaseFixture = createWorkerReleaseFixture()
-  const { db, runtime, activeRunId } = base
-  let seq = 0
-
-  vi.spyOn(runtime, 'createTerminal').mockImplementation(async (_target, options) => {
-    seq += 1
-    return {
-      handle: `term_worker_${seq}`,
-      worktreeId: 'repo::worktree',
-      title: options?.title ?? 'worker'
-    }
-  })
-  vi.spyOn(runtime, 'getTerminalPaneKey').mockImplementation((handle) => {
-    if (handle === 'term_coord') {
-      return coordinatorPaneKey
-    }
-    const match = /^term_worker_(\d+)$/.exec(handle)
-    return match ? `tab_worker_${match[1]}:bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb` : null
-  })
-  vi.spyOn(runtime, 'getTerminalProcessIncarnation').mockImplementation((handle) => {
-    const match = /^term_worker_(\d+)$/.exec(handle)
-    return match ? `pty-worker-${match[1]}:11111111-1111-4111-8111-111111111111` : null
-  })
-  vi.spyOn(runtime, 'getOrchestrationDispatchAuthority').mockImplementation((handle) => {
-    const paneKey = runtime.getTerminalPaneKey(handle)
-    const processIncarnation = runtime.getTerminalProcessIncarnation(handle)
-    if (!paneKey || !processIncarnation || handle === 'term_coord') {
-      return null
-    }
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: worker start reads only these authority fields.
-    return {
-      terminalHandle: handle,
-      paneKey,
-      processIncarnation,
-      hostScope: { kind: 'local', hostId: 'local' }
-    } as never
-  })
-
-  async function callStart(params: Record<string, unknown>, ctx: RpcContext = { runtime }) {
-    const method = eraseRpcMethods(ORCHESTRATION_METHODS).find(
-      (candidate) => candidate.name === 'orchestration.workerStart'
-    )
-    if (!method || isStreamingMethod(method)) {
-      throw new Error('orchestration.workerStart not found')
-    }
-    return method.handler(method.params ? method.params.parse(params) : undefined, ctx)
-  }
-
-  async function startFailedAttempt(
-    launch: { agent: string; model?: string; effort?: string; speed?: string },
-    options: { releaseTerminal?: boolean } = {}
-  ): Promise<{ taskId: string; dispatchId: string; terminalHandle: string }> {
-    const task = db.createTask({ spec: 'retry launch defaults task', runId: activeRunId })
-    const started = await callStart({
-      task: task.id,
-      from: 'term_coord',
-      ...launch
-    })
-    if (!isStartReceipt(started)) {
-      throw new Error('expected worker-start receipt')
-    }
-    expect(started.state).toBe('ready')
-    expect(
-      db.settleWorkerReport({
-        taskId: task.id,
-        dispatchId: started.dispatchId,
-        outcome: 'failed',
-        result: 'attempt failed'
-      }).action
-    ).toBe('settled')
-    if (options.releaseTerminal !== false) {
-      await releaseWorker(started.dispatchId)
-    }
-    return {
-      taskId: task.id,
-      dispatchId: started.dispatchId,
-      terminalHandle: `term_worker_${seq}`
-    }
-  }
-
-  async function releaseWorker(dispatchId: string): Promise<void> {
-    await expect(
-      base.call('orchestration.workerRelease', { dispatch: dispatchId })
-    ).resolves.toMatchObject({ state: 'released' })
-  }
-
-  function nextWorkerHandle(): string {
-    seq += 1
-    return `term_worker_${seq}`
-  }
-
-  function stubOpenCode() {
-    vi.spyOn(runtime, 'resolveOrchestrationAgentLauncher').mockImplementation((selector) =>
-      selector === 'opencode' ? 'opencode' : undefined
-    )
-    vi.spyOn(runtime, 'waitForFreshWorkerComposer').mockImplementation(async (handle) => ({
-      handle,
-      condition: 'tui-idle',
-      satisfied: true,
-      status: 'running',
-      exitCode: null
-    }))
-    return vi.spyOn(runtime, 'probeOrchestrationOpenCodeModelLaunchSupport')
-  }
-
-  return {
-    db,
-    runtime,
-    activeRunId,
-    callStart,
-    startFailedAttempt,
-    releaseWorker,
-    nextWorkerHandle,
-    stubOpenCode
-  }
-}
 
 describe('worker-start --retry-of launch preference rehydration', () => {
   let activeDb: ReturnType<typeof createRetryStartFixture>['db'] | null = null
@@ -152,6 +34,38 @@ describe('worker-start --retry-of launch preference rehydration', () => {
     activeDb?.close()
     activeDb = null
     vi.restoreAllMocks()
+  })
+
+  it('keeps an explicit default speed on retry under a Fast coordinator', async () => {
+    const { db, runtime, startFailedAttempt } = createRetryStartFixture()
+    activeDb = db
+    const first = await startFailedAttempt({ agent: 'codex', speed: 'default' })
+    const record = agentSessionRecordFixture()
+    const sessionId = testOrcaSessionId('7d2e4a1b-9c3f-4e8a-8b12-3f4a5b6c7d8e')
+    vi.spyOn(authority, 'readStructuredAgentSessionRecord').mockReturnValue(
+      agentSessionConversationView({
+        ...record,
+        sessionId,
+        provider: 'codex',
+        options: { serviceTier: 'fast' }
+      })
+    )
+    const parent = {
+      sessionId,
+      orcaSessionId: sessionId,
+      workspaceId: 'repo::worktree',
+      address: 'coord',
+      terminalHandle: null,
+      paneKey: null
+    }
+    const input = WorkerStartParams.parse({
+      from: 'term_coord',
+      task: first.taskId,
+      retryOf: first.dispatchId
+    })
+    expect(workerLaunchDefaults(input, parent, undefined).resolvedSpeed).toBe('fast')
+    const retry = await withRetryWorkerLaunchDefaults(runtime, db, first.taskId, input)
+    expect(workerLaunchDefaults(retry, parent, undefined).resolvedSpeed).toBe('default')
   })
 
   it('rehydrates agent, model, and effort when omitted on --retry-of', async () => {
