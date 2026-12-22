@@ -27,8 +27,13 @@ export function useOpenImportedChat(catalog: ImportedChatCatalog) {
   const resumeTargetState = useAiVaultResumeTargetState()
   useAiVaultResumeCatalogs(LOCAL_EXECUTION_HOST_ID)
   // No active-workspace fallback: a global history row must stay with its original project.
-  const resume = useAiVaultPanelSessionResume({ ...catalog, workspaceId: null, resumeTargetState })
   const panes = useAiVaultOriginalPaneActions()
+  const resume = useAiVaultPanelSessionResume({
+    ...catalog,
+    workspaceId: null,
+    resumeTargetState,
+    getSessionPaneOwnerWorkspaceId: panes.getSessionPaneOwnerWorkspaceId
+  })
   const launch = useAiVaultSessionLaunchActions({
     activeWorktree: null,
     activeWorktreeId: null,
