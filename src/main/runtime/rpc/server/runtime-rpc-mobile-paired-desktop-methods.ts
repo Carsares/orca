@@ -59,6 +59,9 @@ export const PAIRED_DESKTOP_METHODS = [
   'ui.recordFeatureInteraction',
   'ui.set',
   'ui.setWorkspaceNotificationMuted',
+  // Bookmarks are the desktop's own list, shared with its phone like the rest of its UI state.
+  'ui.getAiVaultBookmarks',
+  'ui.mutateAiVaultBookmarks',
   // The desktop's accounts pane and project pickers target its active runtime, not a workspace's host.
   'accounts.consumeCodexResetCredit',
   'accounts.useClaudeResetGrant',

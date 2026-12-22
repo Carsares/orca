@@ -9,6 +9,7 @@ type MainOwnedUIState =
   | 'botSidebarFolders'
   | 'jiraSavedFilterState'
   | 'jiraQuickFilterState'
+  | 'aiVaultBookmarks'
   | '_explorerDisplayRootMigrated'
   | 'trayMinimizeNoticeShown'
   | 'dashboardPopoutBounds'
