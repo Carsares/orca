@@ -6,7 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import {
-  normalizeBrowserBookmarkUrl,
+  browserBookmarkFieldsSchema,
   type BrowserBookmark,
   type BrowserBookmarkScope
 } from '../../../../../shared/browser/bookmarks/browser-bookmarks'
@@ -93,15 +93,15 @@ function BrowserBookmarkForm({
         if (pending || !api) {
           return
         }
-        const url = normalizeBrowserBookmarkUrl(address)
-        if (!url) {
+        const fields = browserBookmarkFieldsSchema.safeParse({ url: address, title })
+        if (!fields.success) {
           setError('invalid')
           return
         }
         setPending(true)
         setError(null)
         try {
-          const result = await api.mutate(scope, { kind: 'edit', id: bookmark.id, title, url })
+          const result = await api.mutate(scope, { kind: 'edit', id: bookmark.id, ...fields.data })
           if (result === 'saved') {
             onClose()
           } else {

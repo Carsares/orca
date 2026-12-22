@@ -4,7 +4,10 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
-import { normalizeBrowserBookmarkUrl } from '../../../../../shared/browser/bookmarks/browser-bookmarks'
+import {
+  browserBookmarkFieldsSchema,
+  normalizeBrowserBookmarkUrl
+} from '../../../../../shared/browser/bookmarks/browser-bookmarks'
 import { useBrowserBookmarks } from './browser-bookmark-state'
 
 export function BrowserBookmarkStar({ pageId }: { pageId: string }): React.JSX.Element | null {
@@ -43,7 +46,13 @@ export function BrowserBookmarkStar({ pageId }: { pageId: string }): React.JSX.E
                 scope,
                 bookmark
                   ? { kind: 'remove', id: bookmark.id }
-                  : { kind: 'add', url, title: page.loading ? url : page.title }
+                  : {
+                      kind: 'add',
+                      ...browserBookmarkFieldsSchema.parse({
+                        url: page.url,
+                        title: page.loading ? url : page.title
+                      })
+                    }
               )
             } catch {
               toast.error(t('browser.bookmarks.saveError', 'Could not save bookmark changes'))

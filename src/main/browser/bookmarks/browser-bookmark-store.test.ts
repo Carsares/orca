@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
+  normalizeBrowserBookmarkUrl,
   browserBookmarkMutationSchema,
   browserBookmarkScopeKey,
   type BrowserBookmarkScope
@@ -22,6 +23,73 @@ beforeEach(() => {
 afterEach(() => rmSync(directory, { recursive: true, force: true }))
 
 describe('browser bookmark persistence', () => {
+  it('rejects credentials before add or edit, including encoded redirects and hash routes', async () => {
+    const store = new BrowserBookmarkStore(directory)
+    const url = 'https://example.test/docs?q=a%20b&sort=date#intro'
+    await store.mutate(DEFAULT, { kind: 'add', url, title: 'Docs' })
+    const [saved] = (await store.list())[defaultKey]
+    const path = join(directory, 'browser-bookmarks.json')
+    const before = readFileSync(path, 'utf8')
+    for (const suffix of [
+      '?access_token=',
+      '?refreshToken=',
+      '?%61pi-key=',
+      '?state=test&code=',
+      '?X-Amz-Signature=',
+      '?X-Goog-Credential=',
+      '?sv=1&sig=',
+      '?Signature=',
+      '#id_token=',
+      '#/login?TOKEN=',
+      '#access_token%3D',
+      '?next=%2F%3Fsecret%3D',
+      '#ghp_synthetic1234',
+      '#eyJabc.eyJdef.'
+    ]) {
+      const unsafe = `https://example.test/${suffix}fakeSecret`
+      expect(normalizeBrowserBookmarkUrl(unsafe)).toBeNull()
+      await expect(
+        store.mutate(DEFAULT, { kind: 'add', url: unsafe, title: unsafe })
+      ).rejects.toThrow('Invalid bookmark URL')
+      await expect(
+        store.mutate(DEFAULT, { kind: 'edit', id: saved.id, url: unsafe, title: 'Docs' })
+      ).rejects.toThrow('Invalid bookmark URL')
+    }
+    expect(saved.url).toBe(url)
+    expect(readFileSync(path, 'utf8')).toBe(before)
+  })
+
+  it('keeps Kagi queries and excludes secrets from titles, snapshots and rewritten legacy rows', async () => {
+    const path = join(directory, 'browser-bookmarks.json')
+    const url = 'https://kagi.com/search?q=a%20b&token=fakeSecret#docs'
+    const clean = 'https://kagi.com/search?q=a%20b#docs'
+    const id = '0b339b8e-bf94-457a-889b-8f13911ebc93'
+    writeFileSync(
+      path,
+      JSON.stringify({
+        [defaultKey]: [
+          { id, url: 'https://example.test/#token=fakeSecret', title: 'fakeSecret' },
+          { id, url, title: 'Search fakeSecret' }
+        ]
+      })
+    )
+    const store = new BrowserBookmarkStore(directory)
+    const [entry] = (await store.list())[defaultKey]
+    expect(entry).toEqual({ id, url: clean, title: clean })
+    entry.title = 'fakeSecret'
+    await store.mutate(DEFAULT, {
+      kind: 'add',
+      url: 'https://example.test/',
+      title: `Search – ${url}`
+    })
+    expect(readFileSync(path, 'utf8')).not.toContain('fakeSecret')
+    await store.mutate(DEFAULT, { kind: 'edit', id, url, title: 'Kagi' })
+    expect((await new BrowserBookmarkStore(directory).list())[defaultKey]).toEqual([
+      expect.objectContaining({ title: 'https://example.test/' }),
+      { id, url: clean, title: 'Kagi' }
+    ])
+  })
+
   it('serializes concurrent saves and preserves profile ownership across edits and reloads', async () => {
     const store = new BrowserBookmarkStore(directory)
     expect(await store.list()).toEqual({})

@@ -2,7 +2,9 @@ import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
+  browserBookmarkMutationSchema,
   browserBookmarkSchema,
+  browserBookmarkScopeSchema,
   browserBookmarkScopeKey,
   parseBrowserBookmarkScopeKey,
   type BrowserBookmark,
@@ -62,13 +64,15 @@ export class BrowserBookmarkStore {
   }
 
   list(): Promise<BrowserBookmarks> {
-    return withSidecarSnapshotQueue(this.path, () => this.load())
+    return withSidecarSnapshotQueue(this.path, async () => structuredClone(await this.load()))
   }
 
-  mutate(
-    scope: BrowserBookmarkScope,
-    mutation: BrowserBookmarkMutation
+  async mutate(
+    rawScope: BrowserBookmarkScope,
+    input: BrowserBookmarkMutation
   ): Promise<BrowserBookmarkMutationResult> {
+    const scope = browserBookmarkScopeSchema.parse(rawScope)
+    const mutation = browserBookmarkMutationSchema.parse(input)
     return withSidecarSnapshotQueue(this.path, async () => {
       const bookmarks = await this.load()
       const key = browserBookmarkScopeKey(scope)
@@ -90,7 +94,7 @@ export class BrowserBookmarkStore {
         const { title, url } = mutation
         const bookmark = {
           id: mutation.kind === 'add' ? randomUUID() : mutation.id,
-          title: title || url,
+          title,
           url
         }
         if (mutation.kind === 'add') {
