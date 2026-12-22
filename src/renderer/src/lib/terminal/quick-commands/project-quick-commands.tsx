@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
-import { useTranslate } from '@/i18n/use-translate'
+import { confirmScriptContent } from '@/runtime/repo-hooks/hook-script-confirmation'
+import {
+  enqueueTrustPrompt,
+  showOrcaYamlReviewInspectionError
+} from '@/runtime/repo-hooks/hook-trust-prompt-queue'
 import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { checkRuntimeHooks } from '@/runtime/repo-hooks/runtime-hooks-client'
@@ -11,10 +14,7 @@ import {
 } from '../../../../../shared/execution-host/execution-host'
 import { isFolderRepo } from '../../../../../shared/repository/repo-kind'
 import type { TerminalQuickCommand } from '../../../../../shared/terminal/quick-commands/terminal-quick-command-types'
-import {
-  getTerminalQuickCommandBody,
-  supportsTerminalAgentQuickCommand
-} from '../../../../../shared/terminal/quick-commands/terminal-quick-commands'
+import { supportsTerminalAgentQuickCommand } from '../../../../../shared/terminal/quick-commands/terminal-quick-commands'
 
 const approve = Symbol('orca.yaml')
 type Shared = TerminalQuickCommand & { [approve]?: () => Promise<boolean> }
@@ -27,7 +27,7 @@ export function runAfterProjectApproval(command: Shared, run: () => void): void 
           run()
         }
       })
-      .catch(() => {})
+      .catch(() => showOrcaYamlReviewInspectionError())
   } else if (!isProjectCommand(command)) {
     run()
   }
@@ -49,8 +49,6 @@ export function useProjectQuickCommands(
   repoId: string | null,
   worktreeId?: string
 ) {
-  const confirm = useConfirmationDialog()
-  const t = useTranslate()
   const repo = useAppStoreKey('repos', (repos) =>
     repos.find((r) => r.id === repoId && getRepoExecutionHostId(r) === host && !isFolderRepo(r))
   )
@@ -79,7 +77,7 @@ export function useProjectQuickCommands(
         if (!rows || !active || !ownerCurrent()) {
           return
         }
-        const content = JSON.stringify(rows)
+        const content = JSON.stringify(rows, null, 2)
         const commands: Shared[] = []
         for (const [index, row] of rows.slice(0, 40).entries()) {
           const scope = { type: 'repo' as const, repoId: repo.id }
@@ -113,24 +111,32 @@ export function useProjectQuickCommands(
             if (!worktreeId || !ownerCurrent()) {
               return false
             }
-            const ok = await confirm({
-              surface: 'security',
-              title: t('quickCommands.reviewProject', 'Review project command'),
-              subtitle: repo.path,
-              details: (
-                <pre className="max-h-64 overflow-auto scrollbar-sleek whitespace-pre-wrap break-all">
-                  {command.action === 'agent-prompt' ? `${command.agent}\n` : ''}
-                  {getTerminalQuickCommandBody(command)}
-                </pre>
-              ),
-              confirmLabel: t('quickCommands.allowOnce', 'Allow once'),
-              initialFocus: 'cancel'
+            return enqueueTrustPrompt(async () => {
+              const unchanged = async () =>
+                ownerCurrent() &&
+                JSON.stringify(await read(host, repo.id, false), null, 2) === content &&
+                ownerCurrent()
+              if (!(await unchanged())) {
+                showOrcaYamlReviewInspectionError()
+                return false
+              }
+              const approval = await confirmScriptContent(
+                useAppStore.getState(),
+                repo.id,
+                'quickCommands',
+                content,
+                host,
+                () => !ownerCurrent()
+              )
+              if (approval.decision !== 'run') {
+                return false
+              }
+              if (!(await unchanged())) {
+                showOrcaYamlReviewInspectionError()
+                return false
+              }
+              return true
             })
-            if (!ok || !ownerCurrent()) {
-              return false
-            }
-            const current = await read(host, repo.id, false)
-            return ownerCurrent() && JSON.stringify(current) === content
           }
           commands.push(command)
         }
@@ -140,7 +146,7 @@ export function useProjectQuickCommands(
     return () => {
       active = false
     }
-  }, [repo, host, worktreeId, confirm, t, revision])
+  }, [repo, host, worktreeId, revision])
   return {
     commands:
       repo && snapshot?.repo === repo && snapshot.worktreeId === worktreeId

@@ -1,3 +1,4 @@
+import { getScriptHeading } from './orca-yaml-script-heading'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import type { OrcaHookTrustKind as ScriptKind } from '../../../../../../shared/workspace-setup/hooks/orca-hook-trust-entries'
@@ -82,6 +83,7 @@ export function getTitle(
           "{{repo}}'s refresh script changed — run the new version?",
           repo
         )
+      case 'quickCommands':
       case 'commands':
         return t(
           'auto.components.sidebar.OrcaYamlTrustDialog.commandsChangedTitle',
@@ -127,6 +129,7 @@ export function getTitle(
         'Run refresh script from {{repo}}?',
         repo
       )
+    case 'quickCommands':
     case 'commands':
       return t(
         'auto.components.sidebar.OrcaYamlTrustDialog.commandsRunTitle',
@@ -190,6 +193,7 @@ export function getDescription(
           'auto.components.sidebar.OrcaYamlTrustDialog.refreshChangedBody',
           '<code>orca.yaml</code> changed since you last approved. Re-review before it refreshes this checkout.'
         )
+      case 'quickCommands':
       case 'commands':
         return t(
           'auto.components.sidebar.OrcaYamlTrustDialog.commandsChangedBody',
@@ -234,6 +238,7 @@ export function getDescription(
         'auto.components.sidebar.OrcaYamlTrustDialog.refreshRunBody',
         "This repository's <code>orca.yaml</code> refreshes updated checkouts on your machine. Only run if you trust <repo/>."
       )
+    case 'quickCommands':
     case 'commands':
       return t(
         'auto.components.sidebar.OrcaYamlTrustDialog.commandsRunBody',
@@ -269,42 +274,4 @@ export function getDescription(
   }
 }
 
-export function getScriptHeading(
-  kind: ScriptKind,
-  previouslyApproved: boolean,
-  t: Translate = translate
-): string {
-  switch (kind) {
-    case 'setup':
-      return previouslyApproved
-        ? t('auto.components.sidebar.OrcaYamlTrustDialog.newSetupScript', 'New setup script')
-        : t('auto.components.sidebar.OrcaYamlTrustDialog.setupScript', 'Setup script')
-    case 'initialize':
-      return previouslyApproved
-        ? t(
-            'auto.components.sidebar.OrcaYamlTrustDialog.newInitializeScript',
-            'New initialize script'
-          )
-        : t('auto.components.sidebar.OrcaYamlTrustDialog.initializeScript', 'Initialize script')
-    case 'refresh':
-      return previouslyApproved
-        ? t('auto.components.sidebar.OrcaYamlTrustDialog.newRefreshScript', 'New refresh script')
-        : t('auto.components.sidebar.OrcaYamlTrustDialog.refreshScript', 'Refresh script')
-    case 'commands':
-      return previouslyApproved
-        ? t('auto.components.sidebar.OrcaYamlTrustDialog.newCommands', 'New project commands')
-        : t('auto.components.sidebar.OrcaYamlTrustDialog.commands', 'Project commands')
-    case 'archive':
-      return previouslyApproved
-        ? t('auto.components.sidebar.OrcaYamlTrustDialog.newArchiveScript', 'New archive script')
-        : t('auto.components.sidebar.OrcaYamlTrustDialog.archiveScript', 'Archive script')
-    case 'issueCommand':
-      return previouslyApproved
-        ? t('auto.components.sidebar.OrcaYamlTrustDialog.newIssueCommand', 'New issue command')
-        : t('auto.components.sidebar.OrcaYamlTrustDialog.issueCommand', 'Issue command')
-    case 'vmRecipe':
-      return previouslyApproved
-        ? t('auto.components.sidebar.OrcaYamlTrustDialog.newVmRecipe', 'New VM recipe')
-        : t('auto.components.sidebar.OrcaYamlTrustDialog.vmRecipe', 'VM recipe')
-  }
-}
+export { getScriptHeading }

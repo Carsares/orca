@@ -207,7 +207,7 @@ export async function ensureHooksApproved(
   // Read current trust when dequeued so earlier prompts’ decisions apply.
   stateOrGetter: AppState | (() => AppState),
   repoId: string,
-  scriptKind: OrcaHookTrustKind,
+  scriptKind: Exclude<OrcaHookTrustKind, 'quickCommands'>,
   hostId?: ExecutionHostId,
   runtimeOwnerEnvironmentId?: string | null,
   isCancelled: () => boolean = NEVER_CANCEL_TRUST_CHECK,

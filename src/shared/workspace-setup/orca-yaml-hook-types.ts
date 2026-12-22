@@ -99,6 +99,7 @@ export type PersistedTrustedOrcaHookRepo = {
   initialize?: PersistedTrustedOrcaHookEntry
   refresh?: PersistedTrustedOrcaHookEntry
   commands?: PersistedTrustedOrcaHookEntry
+  quickCommands?: PersistedTrustedOrcaHookEntry
   archive?: PersistedTrustedOrcaHookEntry
   issueCommand?: PersistedTrustedOrcaHookEntry
   vmRecipe?: PersistedTrustedOrcaHookEntry
