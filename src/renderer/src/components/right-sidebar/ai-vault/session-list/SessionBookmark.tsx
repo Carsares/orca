@@ -1,3 +1,5 @@
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
+import { Textarea } from '@/components/ui/textarea'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { Bookmark } from 'lucide-react'
 import { toast } from 'sonner'
@@ -39,29 +41,66 @@ function save(s: AiVaultSession, note: string | null) {
 }
 export function SessionBookmark({ session }: { session: AiVaultSession }) {
   const note = useSyncExternalStore(subscribe, () => bookmark(session))
-  const label = note === null ? 'Bookmark session' : 'Remove bookmark'
+  const [open, setOpen] = useState(false)
+  const [draft, setDraft] = useState('')
+  const label = note === null ? 'Bookmark session' : 'Edit bookmark'
+  function update(value: string | null) {
+    if (save(session, value)) {
+      setOpen(false)
+    }
+  }
   return (
-    <Button
-      variant="ghost"
-      size="icon-xs"
-      aria-label={label}
-      title={label}
-      aria-pressed={note !== null}
-      onClick={(e) => {
-        e.stopPropagation()
-        save(session, note === null ? '' : null)
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        if (next) {
+          setDraft(note ?? '')
+        }
+        setOpen(next)
       }}
     >
-      <Bookmark className={note === null ? 'size-3.5' : 'size-3.5 fill-current'} />
-    </Button>
+      <PopoverTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          aria-label={label}
+          title={note || label}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <Bookmark className={note === null ? 'size-3.5' : 'size-3.5 fill-current'} />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="space-y-2">
+        <Textarea
+          aria-label="Bookmark note"
+          placeholder="Optional note"
+          maxLength={4096}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+        />
+        <div className="flex justify-end gap-2">
+          {note !== null ? (
+            <Button variant="outline" size="sm" onClick={() => update(null)}>
+              Remove bookmark
+            </Button>
+          ) : null}
+          <Button size="sm" onClick={() => update(draft.trim())}>
+            Save bookmark
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
   )
 }
-
+function savedSession(s: AiVaultSession) {
+  return bookmark(s) !== null
+}
 export function useSessionBookmarks(rows: readonly AiVaultSession[], active: boolean) {
-  const [version, refresh] = useState(0)
-  useEffect(() => (active ? subscribe(() => refresh((v) => v + 1)) : undefined), [active])
-  return useMemo(
-    () => (active ? rows.filter((s) => bookmark(s) !== null) : rows),
-    [rows, active, version]
+  const [predicate, refresh] = useState(() => savedSession)
+  useEffect(
+    () =>
+      active ? subscribe(() => refresh(() => (s: AiVaultSession) => savedSession(s))) : undefined,
+    [active]
   )
+  return useMemo(() => (active ? rows.filter(predicate) : rows), [rows, active, predicate])
 }
