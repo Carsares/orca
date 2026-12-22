@@ -1,3 +1,4 @@
+import { sealApiKey } from '../credentials/seal-api-key'
 import {
   inCredentialFileOrder,
   credentialFileExists,
@@ -35,13 +36,9 @@ export function getOpenAiKeyPath(): string {
   return join(getOrcaDir(), OPENAI_SPEECH_TOKEN_FILE)
 }
 
-async function readLegacyJsonStoredOpenAiKey(): Promise<StoredOpenAiKey | null> {
-  const keyPath = getOpenAiKeyPath()
-  if (!(await credentialFileExists(keyPath))) {
-    return null
-  }
+function legacyJsonKey(raw: Buffer): StoredOpenAiKey | null {
   try {
-    const parsed: Partial<StoredOpenAiKey> = JSON.parse(await readFile(keyPath, 'utf8'))
+    const parsed: Partial<StoredOpenAiKey> = JSON.parse(raw.toString('utf8'))
     if (typeof parsed.encryptedKeyBase64 !== 'string' || parsed.encryptedKeyBase64 === '') {
       return null
     }
@@ -75,7 +72,10 @@ export async function canReadOpenAiSpeechApiKey(): Promise<boolean> {
 export async function getOpenAiSpeechApiKeyProtection(): Promise<SecretAtRestProtection | null> {
   return inCredentialFileOrder(`${getOpenAiKeyPath()}.mutation`, async () => {
     // The legacy JSON wrapper only ever held base64 ciphertext, so it is sealed by shape.
-    if (await readLegacyJsonStoredOpenAiKey()) {
+    if (
+      (await credentialFileExists(getOpenAiKeyPath())) &&
+      legacyJsonKey(await readFile(getOpenAiKeyPath()))
+    ) {
       return 'sealed'
     }
     return readCredentialFileProtection(getOpenAiKeyPath())
@@ -88,15 +88,11 @@ export async function saveOpenAiSpeechApiKey(apiKey: string): Promise<void> {
     if (!trimmed) {
       throw new Error('OpenAI API key is required')
     }
+    cachedOpenAiSpeechApiKey = null
+    const path = getOpenAiKeyPath()
+    const { sealed, shouldPublish } = await sealApiKey(path, 'OpenAI', trimmed, openStoredKey)
     await ensureOrcaDir()
-    if (getSecretStore().isEncryptionAvailable()) {
-      await stageCredentialFile(getOpenAiKeyPath(), getSecretStore().encryptString(trimmed))
-      cachedOpenAiSpeechApiKey = trimmed
-      return
-    }
-
-    console.warn('[speech] secret encryption unavailable — storing OpenAI speech key in plaintext')
-    await stageCredentialFile(getOpenAiKeyPath(), trimmed)
+    await stageCredentialFile(path, sealed, { shouldPublish })
     cachedOpenAiSpeechApiKey = trimmed
   })
 }
@@ -113,16 +109,7 @@ export async function readOpenAiSpeechApiKey(): Promise<string> {
     }
     try {
       const raw = await readFile(keyPath)
-      const legacyJson = await readLegacyJsonStoredOpenAiKey()
-      if (legacyJson) {
-        cachedOpenAiSpeechApiKey = getSecretStore().decryptString(
-          Buffer.from(legacyJson.encryptedKeyBase64, 'base64')
-        )
-        return cachedOpenAiSpeechApiKey
-      }
-      cachedOpenAiSpeechApiKey = getSecretStore().isEncryptionAvailable()
-        ? decryptOrLegacyPlaintext(raw)
-        : plaintextOnly(raw)
+      cachedOpenAiSpeechApiKey = openStoredKey(raw)
       return cachedOpenAiSpeechApiKey
     } catch {
       throw new Error('OpenAI API key could not be decrypted')
@@ -130,9 +117,25 @@ export async function readOpenAiSpeechApiKey(): Promise<string> {
   })
 }
 
+function openStoredKey(raw: Buffer): string {
+  const legacy = legacyJsonKey(raw)
+  if (legacy) {
+    return getSecretStore().decryptString(Buffer.from(legacy.encryptedKeyBase64, 'base64'))
+  }
+  if (/^\s*\{/.test(raw.toString('utf8'))) {
+    throw new Error('Invalid OpenAI key envelope')
+  }
+  return getSecretStore().isEncryptionAvailable()
+    ? decryptOrLegacyPlaintext(raw)
+    : plaintextOnly(raw)
+}
+
 // Without sealing, another store's ciphertext cannot be a usable key.
 function plaintextOnly(raw: Buffer): string {
-  if (classifyUnenvelopedCredential(raw) !== 'plaintext') {
+  if (
+    /^v1[01]/.test(raw.toString('utf8', 0, 3)) ||
+    classifyUnenvelopedCredential(raw) !== 'plaintext'
+  ) {
     throw new Error('sealed by another secret store')
   }
   return raw.toString('utf8')
@@ -142,11 +145,8 @@ function plaintextOnly(raw: Buffer): string {
 function decryptOrLegacyPlaintext(raw: Buffer): string {
   try {
     return getSecretStore().decryptString(raw)
-  } catch (error) {
-    if (classifyUnenvelopedCredential(raw) === 'plaintext') {
-      return raw.toString('utf8')
-    }
-    throw error
+  } catch {
+    return plaintextOnly(raw)
   }
 }
 

@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -42,6 +42,20 @@ describe('integration-credential-file async secret sealing', () => {
   afterEach(() => {
     _resetSecretStoreForTests()
     rmSync(dir, { recursive: true, force: true })
+  })
+
+  it('preserves a foreign API token and refuses an unsealed replacement', async () => {
+    const path = join(dir, 'token.enc')
+    writeFileSync(path, 'v10foreign')
+    setSecretStore(syncStore)
+    await expect(writeEncryptedCredential('Linear', path, 'replacement')).rejects.toThrow(
+      'could not be decrypted'
+    )
+    setSecretStore({ ...syncStore, isEncryptionAvailable: () => false })
+    await expect(writeEncryptedCredential('Jira', path, 'replacement')).rejects.toThrow(
+      'encryption unavailable'
+    )
+    expect(readFileSync(path, 'utf8')).toBe('v10foreign')
   })
 
   it('rethrows secrets-unavailable, disconnect, and abort errors without reporting an unreadable credential', async () => {
