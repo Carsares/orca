@@ -1,3 +1,4 @@
+import { observeRead } from './observed-receipts'
 import { undeliveredInboxQuery, type UndeliveredInboxOptions } from './undelivered-inbox-query'
 import { noteQuestionEdge } from './question-edges'
 import { schedulePruneReadMessagesFromAudienceCache } from './run-mailbox-audience-cache'
@@ -7,7 +8,7 @@ import { addLifecycleRejectionMarker } from '../lifecycle-rejection-marker'
 import type { OrchestrationDb } from '../orchestration-db'
 import { MESSAGE_COLUMN_LIST } from '../row-column-lists'
 import { runOwnsDirectMessageSql } from '../runs/run-coordinator-mail-routing'
-import { stampQuestionTakes, type MailTaker } from './mail-taker'
+import type { MailTaker } from './mail-taker'
 import { MESSAGE_ID_UPDATE_BATCH_SIZE, unreadMailboxesOf } from './message-read-mailboxes'
 
 const MESSAGE_MUTATION_SAVEPOINT = 'message_id_mutation'
@@ -240,7 +241,7 @@ function markRead(db: OrchestrationDb, ids: string[], taker: MailTaker, delivere
            pointer_process_incarnation = NULL
        WHERE id IN (${placeholders})`,
     [],
-    (batch) => stampQuestionTakes(db, batch, taker, { inTurn: true }),
+    (batch) => observeRead(db, batch, taker),
     true
   )
   schedulePruneReadMessagesFromAudienceCache(db, ids)

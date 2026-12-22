@@ -1,0 +1,60 @@
+import { useEffect, useState } from 'react'
+import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
+import { useTranslate } from '@/i18n/use-translate'
+import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
+import {
+  orchestrationMailNotice,
+  type AgentMessageSource
+} from '../../../../../../shared/agent-session/journal/agent-session-message-source'
+
+export function MailReceipt({
+  from,
+  target,
+  id
+}: {
+  from: AgentMessageSource
+  target?: RuntimeClientTarget
+  id?: string
+}) {
+  const t = useTranslate()
+  const messages = orchestrationMailNotice(from)?.messages
+  const item = id
+    ? messages?.find((row) => row.messageId === id)
+    : messages?.length === 1
+      ? messages[0]
+      : undefined
+  const [snapshot, setSnapshot] = useState<{ key: string; state: string }>()
+  const environmentId = target?.kind === 'environment' ? target.environmentId : undefined
+  const run = item?.runId
+  const receiptId = item?.messageId
+  const key = JSON.stringify([environmentId, run, receiptId])
+  useEffect(() => {
+    if (!run || !receiptId) {
+      return
+    }
+    const controller = new AbortController()
+    void callRuntimeRpc<{ receipt?: { state: string } }>(
+      environmentId ? { kind: 'environment', environmentId } : { kind: 'local' },
+      'orchestration.inbox',
+      { run, receiptId, limit: 1 },
+      { signal: controller.signal, timeoutMs: 5000 }
+    )
+      .then((result) => {
+        if (!controller.signal.aborted && result.receipt) {
+          setSnapshot({ key, state: result.receipt.state })
+        }
+      })
+      .catch(() => undefined)
+    return () => controller.abort()
+  }, [environmentId, run, receiptId, key])
+  const state = snapshot?.key === key ? snapshot.state : undefined
+  const label =
+    state === 'Done'
+      ? t('mail.receipt.done', 'Done')
+      : state === 'Working'
+        ? t('mail.receipt.working', 'Working')
+        : state === 'Seen'
+          ? t('mail.receipt.seen', 'Seen')
+          : null
+  return label ? <span className="text-xs text-chat-foreground-faint">{label}</span> : null
+}

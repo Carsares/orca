@@ -66,6 +66,7 @@ export function resetAll(this: OrchestrationDb): void {
     DELETE FROM worker_presence;
     DELETE FROM dispatch_contexts;
     DELETE FROM tasks;
+    DELETE FROM mail_receipts;
     DELETE FROM messages;
     DELETE FROM message_dispatch_provenance;
     DELETE FROM run_coordinator_handles;
@@ -118,6 +119,7 @@ export function resetMessages(this: OrchestrationDb): void {
     DELETE FROM legacy_mail_receipts;
     DELETE FROM question_threads;
     DELETE FROM deliveries;
+    DELETE FROM mail_receipts;
     DELETE FROM messages;
     DELETE FROM message_dispatch_provenance;
     DELETE FROM structured_pointer_operations;

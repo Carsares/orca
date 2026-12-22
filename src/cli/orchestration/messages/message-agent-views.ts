@@ -13,6 +13,7 @@ import { withReceiptNext } from '../receipt-next-text'
 
 /** A message as the agent acts on it: storage columns dropped, the payload parsed but kept apart. */
 export type MessageView = {
+  receipt?: OrchestrationMessageSummary['receipt']
   id: string
   type: string
   from: string
@@ -37,6 +38,7 @@ export function toMessageView(
   const type = message.type ?? 'status'
   return {
     id: message.id,
+    ...(message.receipt ? { receipt: message.receipt } : {}),
     type,
     from: message.from_handle.replace(/^dispatch:/, ''),
     ...(options.recipient && message.to_handle ? { to: message.to_handle } : {}),
@@ -99,6 +101,7 @@ export function formatMessageViewText(view: MessageView, actionLine?: string): s
     view.priority === 'urgent' || view.priority === 'high'
       ? `[${view.priority.toUpperCase()}]`
       : '',
+    view.receipt ? `[${escapeTerminalControlCharacters(view.receipt.state)}]` : '',
     view.readOnly ? '[legacy, read-only]' : '',
     view.handled === false ? '[unhandled]' : ''
   ].filter(Boolean)

@@ -1,3 +1,4 @@
+import { observedReceipt } from '../../../../orchestration/db/messages/observed-receipts'
 import { ORCHESTRATION_REPLY_METHOD } from './reply-method'
 import { defineOrchestrationMethod } from '../access/orchestration-method-access'
 import { inspectedRunAccess, taskCreateAccess, taskUpdateAccess } from '../access/run-access-rules'
@@ -32,6 +33,13 @@ export const ORCHESTRATION_MESSAGE_METHODS = [
           : ''
         throw new OrchestrationError('run_not_found', `Run ${params.run} was not found.${hint}`)
       }
+      if (params.receiptId) {
+        const row = db.getMessageById(params.receiptId)
+        if (!row || !params.run || row.run_id !== params.run || params.terminal || params.page) {
+          return { messages: [], count: 0 }
+        }
+        return { messages: [], count: 0, ...observedReceipt(db, row) }
+      }
       if (params.page) {
         return readInboxHistoryPage(
           db,
@@ -54,9 +62,10 @@ export const ORCHESTRATION_MESSAGE_METHODS = [
           )
         : db.getInbox(params.limit, params.run)
       return {
-        messages: messages.map(
-          ({ answer_sender_snapshot: _answer, reply_to: _replyTo, ...message }) => message
-        ),
+        messages: messages.map((row) => {
+          const { answer_sender_snapshot: _answer, reply_to: _replyTo, ...message } = row
+          return { ...message, ...observedReceipt(db, row) }
+        }),
         count: messages.length
       }
     }
