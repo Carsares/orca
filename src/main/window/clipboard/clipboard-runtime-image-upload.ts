@@ -1,8 +1,11 @@
 import { assertClipboardImageByteLengthWithinLimit } from '../../../shared/clipboard/clipboard-image'
+import {
+  appendClipboardImageUploadChunks,
+  type ClipboardImageUploadSlot
+} from '../../../shared/clipboard/clipboard-image-chunk-upload'
 import { callRuntimeEnvironment } from '../../ipc/runtime-environments/requests/runtime-environment-transport-routing'
 import { relayedWslHostCall } from '../../ipc/runtime-environments/relayed-wsl/relayed-wsl-host-calls'
 
-const CLIPBOARD_IMAGE_UPLOAD_CHUNK_BASE64_CHARS = 512 * 1024
 const CLIPBOARD_IMAGE_SINGLE_FRAME_FALLBACK_BASE64_CHARS = 256 * 1024
 const CLIPBOARD_IMAGE_SAVE_TIMEOUT_MS = 30_000
 
@@ -14,14 +17,15 @@ function sendClipboardUploadCall(
   method: string,
   params: unknown,
   /** Cleanup nobody asked for: it must never wake a host Orca stopped idle. */
-  background = false
+  background = false,
+  timeoutMs = CLIPBOARD_IMAGE_SAVE_TIMEOUT_MS
 ): ReturnType<typeof callRuntimeEnvironment> {
   return (
     relayedWslHostCall(userDataPath, {
       selector: runtimeEnvironmentId,
       method,
       params,
-      timeoutMs: CLIPBOARD_IMAGE_SAVE_TIMEOUT_MS,
+      timeoutMs,
       background,
       wake: !background,
       wakeBudget: method === 'clipboard.startImageUpload' ? undefined : false
@@ -31,7 +35,7 @@ function sendClipboardUploadCall(
       runtimeEnvironmentId,
       method,
       params,
-      CLIPBOARD_IMAGE_SAVE_TIMEOUT_MS,
+      timeoutMs,
       undefined,
       undefined,
       // A paste is the user's own act: it may wake an idle-stopped WSL host (#46567).
@@ -45,14 +49,16 @@ async function callRuntimeClipboardMethod<TResult>(
   runtimeEnvironmentId: string,
   method: string,
   params: unknown,
-  background?: boolean
+  background?: boolean,
+  timeoutMs?: number
 ): Promise<TResult> {
   const response = await sendClipboardUploadCall(
     userDataPath,
     runtimeEnvironmentId,
     method,
     params,
-    background
+    background,
+    timeoutMs
   )
   if (!response.ok) {
     throw new Error(response.error.message)
@@ -91,31 +97,32 @@ async function saveClipboardImageBase64InRuntime(
   if (
     !result ||
     typeof result !== 'object' ||
-    typeof (result as { uploadId?: unknown }).uploadId !== 'string'
+    !('uploadId' in result) ||
+    typeof result.uploadId !== 'string'
   ) {
     throw new Error('Remote clipboard image upload returned an invalid id')
   }
-  const { uploadId } = result as { uploadId: string }
+  const slot: ClipboardImageUploadSlot = {
+    uploadId: result.uploadId,
+    acceptsOutOfOrderChunks:
+      'acceptsOutOfOrderChunks' in result && result.acceptsOutOfOrderChunks === true
+  }
+  const { uploadId } = slot
   try {
-    for (
-      let offset = 0;
-      offset < contentBase64.length;
-      offset += CLIPBOARD_IMAGE_UPLOAD_CHUNK_BASE64_CHARS
-    ) {
-      await callRuntimeClipboardMethod(
-        userDataPath,
-        runtimeEnvironmentId,
-        'clipboard.appendImageUploadChunk',
-        {
-          uploadId,
-          offset,
-          contentBase64: contentBase64.slice(
-            offset,
-            offset + CLIPBOARD_IMAGE_UPLOAD_CHUNK_BASE64_CHARS
-          )
-        }
-      )
-    }
+    await appendClipboardImageUploadChunks(
+      slot,
+      contentBase64,
+      (chunk, timeoutMs) =>
+        callRuntimeClipboardMethod(
+          userDataPath,
+          runtimeEnvironmentId,
+          'clipboard.appendImageUploadChunk',
+          chunk,
+          false,
+          timeoutMs
+        ),
+      CLIPBOARD_IMAGE_SAVE_TIMEOUT_MS
+    )
     const remotePath = await callRuntimeClipboardMethod<string>(
       userDataPath,
       runtimeEnvironmentId,
