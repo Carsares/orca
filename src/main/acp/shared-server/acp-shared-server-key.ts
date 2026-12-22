@@ -133,7 +133,17 @@ export async function acpSharedServerSpec(input: {
         }))
       ]
     : pathResolvedArgs
-  const envToDelete = [...new Set([...(launch.envToDelete ?? []), ...PER_CHAT_ENV_KEYS])].sort()
+  const isLoopbackNoProxyKey = (key: string): boolean =>
+    process.platform === 'win32'
+      ? key.toUpperCase() === 'NO_PROXY'
+      : key === 'NO_PROXY' || key === 'no_proxy'
+  // Loopback NO_PROXY added above must survive envToDelete and keep one pool key for plain + relayed chats.
+  const envToDelete = [
+    ...new Set([
+      ...(launch.envToDelete ?? []).filter((key) => !isLoopbackNoProxyKey(key)),
+      ...PER_CHAT_ENV_KEYS
+    ])
+  ].sort()
   const sortedEnv = Object.entries(env).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
   const key = createHash('sha256')
     .update(

@@ -25,6 +25,7 @@ import {
   nativeChatShellEnvironmentPolicy,
   type NativeChatShellEnvironmentPolicy
 } from '../../../../shared/native-chat/settings/native-chat-shell-environment'
+import { overlayWithScrubbedProxyEnv } from './structured-agent-launch-env'
 
 // Even with shell inheritance off, preserve CLI lookup, locale and agent socket.
 const BASELINE_SHELL_VARIABLES = ['PATH', 'LANG', 'LC_ALL', 'LC_CTYPE', 'SSH_AUTH_SOCK']
@@ -260,9 +261,11 @@ export function createStructuredAgentEnvironmentResolvers(
           const base = structuredAgentBaseEnvironment({ shellEnv, policy, processEnv })
           return new Map(
             agents.map((agent) => {
-              const effective = overlayEnvironmentVariables(
+              const overlay = overlays.get(agent)
+              const effective = overlayWithScrubbedProxyEnv(
                 base,
-                overlays.get(agent),
+                overlay,
+                overlay,
                 process.platform
               )
               return [
@@ -288,7 +291,7 @@ export function createStructuredAgentEnvironmentResolvers(
     resolveAgentEnvironment: async (agent, cachedOnly) => {
       const base = await resolveBase(cachedOnly)
       const overlay = sources.resolveAgentLaunchEnv?.(agent)
-      const overlaid = overlayEnvironmentVariables(base, overlay, process.platform)
+      const overlaid = overlayWithScrubbedProxyEnv(base, overlay, overlay, process.platform)
       const overridesPath =
         overlay !== undefined && Object.keys(overlay).some((key) => key.toLowerCase() === 'path')
       if (!overridesPath) {

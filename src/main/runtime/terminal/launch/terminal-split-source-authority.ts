@@ -12,6 +12,11 @@ import {
   resolveClaudeAgentTeamsShimBin
 } from './claude-agent-teams-shim-env'
 import { applyClaudeLaunchPreparation } from '../../../claude-accounts/runtime-auth/environment'
+import { teammateMcpRelayEnv } from '../../../mcp-servers/terminal/agent-teams-teammate-mcp-env'
+import {
+  extractExplicitProxyEnv,
+  overriddenGlobalProxyEnvKeys
+} from '../../agent-session/environment/structured-agent-launch-env'
 import { worktreeIdsEqual } from '../../../../shared/worktree/id'
 import { splitPanePendingError } from './terminal-split-retry'
 import { TERMINAL_HANDLE_STALE_ERROR } from '../identity/terminal-identity-probe'
@@ -188,19 +193,32 @@ export abstract class OrcaRuntimeWithResolveTerminalSplitSourceAuthority extends
     baseEnv?: Record<string, string>
     prepareAuth?: boolean
   }): Promise<{ env: Record<string, string>; envToDelete: string[] }> {
-    const baseEnv = {
+    const baseEnv: Record<string, string | undefined> = {
       ...process.env,
       ...args.baseEnv
     }
+    const explicitProxyEnv = extractExplicitProxyEnv(args.baseEnv)
+    const relayKeys = new Set(Object.keys(teammateMcpRelayEnv(baseEnv)))
+    const proxyEnvToDelete = overriddenGlobalProxyEnvKeys(
+      explicitProxyEnv,
+      process.env,
+      process.platform
+    ).filter((key) => !relayKeys.has(key))
+    for (const key of proxyEnvToDelete) {
+      delete baseEnv[key]
+    }
     const auth = args.prepareAuth && this.prepareClaudeAuth ? await this.prepareClaudeAuth() : null
-    const envToDelete = auth ? applyClaudeLaunchPreparation(baseEnv, auth) : []
+    const authEnvToDelete = auth ? applyClaudeLaunchPreparation(baseEnv, auth) : []
+    const envToDelete = [...new Set([...proxyEnvToDelete, ...authEnvToDelete])]
     const shimDir = await ensureClaudeAgentTeamsShimDir()
     const shimBin = resolveClaudeAgentTeamsShimBin(baseEnv)
     const launch = this.claudeAgentTeams.createLaunchEnv({
       leaderHandle: args.handle,
       baseEnv,
       shimDir,
-      shimBin
+      shimBin,
+      ...(Object.keys(explicitProxyEnv).length > 0 ? { extraEnv: explicitProxyEnv } : {}),
+      ...(envToDelete.length > 0 ? { envToDelete } : {})
     })
     const env = auth ? { ...auth.envPatch, ...launch.env } : launch.env
     return { env, envToDelete }

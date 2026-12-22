@@ -42,11 +42,13 @@ export async function claudeBotToolProblems(
   const mcpServersDelivery = await claudeMcpServersDelivery((flag, ...budget) =>
     claudeCliFlagSupport.check(flag, cliLaunch, ...budget)
   )
+  const envToDelete = cli.envToDelete?.filter((key) => !Object.hasOwn(cli.env, key))
   const launch: ClaudeStreamJsonLaunch = {
     pathToClaudeCodeExecutable: cli.command,
     prefixArgs: cli.prefixArgs,
     cwd: cli.folder,
     env: cli.env,
+    ...(envToDelete?.length ? { envToDelete } : {}),
     options: {
       settingSources: ['user', 'project', 'local'],
       settings: { disableAllHooks: true },

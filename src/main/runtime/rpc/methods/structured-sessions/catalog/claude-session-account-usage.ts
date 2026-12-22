@@ -15,10 +15,7 @@ import {
   withoutInheritedClaudeConfigDir,
   withClaudeConfigDirEnv
 } from '../../../../../claude/structured/launch/claude-config-dir-pin'
-import {
-  overlayEnvironmentVariables,
-  readEnvironmentVariable
-} from '../../../../../../shared/shell/launch/environment-overlay'
+import { readEnvironmentVariable } from '../../../../../../shared/shell/launch/environment-overlay'
 import { claudeLaunchDestinationHome } from '../../../../../claude/structured/launch/claude-launch-destination-home'
 import { fetchActiveClaudeRateLimits } from '../../../../../rate-limits/providers/claude/claude-active-usage-fetch'
 import { claudeUsesNonSubscriptionAuth } from '../../../../../rate-limits/providers/claude/claude-non-subscription-auth'
@@ -27,7 +24,10 @@ import {
   claudeOAuthUsageDisabledResult,
   makeClaudeUsageResult
 } from '../../../../../rate-limits/providers/claude/claude-usage-result'
-import { structuredAgentSettingsEnv } from '../../../../agent-session/environment/structured-agent-launch-env'
+import {
+  overlayWithScrubbedProxyEnv,
+  structuredAgentSettingsEnv
+} from '../../../../agent-session/environment/structured-agent-launch-env'
 import { createStructuredAgentEnvironmentResolvers } from '../../../../agent-session/environment/structured-agent-shell-environment'
 import type { SessionAccountUsageReader } from './structured-agent-session-account-usage'
 
@@ -45,9 +45,11 @@ export const readClaudeAccountUsage: SessionAccountUsageReader = async ({
     prewarm: false,
     resolveShellEnvironmentPolicy: () => nativeChatShellEnvironmentPolicy(settings)
   }).resolveBaseEnvironment(true)
-  const env = overlayEnvironmentVariables(
+  const settingsEnv = structuredAgentSettingsEnv('claude', settings)
+  const env = overlayWithScrubbedProxyEnv(
     withoutInheritedClaudeConfigDir(inherited),
-    structuredAgentSettingsEnv('claude', settings),
+    settingsEnv,
+    settingsEnv,
     process.platform
   )
   const router = getClaudeProfileRouter()

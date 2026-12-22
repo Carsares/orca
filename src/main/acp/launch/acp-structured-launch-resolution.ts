@@ -7,10 +7,7 @@ import { botToolsOffInstruction } from '../../bots/bot-launch-tools'
 import { withSessionMcpToolsEnv } from '../../mcp-servers/session-mcp-tools'
 import { acpSpecRelays } from '../process/acp-relay-work-markers'
 import * as launchMcp from './acp-structured-launch-mcp'
-import {
-  overlayEnvironmentVariables,
-  overlayLaunchEnvironment
-} from '../../../shared/shell/launch/environment-overlay'
+import { overlayLaunchEnvironment } from '../../../shared/shell/launch/environment-overlay'
 
 import {
   assertStructuredAgentResolutionCurrent,
@@ -46,22 +43,14 @@ export {
   type AcpStructuredLaunch,
   type AcpStructuredLaunchPartDeps
 } from './acp-launch-invocation'
-import {
-  acpLaunchSettingsKey,
-  resolveAcpLaunchUserOverrides,
-  withOpenCodeBackgroundCompactionEnv,
-  type AcpLaunchInvocation,
-  type AcpLaunchInvocationDeps,
-  type AcpStructuredLaunch,
-  type AcpStructuredLaunchPartDeps
-} from './acp-launch-invocation'
+import * as acp from './acp-launch-invocation'
 
 /** Resolve chats and probes consistently; optionally refresh once after a missing-program lookup. */
 export const resolveAcpLaunchInvocation = (
   spec: contract.AcpLaunchSpec,
   accountHome: AgentSessionAccountHome,
-  deps: AcpLaunchInvocationDeps
-): Promise<AcpLaunchInvocation> =>
+  deps: acp.AcpLaunchInvocationDeps
+): Promise<acp.AcpLaunchInvocation> =>
   resolveAgainAfterRefreshOnMissingProgram(
     () => readAcpLaunchInvocation(spec, accountHome, deps),
     deps.refreshEnvironmentAfterMiss,
@@ -72,28 +61,37 @@ export const resolveAcpLaunchInvocation = (
 async function readAcpLaunchInvocation(
   agentSpec: contract.AcpLaunchSpec,
   accountHome: AgentSessionAccountHome,
-  deps: AcpLaunchInvocationDeps
-): Promise<AcpLaunchInvocation> {
+  deps: acp.AcpLaunchInvocationDeps
+): Promise<acp.AcpLaunchInvocation> {
   const baseSpec = acpLaunchSpecForAccount(agentSpec, accountHome)
   assertStructuredAgentResolutionCurrent(deps.operation)
   const base = await deps.resolveEnvironment()
   assertStructuredAgentResolutionCurrent(deps.operation)
-  const env: Record<string, string> = baseSpec.account.environment(
-    accountHome,
-    overlayEnvironmentVariables(base, deps.resolveLaunchEnv?.(baseSpec.agent), process.platform)
+  const inheritedEnv = deps.inheritedEnv ?? process.env
+  const { env, proxyDeletions } = acp.resolveAcpLaunchProxyEnv(
+    base,
+    deps.resolveLaunchEnv?.(baseSpec.agent),
+    (overlaid) => baseSpec.account.environment(accountHome, overlaid),
+    inheritedEnv
   )
   inheritWindowsDiscoveryPath(base, env)
   const commandSettings = deps.resolveCommandSettings?.()
-  const settingsKey = commandSettings ? acpLaunchSettingsKey(baseSpec.agent, commandSettings) : null
+  const settingsKey = commandSettings
+    ? acp.acpLaunchSettingsKey(baseSpec.agent, commandSettings)
+    : null
   const isSettingsCurrent =
     deps.resolveCommandSettings && settingsKey !== null
-      ? () => acpLaunchSettingsKey(baseSpec.agent, deps.resolveCommandSettings!()) === settingsKey
+      ? () =>
+          acp.acpLaunchSettingsKey(baseSpec.agent, deps.resolveCommandSettings!()) === settingsKey
       : undefined
   const auth = launchAntigravityChatAuth(baseSpec, commandSettings?.antigravityChatAuth)
   const spec = baseSpec.dialectForAuth
     ? { ...baseSpec, dialect: baseSpec.dialectForAuth(auth) }
     : baseSpec
-  const scrubbed = spec.scrubEnvironment?.(env, deps.inheritedEnv ?? process.env, auth) ?? []
+  const { scrubbed, proxyOnlyDeletions } = acp.mergeAcpScrubbedDeletions(
+    spec.scrubEnvironment?.(env, inheritedEnv, auth),
+    proxyDeletions
+  )
   const authEnv = auth ? await antigravityChatAuthEnvironment(auth, env) : undefined
   if (auth) {
     assertStructuredAgentResolutionCurrent(deps.operation)
@@ -126,6 +124,7 @@ async function readAcpLaunchInvocation(
     ...invocation,
     ...resolved,
     ...(defaultEnv ? { defaultEnv } : {}),
+    ...(proxyOnlyDeletions.length > 0 ? { proxyOnlyDeletions } : {}),
     ...(auth ? { antigravityChatAuth: auth } : {}),
     ...(isSettingsCurrent ? { isSettingsCurrent } : {}),
     spec
@@ -136,11 +135,17 @@ async function readAcpLaunchInvocation(
 
 export function acpStructuredLaunchPart(
   agentSpec: contract.AcpLaunchSpec,
-  deps: AcpStructuredLaunchPartDeps
-): StructuredAgentLaunchPartResolver<AcpStructuredLaunch> {
+  deps: acp.AcpStructuredLaunchPartDeps
+): StructuredAgentLaunchPartResolver<acp.AcpStructuredLaunch> {
   return withAcpToolFreeFolder(deps, async (basis, identity) => {
     const { record } = basis
-    const movedHome = await homeBeforeFirstTurn(agentSpec, record, basis, deps.dataDirectory)
+    const movedHome = await homeBeforeFirstTurn(
+      agentSpec,
+      record,
+      basis,
+      deps.dataDirectory,
+      basis.launchEnv()
+    )
     const accountHome = movedHome ?? record.accountHome
     const invocation = await resolveAcpLaunchInvocation(agentSpec, accountHome, {
       chat: identity.sessionId,
@@ -171,12 +176,8 @@ export function acpStructuredLaunchPart(
       deps.probeVersion
     )
     const { probedVersion, launchedVersion, spec: effectiveSpec } = versioned
-    const { userArgs, kept, fullAccess, allowUserOverrides } = await resolveAcpLaunchUserOverrides(
-      invocation,
-      basis,
-      deps.resolveLaunchArgs,
-      cwd
-    )
+    const { userArgs, kept, fullAccess, allowUserOverrides } =
+      await acp.resolveAcpLaunchUserOverrides(invocation, basis, deps.resolveLaunchArgs, cwd)
     const inherited = deps.inheritedEnv ?? process.env
     const skill = await skillRoots.loadAcpSkillRoots(spec, deps, {
       sessionId: identity.sessionId,
@@ -220,7 +221,7 @@ export function acpStructuredLaunchPart(
       process.platform,
       instructions?.env
     )
-    const launched = withOpenCodeBackgroundCompactionEnv(withInstructions, {
+    const launched = acp.withOpenCodeBackgroundCompactionEnv(withInstructions, {
       agent: spec.agent,
       version: launchedVersion,
       backgroundCompaction: deps.backgroundCompaction,
@@ -297,7 +298,7 @@ export function acpStructuredLaunchPart(
         visualsPack.applyEnv(withSessionMcpToolsEnv(launched.env, tools))
       ),
       inheritedEnvToDelete: [
-        ...launched.envToDelete,
+        ...acp.withoutAcpProxyOnlyDeletions(launched.envToDelete, invocation.proxyOnlyDeletions),
         ...launchMcp.directBridgedMcpEnvToDelete(spec),
         ...visualsPack.envToDelete
       ]

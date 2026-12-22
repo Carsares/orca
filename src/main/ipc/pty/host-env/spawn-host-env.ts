@@ -232,8 +232,9 @@ async function resolvePtySpawnHostEnvForAct(args: PtySpawnHostEnvArgs): Promise<
     // Daemon spawns require an ID before environment preparation.
     throw new Error('Invariant violation: daemon spawn without sessionId')
   }
+  const userDataPath = getAppEnvironment().getPath('userData')
   // Session IDs reach filesystem paths; reject traversal before any writes.
-  if (!isSafePtySessionId(sessionId, getAppEnvironment().getPath('userData'))) {
+  if (!isSafePtySessionId(sessionId, userDataPath)) {
     throw new Error('Invalid PTY session id')
   }
   const wslDistro = target.runtime === 'wsl' ? args.expectedWslDistro : null
@@ -293,6 +294,7 @@ async function resolvePtySpawnHostEnvForAct(args: PtySpawnHostEnvArgs): Promise<
       claudeSideloadRefused,
       disabledTuiAgents: ptySettings?.disabledTuiAgents,
       networkProxySettings: ptySettings,
+      explicitEnv: baseEnv,
       routeBrowserOpensToClient: deps.runtime?.shouldRelayTerminalBrowserOpens?.(),
       hasPairedRemoteClients,
       hostAllowsOsc52Clipboard: ptySettings?.terminalAllowOsc52Clipboard !== false,

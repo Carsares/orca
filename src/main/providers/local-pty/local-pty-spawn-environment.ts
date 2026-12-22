@@ -39,8 +39,15 @@ export function buildLocalPtySpawnEnvironment(args: {
   if (!getOptions().buildSpawnEnv) {
     return spawnEnv
   }
+  // Never pass caller-deleted keys back through explicitEnv so buildSpawnEnv cannot reintroduce them.
+  const explicitEnv =
+    spawn.env && spawn.envToDelete?.length
+      ? Object.fromEntries(
+          Object.entries(spawn.env).filter(([key]) => !spawn.envToDelete!.includes(key))
+        )
+      : (spawn.env ?? {})
   return getOptions().buildSpawnEnv!(id, spawnEnv, {
-    explicitEnv: spawn.env ?? {},
+    explicitEnv,
     command: spawn.command,
     launchAgent: spawn.launchAgent,
     codexHomePathOverride: spawn.codexHomePathOverride,

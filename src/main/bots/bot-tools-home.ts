@@ -20,6 +20,7 @@ export type BotToolsCli = BotToolsFolder & {
   command: string
   prefixArgs: string[]
   env: Record<string, string>
+  envToDelete?: readonly string[]
   /** Claude: its config dir when not the default; Codex: its CODEX_HOME. */
   accountHome: string | null
 }

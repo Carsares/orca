@@ -17,6 +17,7 @@ import {
   canonicalAgentSessionStampEnvKey,
   stripInheritedAgentSessionEnv
 } from '../../../../shared/agent-launch/startup/parent-agent-session-env'
+import { overriddenGlobalProxyEnvKeys } from '../../../runtime/agent-session/environment/structured-agent-launch-env'
 
 /** Carries deletions to provider-owned environments, including persistent older daemons. */
 export function assemblePtySpawnEnvDeletions(input: {
@@ -59,7 +60,9 @@ export function assemblePtySpawnEnvDeletions(input: {
       // Persistent daemons must compare their own merged Codex home markers.
       input.stripInheritedOrcaCodexHome ? ['ORCA_CODEX_HOME'] : [],
       // Scrub stale inherited opt-out when Codex terminal isolation is enabled for this launch.
-      env?.ORCA_CODEX_ISOLATE === undefined ? ['ORCA_CODEX_ISOLATE'] : []
+      env?.ORCA_CODEX_ISOLATE === undefined ? ['ORCA_CODEX_ISOLATE'] : [],
+      // Ensure persistent daemons and local spawns drop inherited proxy aliases shadowed by explicit proxy overrides.
+      overriddenGlobalProxyEnvKeys(env, process.env, process.platform)
     ) ?? []
   if (input.codexResumeHomeSelected) {
     envToDelete = removeCodexHomeDeletionRequests(envToDelete) ?? []

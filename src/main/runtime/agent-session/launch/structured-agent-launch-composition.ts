@@ -21,6 +21,7 @@ import { admittedRecord } from './structured-agent-launch-record-admission'
 import type { AgentSessionRecordStore } from '../records/agent-session-record-store'
 import type { StructuredAgentAdapterContext } from '../installation/structured-agent-runtime-registration-types'
 import {
+  appendStructuredReadProxyDeletions,
   sealStructuredLaunchChildAsync,
   STRUCTURED_CHILD_ENV_TO_DELETE
 } from '../environment/structured-session-child-env'
@@ -304,14 +305,14 @@ export function composeStructuredLaunchRead<L>(
   part: StructuredAgentLaunchPartResolver<L>
 ): StructuredAgentLaunchReader<L> {
   return async (identity) => {
-    const { launch, cwd, env, inheritedEnvToDelete } = await composedPart(
-      definition,
-      sources,
-      part,
-      { identity }
-    )
+    const resolved = await composedPart(definition, sources, part, { identity })
     admittedRecord(definition, sources.store, identity.sessionId)
-    return { ...launch, cwd, env, envToDelete: [...inheritedEnvToDelete] }
+    return {
+      ...resolved.launch,
+      cwd: resolved.cwd,
+      env: resolved.env,
+      envToDelete: appendStructuredReadProxyDeletions(resolved)
+    }
   }
 }
 

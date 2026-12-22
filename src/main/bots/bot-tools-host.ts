@@ -64,13 +64,16 @@ export function codexSession<T>(
   body: Parameters<typeof runCodexAppServerSession<T>>[1],
   signal?: AbortSignal
 ): Promise<T> {
+  const env = cliEnv(cli)
+  const envToDelete = cli.envToDelete?.filter((key) => !Object.hasOwn(env, key))
   return runCodexAppServerSession(
     {
       command: cli.command,
       args: [...cli.prefixArgs, 'app-server'],
       cwd: cli.folder,
       cliPath: cli.command,
-      env: cliEnv(cli),
+      env,
+      ...(envToDelete?.length ? { envToDelete } : {}),
       timeoutMs,
       treeKillOnFinish: true,
       signal

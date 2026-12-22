@@ -1,4 +1,8 @@
-import { buildConfiguredProxyEnv } from '../../../../shared/network/network-proxy'
+import {
+  buildConfiguredProxyEnv,
+  PROXY_ENVIRONMENT_KEYS,
+  type NetworkProxySettings
+} from '../../../../shared/network/network-proxy'
 import { isTuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent-config'
 import { resolveTuiAgentLaunchEnv } from '../../../../shared/agent-launch/choices/tui-agent-launch-defaults'
 import { overlayEnvironmentVariables } from '../../../../shared/shell/launch/environment-overlay'
@@ -9,20 +13,194 @@ export type StructuredAgentLaunchEnvSettings = Pick<
   'agentDefaultEnv' | 'httpProxyUrl' | 'httpProxyBypassRules'
 >
 
-/** The configured proxy minus every spelling of a variable an override sets; proxy readers prefer
- * the lowercase name, so a leftover alias would mask the user's own value on any platform. */
-function configuredProxyEnvUnder(
-  settings: Partial<StructuredAgentLaunchEnvSettings>,
-  overrides: readonly Readonly<Record<string, string>>[]
+const HTTPS_PROXY_UPPER_KEY = 'HTTPS_PROXY'
+const ALL_PROXY_UPPER_KEYS = new Set(PROXY_ENVIRONMENT_KEYS.map((key) => key.toUpperCase()))
+
+/** Extracts explicit proxy-family variables from an environment record. */
+export function extractExplicitProxyEnv(
+  env: Readonly<Record<string, string | undefined>> | undefined
 ): Record<string, string> {
-  const overridden = new Set(
-    overrides.flatMap((env) => Object.keys(env).map((key) => key.toUpperCase()))
-  )
+  if (!env) {
+    return {}
+  }
   return Object.fromEntries(
-    Object.entries(buildConfiguredProxyEnv(settings)).filter(
-      ([key]) => !overridden.has(key.toUpperCase())
+    Object.entries(env).filter(
+      (entry): entry is [string, string] =>
+        typeof entry[1] === 'string' && ALL_PROXY_UPPER_KEYS.has(entry[0].toUpperCase())
     )
   )
+}
+
+function replacedProxyUpperKeys(
+  overrides: readonly (Readonly<Record<string, string | undefined>> | undefined)[]
+): Set<string> {
+  const presentUpper = new Set<string>()
+  for (const env of overrides) {
+    if (!env) {
+      continue
+    }
+    for (const [key, value] of Object.entries(env)) {
+      if (value !== undefined) {
+        presentUpper.add(key.toUpperCase())
+      }
+    }
+  }
+  // Only HTTPS_PROXY replaces the whole proxy family; HTTP_PROXY, ALL_PROXY, and NO_PROXY replace
+  // only their own spellings so HTTPS API calls keep the global HTTPS_PROXY behind mandatory proxies.
+  if (presentUpper.has(HTTPS_PROXY_UPPER_KEY)) {
+    return ALL_PROXY_UPPER_KEYS
+  }
+  return new Set([...presentUpper].filter((key) => ALL_PROXY_UPPER_KEYS.has(key)))
+}
+
+function replacedProxyDeletionCandidates(
+  override: Readonly<Record<string, string | undefined>> | undefined,
+  inheritedEnv: Readonly<Record<string, string | undefined>> | undefined,
+  platform: NodeJS.Platform
+): string[] {
+  if (!override) {
+    return []
+  }
+  const targetUpper = replacedProxyUpperKeys([override])
+  if (targetUpper.size === 0) {
+    return []
+  }
+  const keys = new Set<string>()
+  for (const candidate of PROXY_ENVIRONMENT_KEYS) {
+    if (targetUpper.has(candidate.toUpperCase())) {
+      keys.add(candidate)
+    }
+  }
+  if (platform === 'win32' && inheritedEnv) {
+    for (const existing of Object.keys(inheritedEnv)) {
+      if (targetUpper.has(existing.toUpperCase())) {
+        keys.add(existing)
+      }
+    }
+  }
+  return [...keys]
+}
+
+/** Global/inherited proxy keys shadowed by `override`, including differently-cased Windows aliases in `inheritedEnv`. */
+export function overriddenGlobalProxyEnvKeys(
+  override: Readonly<Record<string, string | undefined>> | undefined,
+  inheritedEnv?: Readonly<Record<string, string | undefined>>,
+  platform: NodeJS.Platform = process.platform
+): string[] {
+  if (!override) {
+    return []
+  }
+  // Keep exact written keys only: daemon/PTY envToDelete deletes by exact property name, so
+  // differently-cased inherited Windows aliases (e.g. HTTPS_PROXY when override sets https_proxy) must stay listed.
+  const present = new Set(
+    Object.entries(override)
+      .filter(([, value]) => value !== undefined)
+      .map(([key]) => key)
+  )
+  return replacedProxyDeletionCandidates(override, inheritedEnv, platform).filter(
+    (key) => !present.has(key)
+  )
+}
+
+/** Shadowed inherited proxy keys absent by exact name from `finalEnv`, so retained/normalized keys survive `envToDelete`. */
+export function proxyDeletionsAbsentFrom(
+  override: Readonly<Record<string, string | undefined>> | undefined,
+  finalEnv: Readonly<Record<string, string | undefined>>,
+  inheritedEnv?: Readonly<Record<string, string | undefined>>,
+  platform: NodeJS.Platform = process.platform
+): string[] {
+  const present = new Set(
+    Object.entries(finalEnv)
+      .filter(([, value]) => value !== undefined)
+      .map(([key]) => key)
+  )
+  return replacedProxyDeletionCandidates(override, inheritedEnv, platform).filter(
+    (key) => !present.has(key)
+  )
+}
+
+/** Deletes conflicting inherited proxy aliases from `target` before overlaying `override`. */
+export function scrubOverriddenProxyEnv(
+  target: Record<string, string | undefined>,
+  override: Readonly<Record<string, string | undefined>> | undefined,
+  platform: NodeJS.Platform = process.platform
+): void {
+  for (const key of overriddenGlobalProxyEnvKeys(override, target, platform)) {
+    delete target[key]
+  }
+}
+
+/** The configured proxy minus global vars replaced by an override: an HTTPS_PROXY override drops
+ * all global proxy vars, while HTTP_PROXY-only, ALL_PROXY-only, or NO_PROXY-only drop only their own keys. */
+export function configuredProxyEnvUnder(
+  settings: NetworkProxySettings | null | undefined,
+  overrides: readonly (Readonly<Record<string, string | undefined>> | undefined)[]
+): Record<string, string> {
+  const droppedUpper = replacedProxyUpperKeys(overrides)
+  if (droppedUpper.size === ALL_PROXY_UPPER_KEYS.size) {
+    return {}
+  }
+  return Object.fromEntries(
+    Object.entries(buildConfiguredProxyEnv(settings)).filter(
+      ([key]) => !droppedUpper.has(key.toUpperCase())
+    )
+  )
+}
+
+/** Raw user-configured `agentDefaultEnv[agent]` entries only, excluding Orca permission defaults. */
+export function readExplicitAgentDefaultEnv(
+  agent: string,
+  settings: Partial<Pick<GlobalSettings, 'agentDefaultEnv'>> | null | undefined
+): Record<string, string> {
+  const configured = settings?.agentDefaultEnv
+  const value: unknown = configured && Object.getOwnPropertyDescriptor(configured, agent)?.value
+  if (!value || typeof value !== 'object') {
+    return {}
+  }
+  return Object.fromEntries(
+    Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === 'string')
+  )
+}
+
+/** Overlay `overlay` onto a copy of `base`, scrubbing inherited proxy aliases replaced by `override`. */
+export function overlayWithScrubbedProxyEnv(
+  base: Readonly<Record<string, string>>,
+  overlay: Readonly<Record<string, string>> | undefined,
+  override: Readonly<Record<string, string | undefined>> | undefined = overlay,
+  platform: NodeJS.Platform = process.platform
+): Record<string, string> {
+  const cleaned: Record<string, string> = { ...base }
+  scrubOverriddenProxyEnv(cleaned, override, platform)
+  return overlayEnvironmentVariables(cleaned, overlay, platform)
+}
+
+/** Apply global configured proxy to a PTY host env while honoring explicit agent proxy overrides. */
+export function applyPtyConfiguredProxyEnv(
+  baseEnv: Record<string, string>,
+  settings: NetworkProxySettings | null | undefined,
+  explicitEnv: Readonly<Record<string, string>> | undefined,
+  platform: NodeJS.Platform = process.platform
+): void {
+  if (explicitEnv) {
+    scrubOverriddenProxyEnv(baseEnv, explicitEnv, platform)
+  }
+  Object.assign(baseEnv, configuredProxyEnvUnder(settings, [explicitEnv]))
+  if (explicitEnv) {
+    for (const [key, value] of Object.entries(explicitEnv)) {
+      const upper = key.toUpperCase()
+      if (!ALL_PROXY_UPPER_KEYS.has(upper)) {
+        continue
+      }
+      if (platform === 'win32') {
+        for (const existing of Object.keys(baseEnv)) {
+          if (existing !== key && existing.toUpperCase() === upper) {
+            delete baseEnv[existing]
+          }
+        }
+      }
+      baseEnv[key] = value
+    }
+  }
 }
 
 /** Keep pushed CODEX_HOME only on Codex's own overlay; other chats get it at spawn composition. */
@@ -65,4 +243,27 @@ export function structuredAgentSettingsEnv(
   platform: NodeJS.Platform = process.platform
 ): Record<string, string> {
   return structuredAgentLaunchEnv(agent, settings, {}, platform)
+}
+
+/** Appends shadowed proxy deletions absent from `env` to `baseDeletions`. */
+export function withAgentProxyDeletions(
+  baseDeletions: readonly string[],
+  agent: string,
+  settings: Partial<StructuredAgentLaunchEnvSettings>,
+  env: Readonly<Record<string, string>>,
+  options: {
+    inherited?: NodeJS.ProcessEnv
+    launchEnv?: Readonly<Record<string, string>>
+    platform?: NodeJS.Platform
+  } = {}
+): string[] {
+  const platform = options.platform ?? process.platform
+  const effective = options.launchEnv ?? structuredAgentSettingsEnv(agent, settings, platform)
+  const deletions = proxyDeletionsAbsentFrom(
+    effective,
+    env,
+    options.inherited ?? process.env,
+    platform
+  )
+  return [...new Set([...baseDeletions, ...deletions])]
 }

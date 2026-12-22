@@ -39,6 +39,9 @@ export const PI_RPC_RUNTIME_METADATA: StructuredAgentRuntimeMetadata = {
         (await import('./rpc/options/rpc-model-catalog-probe')).createPiModelCatalogProbe({
           resolveEnvironment: () => context.environment.resolveAgentEnvironment('pi'),
           resolveSavedEnvironment: () => context.environment.resolveAgentEnvironment('pi', true),
+          ...(context.deps.resolveAgentLaunchEnv
+            ? { resolveLaunchEnv: () => context.deps.resolveAgentLaunchEnv!('pi') }
+            : {}),
           refreshEnvironmentAfterMiss: context.environment.refreshAfterMissingProgram,
           ...(context.deps.resolveAgentCommandSettings
             ? { resolveCommandSettings: context.deps.resolveAgentCommandSettings }

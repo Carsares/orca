@@ -29,6 +29,10 @@ import {
   overlayLaunchEnvironment,
   readEnvironmentVariable
 } from '../../../shared/shell/launch/environment-overlay'
+import {
+  overlayWithScrubbedProxyEnv,
+  proxyDeletionsAbsentFrom
+} from '../../runtime/agent-session/environment/structured-agent-launch-env'
 import { childEnvironmentView } from './acp-structured-launch-skill-roots'
 import type { AcpKeptLaunch, AcpLaunchSpec } from './acp-launch-contract'
 
@@ -133,6 +137,8 @@ export type AcpLaunchInvocation = StructuredAgentCommand & {
   kept?: AcpKeptLaunch
   env: Record<string, string>
   envToDelete: string[]
+  /** Deletions added purely for proxy scrubbing (recomputed after session/MCP merge on sealed launches). */
+  proxyOnlyDeletions?: readonly string[]
   defaultEnv?: Readonly<Record<string, string>>
   authSnapshot?: Promise<string>
   isSettingsCurrent?: () => boolean
@@ -275,4 +281,39 @@ export function withOpenCodeBackgroundCompactionEnv(
         backgroundCompactionApplied: false
       }
     : launched
+}
+
+/** Overlays an ACP launch env with proxy-alias scrubbing and computes matching inherited deletions. */
+export function resolveAcpLaunchProxyEnv(
+  base: Readonly<Record<string, string>>,
+  launchEnv: Readonly<Record<string, string>> | undefined,
+  accountEnv: (env: Record<string, string>) => Record<string, string>,
+  inheritedEnv: NodeJS.ProcessEnv,
+  platform: NodeJS.Platform = process.platform
+): { env: Record<string, string>; proxyDeletions: string[] } {
+  const env = accountEnv(overlayWithScrubbedProxyEnv(base, launchEnv, launchEnv, platform))
+  return { env, proxyDeletions: proxyDeletionsAbsentFrom(launchEnv, env, inheritedEnv, platform) }
+}
+
+/** Splits spec-level scrubbed keys from proxy-only deletions so sealed launches recompute proxy deletions after session/MCP merge. */
+export function mergeAcpScrubbedDeletions(
+  specScrubbed: readonly string[] | undefined,
+  proxyDeletions: readonly string[]
+): { scrubbed: string[]; proxyOnlyDeletions: string[] } {
+  const base = specScrubbed ?? []
+  const baseSet = new Set(base)
+  const proxyOnlyDeletions = proxyDeletions.filter((key) => !baseSet.has(key))
+  return { scrubbed: [...base, ...proxyOnlyDeletions], proxyOnlyDeletions }
+}
+
+/** Excludes proxy-only deletions from sealed structured ACP launches so sealStructuredLaunchChildAsync computes them after session/MCP merge. */
+export function withoutAcpProxyOnlyDeletions(
+  envToDelete: readonly string[],
+  proxyOnlyDeletions: readonly string[] | undefined
+): string[] {
+  if (!proxyOnlyDeletions?.length) {
+    return [...envToDelete]
+  }
+  const excluded = new Set(proxyOnlyDeletions)
+  return envToDelete.filter((key) => !excluded.has(key))
 }

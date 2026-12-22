@@ -6,10 +6,7 @@ import {
   requireLegacyAgentSessionAccountHome
 } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import { codexStructuredLaunchArgs } from '../launch/codex-structured-launch-args'
-import {
-  LEGACY_NATIVE_CHAT_VISUALS_DIR_ENV,
-  NATIVE_CHAT_SCRATCH_DIR_ENV
-} from '../../../native-chat/conversation-files/native-chat-visuals-delivery'
+import { codexProbeEnvToDelete } from '../session-lifecycle/codex-provider-session-rename'
 import {
   AtRestCommandCatalog,
   type AtRestCommandScan
@@ -42,6 +39,7 @@ const MAX_FOLDERS_PER_REQUEST = 8
 export type CodexAtRestSkillsDeps = CodexStructuredInvocationDeps & {
   resolveLaunchArgs: () => Promise<string[]> | string[]
   resolveWorkspacePath: (workspaceId: string) => Promise<string>
+  resolveLaunchEnv?: () => Record<string, string>
   /** Apply launch-time home sync so the probe sees the same configuration. */
   prepareHome?: (home: string) => void | Promise<void>
   /** The skill roots a chat's launch would give Codex (`codexSkillRoots`); none for most chats. */
@@ -53,15 +51,10 @@ export type CodexAtRestSkillsDeps = CodexStructuredInvocationDeps & {
 
 const NO_SCAN: AtRestCommandScan = { commands: undefined, fromAgent: false }
 
-function definedEnv(env: NodeJS.ProcessEnv | undefined): Record<string, string> {
-  const next: Record<string, string> = {}
-  for (const [key, value] of Object.entries(env ?? {})) {
-    if (value !== undefined) {
-      next[key] = value
-    }
-  }
-  return next
-}
+const definedEnv = (env: NodeJS.ProcessEnv | undefined): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(env ?? {}).filter((entry): entry is [string, string] => entry[1] !== undefined)
+  )
 
 /** Reports launch-folder skills during the plugin startup grace; folders rescan when sync reports skills/changed. */
 export function createCodexAtRestSkillCatalog(deps: CodexAtRestSkillsDeps): AtRestCommandCatalog {
@@ -183,7 +176,7 @@ export async function probe(
       cwd: resolveHiddenProbeCwd(),
       cliPath: pool.command,
       env: { ...pool.environment, CODEX_HOME: pool.accountHomePath },
-      envToDelete: [NATIVE_CHAT_SCRATCH_DIR_ENV, LEGACY_NATIVE_CHAT_VISUALS_DIR_ENV],
+      envToDelete: codexProbeEnvToDelete(deps.resolveLaunchEnv, pool.environment),
       // The last request can start just before the grace ends.
       timeoutMs: CODEX_SKILLS_PROBE_SETTLE_MS + 2 * ANSWER_TIMEOUT_MS,
       treeKillOnFinish: true,
