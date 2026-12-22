@@ -240,7 +240,8 @@ export default function AiVaultPanel({
     searching,
     searching || resumeHere ? null : activeProjectKey,
     scope,
-    handleScopeChange
+    handleScopeChange,
+    refresh
   )
   const { filteredSessions, groups } = useAiVaultPanelSessions(listedSessions, listMode, group, {
     query,
