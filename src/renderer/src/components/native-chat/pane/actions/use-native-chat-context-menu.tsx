@@ -49,7 +49,7 @@ import {
 import {
   NativeChatContextMenuTargetItems,
   NativeChatFindMenuItem,
-  NativeChatSelectionCopyMenuItem
+  NativeChatSelectionMenuItems
 } from './NativeChatContextMenuItems'
 import type { NativeChatFileLinkContext } from '../../links/actions/native-chat-file-link-context'
 import type { NativeChatMessageListHandle } from '../../messages/actions/use-native-chat-reveal-latest'
@@ -293,7 +293,9 @@ export function useNativeChatContextMenu({
               {t('components.native-chat.composer.copyImage', 'Copy image')}
             </DropdownMenuItem>
           ) : null}
-          {hasSelection ? <NativeChatSelectionCopyMenuItem text={state.selectedText} /> : null}
+          {hasSelection ? (
+            <NativeChatSelectionMenuItems selectedText={state.selectedText} point={state.point} />
+          ) : null}
           <NativeChatContextMenuTargetItems
             target={target}
             onQuote={(text) => {

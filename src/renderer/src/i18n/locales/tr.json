@@ -23186,7 +23186,7 @@
         "attachmentTooMany": "Bu mesajda çok fazla görsel olduğu için mesaj gönderilmedi.",
         "attachmentAtMost": "{{agent}} tek mesajda en fazla {{limit}} görsel kabul ettiği için bu mesaj gönderilmedi.",
         "attachmentTotalTooLarge": "Bu mesajdaki görsellerin toplam boyutu çok büyük olduğu için mesaj gönderilmedi.",
-        "attachmentTotalMoreThan": "Bu mesajdaki görsellerin toplam boyutu {{size}} MB sınırını aştığı için mesaj gönderilmedi.",
+        "attachmentTotalMoreThan": "Bu mesajdaki eklerin toplam boyutu {{size}} MB sınırını aştığı için mesaj gönderilmedi.",
         "attachmentUnsupportedType": "{{agent}} yalnızca PNG, JPEG, GIF ve WebP görselleri kabul ettiği için bu mesaj gönderilmedi.",
         "attachmentNotAFile": "Bu mesajdaki bir görsel dosya olmadığı için mesaj gönderilmedi.",
         "attachmentNoSource": "Bu mesajdaki bir görselin gönderilecek dosyası bulunmadığı için mesaj gönderilmedi.",
@@ -24269,6 +24269,8 @@
         "accept": "Öneriyi kullan"
       },
       "queuedMessages": {
+        "audioHeld": "Başka bir mesaj göndermeden önce kaydı göndermeyi yeniden deneyin veya kaydı silin.",
+        "audioModelUnsupported": "Ses girişini destekleyen bir modele geçip tekrar deneyin.",
         "steer": "Yönlendir",
         "send": "Gönder",
         "steerHint": "Ajan çalışmaya devam ederken şimdi gönder",
@@ -26096,6 +26098,13 @@
         },
         "pageDescription": "Her bölmede yazmak yerine konuşun.",
         "dictation": {
+          "nativeAudioLabel": "Yerel ses desteğini tercih et",
+          "nativeAudioDescription": "Bu özelliği destekleyen Codex sohbetlerinde dikte durduğunda Orca kaydı doğrudan Codex’e gönderir. Ses hızını ayarlayabilir ve uzun sessizlikleri kısaltabilirsiniz. Diğer durumlarda Orca konuşmayı metne dönüştürür.",
+          "nativeAudioSpeed": "Ses hızı",
+          "nativeAudioSpeedDescription": "Otomatik mod konuşma hızınıza uyum sağlar. Yüksek hızlar doğruluğu azaltabilir.",
+          "nativeAudioAuto": "Otomatik",
+          "nativeAudioMaxSpeed": "En yüksek hız",
+          "trimNativeAudioSilence": "Uzun sessizlikleri kısalt",
           "label": "Dikte",
           "ready": "Herhangi bir bölmede {{shortcut}} tuşuna basın.",
           "off": "Her bölmede {{shortcut}} ile dikte etmek için açın.",

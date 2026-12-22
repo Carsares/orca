@@ -190,6 +190,8 @@ export type CodexSession = Pick<CodexBotLaunchOptions, 'readOnly' | 'ephemeral'>
   }
   /** Wire-observed open primary turns; rewind and untargeted Stop use these before journal admission. */
   activeTurnIds?: Set<string>
+  /** Proven model for each active primary turn opened by this acquisition; absent means unknown. */
+  activeTurnModels?: Map<string, string>
   /** Interrupt-acknowledged turns cannot accept steers while awaiting turn/completed. */
   abortedTurnIds?: Set<string>
   turnOpenWaits: CodexTurnOpenWaits

@@ -1,3 +1,4 @@
+import type { ChatAttachmentSpan } from '../../../../../../../shared/native-chat/attachments/native-chat-text-attachment-references'
 import type { AgentJournalCursor } from '../../../../../../../shared/agent-session/journal/agent-session-journal-identity'
 import type {
   AgentJournalSkillRef,
@@ -21,6 +22,7 @@ import {
 import { createNonSecureContextUuid as createBrowserUuid } from '../../../../../../../shared/identifiers/non-secure-context-uuid'
 import {
   getStructuredAgentSessionPendingSends,
+  hasFailedRecording,
   publishStructuredAgentSessionSends,
   structuredAgentSessionSendsHeld,
   type StructuredAgentSessionPendingSend
@@ -31,14 +33,28 @@ export type StructuredAgentSessionAttachmentPreparationControls = {
   signal?: AbortSignal
 }
 
-export type StructuredAgentSessionAttachmentPreparation = (
-  input: { text: string; attachments?: readonly StructuredAgentSessionAttachment[] },
-  isCurrent: () => boolean,
-  controls?: StructuredAgentSessionAttachmentPreparationControls
-) => Promise<{ text: string; attachments?: readonly StructuredAgentSessionAttachment[] }>
+export type StructuredAgentSessionAttachmentPreparation = {
+  pickedAudio?: readonly ChatAttachmentSpan[]
+  restoredAudio?: readonly ChatAttachmentSpan[]
+  (
+    input: { text: string; attachments?: readonly StructuredAgentSessionAttachment[] },
+    isCurrent: () => boolean,
+    controls?: StructuredAgentSessionAttachmentPreparationControls
+  ): Promise<{
+    text: string
+    attachments?: readonly StructuredAgentSessionAttachment[]
+    audioRefs?: readonly ChatAttachmentSpan[]
+  }>
+}
 
 export type StructuredAgentSessionSendInput = {
   sessionId: string
+  audioRefs?: readonly ChatAttachmentSpan[]
+  pickedAudio?: readonly ChatAttachmentSpan[]
+  audioDataUrl?: string
+  /** For a recording: whether the live selected model still takes audio, asked again on Retry. */
+  audioAdmitted?: () => boolean
+  audioSelection?: StructuredAgentSessionPendingSend['audioSelection']
   prepareAttachments?: StructuredAgentSessionAttachmentPreparation
   text: string
   attachments?: readonly StructuredAgentSessionAttachment[]
@@ -68,6 +84,7 @@ export type StructuredAgentSessionSendInput = {
 
 export type StructuredAgentSessionSendRequest = Pick<
   StructuredAgentSessionSendInput,
+  | 'audioDataUrl'
   | 'callerKeepsText'
   | 'usageLimitContinuationOfTurnItemId'
   | 'skills'
@@ -90,7 +107,7 @@ export type StructuredAgentSessionReservedSend = {
   legacy: () => void
   active: () => boolean
   prepare: (
-    input: Pick<StructuredAgentSessionSendInput, 'text' | 'attachments' | 'skills'>
+    input: Pick<StructuredAgentSessionSendInput, 'text' | 'attachments' | 'skills' | 'audioRefs'>
   ) => boolean
   /** Sends it once the chat exists; null when the reservation was released or dropped meanwhile. */
   send: (target: RuntimeClientTarget) => StructuredAgentSessionSent | null
@@ -114,16 +131,33 @@ export type StructuredAgentSessionCreateSend = StructuredAgentSessionSent & {
 export function takeStructuredAgentSessionSendSlot(
   input: StructuredAgentSessionSendInput
 ): StructuredAgentSessionPendingSend | null {
-  if (structuredAgentSessionSendsHeld(input.sessionId)) {
+  if (
+    structuredAgentSessionSendsHeld(input.sessionId) ||
+    hasFailedRecording(getStructuredAgentSessionPendingSends(input.sessionId))
+  ) {
     return null
   }
   const attachments = input.attachments ?? []
   const entry: StructuredAgentSessionPendingSend = {
     clientMessageId: createStructuredAgentSessionOperationId(createBrowserUuid),
     sessionId: input.sessionId,
-    body: structuredAgentSessionSendBody(input.text, attachments, input.skills),
+    body: structuredAgentSessionSendBody(
+      input.text,
+      attachments,
+      input.skills,
+      input.audioRefs ?? input.prepareAttachments?.restoredAudio,
+      input.audioDataUrl
+    ),
+    pickedAudio: input.pickedAudio ?? input.prepareAttachments?.pickedAudio,
     previewUris: attachments.map((attachment) => attachment.previewUri),
     queuedAt: input.now ?? Date.now(),
+    ...(input.audioDataUrl !== undefined
+      ? {
+          audio: true as const,
+          audioSelection: input.audioSelection,
+          ...(input.audioAdmitted ? { audioAdmitted: input.audioAdmitted } : {})
+        }
+      : {}),
     ...(input.delivery ? { delivery: input.delivery } : {}),
     ...(input.options ? { options: { ...input.options } } : {}),
     ...(input.selection !== undefined ? { selection: { ...input.selection } } : {}),

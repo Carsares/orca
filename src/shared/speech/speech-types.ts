@@ -60,6 +60,8 @@ export type OpenAiCompatibleSpeechProvider = {
   model: string
   /** Empty for servers that take no key. */
   apiKey: string
+  /** Opt-in live partial text while dictating, for servers that answer partial snapshots quickly. */
+  livePreview?: boolean
 }
 
 export type OpenAiCompatibleSpeechProviderSummary = Omit<
@@ -120,6 +122,11 @@ export type VoiceSettings = {
   dictationLanguage: string
   dictationMode: DictationMode
   dictationHoldToRecord: boolean
+  /** Send recordings directly in supported Codex chats. Absent = off. */
+  preferNativeAudio?: boolean
+  nativeAudioSpeed?: 'auto' | 1 | 1.5 | 2 | 2.5
+  nativeAudioMaxSpeed?: 1.5 | 2 | 2.5
+  trimNativeAudioSilence?: boolean
   /** Drops "um", "uh" and their equivalents in the dictation language before text is inserted. */
   removeFillerWords: boolean
   terminalConfirmBeforeInsert: boolean

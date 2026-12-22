@@ -2,10 +2,7 @@ import type { BotTidyUpNote } from '../bots/bot-tidy-up'
 import type { LookAroundOffNote, TidyUpOffNote } from '../bots/bot-look-around-off-note'
 import type { TookOverNotice } from './took-over-notice'
 import type { NativeChatJournalRowFields } from './native-chat-steer-marks'
-import type {
-  NativeChatBotCardFields,
-  NativeChatBotMessageCardFields
-} from './bot-cards/native-chat-bot-card-fields'
+import type * as BotCards from './bot-cards/native-chat-bot-card-fields'
 import type { AgentSessionForkedFromMark } from '../agent-session/conversation-naming/agent-session-fork-name'
 import type { AgentSessionHarnessSwitchRow } from '../agent-session/lifecycle/provider-switch/agent-session-provider-switch'
 import type { AgentSessionProviderContextBoundary } from '../agent-session/conversation-context/agent-session-provider-context'
@@ -61,6 +58,7 @@ export type NativeChatRole = (typeof NATIVE_CHAT_ROLES)[number]
 export type NativeChatTextBlock = {
   type: 'text'
   text: string
+  audioPath?: string
   /** Optional journal display hints; readers narrow only the values they know. */
   presentation?: string
   contextClear?: AgentSessionProviderContextBoundary
@@ -98,7 +96,7 @@ export type NativeChatTextBlock = {
   lookAroundOff?: LookAroundOffNote
   /** Failed tidy-ups turned Tidy-up off: the line says how many and the last error. */
   tidyUpOff?: TidyUpOffNote
-} & NativeChatBotCardFields
+} & BotCards.NativeChatBotCardFields
 
 /** Tool arguments remain unknown because provider shapes differ; renderers preview the serialized payload. */
 export type NativeChatToolCallBlock = NativeChatToolCallBlockMetadata & {
@@ -246,6 +244,7 @@ export type NativeChatBlock =
   | NativeChatToolCallBlock
   | NativeChatToolResultBlock
   | NativeChatImageRefBlock
+  | { type: 'audio'; dataUrl: string }
   | NativeChatSubagentGroupBlock
   | NativeChatSubagentBlock
   | NativeChatBackgroundTaskBlock
@@ -357,7 +356,7 @@ export type NativeChatMessage = NativeChatJournalRowFields & {
   mergedInto?: string
   /** Presentation only: the earlier rows this one stands for (`mergedInto` it), newest first. */
   mergedEvents?: readonly NativeChatMessage[]
-} & NativeChatBotMessageCardFields
+} & BotCards.NativeChatBotMessageCardFields
 
 /** Split reasoning and its answer share the provider's row identity. */
 export function nativeChatSemanticRowId(message: NativeChatMessage): string {

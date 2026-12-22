@@ -1,3 +1,4 @@
+import { MAX_AUDIO_DATA_URL_BYTES } from '../../../shared/native-chat/media/native-chat-audio'
 import { typedOnAnotherDevice } from '../../bots/bot-typed-in-orca'
 import {
   personTypistOf,
@@ -30,6 +31,7 @@ export function combinedQueueBody(
   const blocks: AgentJournalMessageItem['blocks'] = []
   const skills: NonNullable<AgentJournalMessageItem['skills']> = []
   let remaining = MAX_PROMPT_BYTES - 2 // Array brackets
+  let remainingAudio = MAX_AUDIO_DATA_URL_BYTES
   const spend = (bytes: number) => {
     remaining -= bytes
     if (remaining < 0) {
@@ -44,7 +46,6 @@ export function combinedQueueBody(
     if (fragment.length > remaining) {
       refuseBatch('limits')
     }
-    // Adjacent message fragments always have a newline between them.
     spend(Buffer.byteLength(JSON.stringify(fragment)) - 2)
     text.push(fragment)
   }
@@ -62,11 +63,13 @@ export function combinedQueueBody(
     appendText(
       `${index ? '\n\n---\n\n' : ''}Queued #${index + 1}${typist ? ` (from ${typist})` : ''}\n\n`
     )
+    // Audio splits a single prompt into fragments that already include their own whitespace.
+    const splitPrompt = body.blocks.some((block) => block.type === 'text' && block.audioPath)
     let adjacentText = false
     for (const block of body.blocks) {
-      if (block.type === 'text') {
+      if (block.type === 'text' && block.audioPath === undefined) {
         if (block.text.length > 0) {
-          if (adjacentText) {
+          if (adjacentText && !splitPrompt) {
             appendText('\n')
           }
           appendText(block.text)
@@ -74,6 +77,13 @@ export function combinedQueueBody(
         }
       } else {
         flushText()
+        if (block.type === 'audio') {
+          remainingAudio -= block.dataUrl.length
+          if (remainingAudio < 0) {
+            refuseBatch('limits')
+          }
+          remaining += block.dataUrl.length
+        }
         spend(Buffer.byteLength(JSON.stringify(block)) + Number(blocks.length > 0))
         blocks.push(block)
         adjacentText = false

@@ -7,10 +7,7 @@ import { useStructuredAgentSessionSendOptions } from './delivery/use-structured-
 import { useStructuredAgentSessionSends } from './delivery/use-structured-agent-session-sends'
 import { useStructuredAgentSessionCommandWrite } from './writes/use-structured-agent-session-command-write'
 import { structuredAgentSessionSendQueues } from '../../queue/structured-agent-session-queue-request'
-import {
-  nativeChatQueueFollowUps,
-  nativeChatSendFollowUp
-} from '../../../../../../shared/native-chat/input/composer/native-chat-follow-up-behavior'
+import * as FollowUp from '../../../../../../shared/native-chat/input/composer/native-chat-follow-up-behavior'
 import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agent-session-launch-label'
 import { useStructuredLegacyLaunchStop } from '@/lib/agent-session/launch/structured-agent-session-legacy-launch-stop'
 import {
@@ -50,7 +47,7 @@ export function useStructuredAgentSession(args: StructuredAgentSessionViewArgs) 
     hostStopping = false,
     launch,
     providerStarting = false,
-    queueFollowUps = nativeChatQueueFollowUps(null),
+    queueFollowUps = FollowUp.nativeChatQueueFollowUps(null),
     sessionId,
     target,
     transportEnabled = true
@@ -140,7 +137,8 @@ export function useStructuredAgentSession(args: StructuredAgentSessionViewArgs) 
     historyLoaded: transportEnabled && state.status === 'ready',
     isWorking: transportState.isWorking,
     stopping: stopControl.stopping,
-    sendSelection: useStructuredAgentSessionSendOptions(args, options.sendSource)
+    sendSelection: useStructuredAgentSessionSendOptions(args, options.sendSource),
+    audioAdmitted: options.audioAdmitted
   })
 
   const usage = useStructuredAgentSessionContextUsage(
@@ -158,7 +156,6 @@ export function useStructuredAgentSession(args: StructuredAgentSessionViewArgs) 
     enabled: providerVisible && args.readRailOutline !== false
   })
 
-  const agentName = structuredAgentLabel(agent)
   const sending = sends.pending.some((entry) => entry.phase === 'sending')
   // What the host refuses a rewind behind; a command's own hold is the runner's below.
   const conversationBusy = transportState.conversationBusy || prompts.length > 0 || sending
@@ -179,7 +176,7 @@ export function useStructuredAgentSession(args: StructuredAgentSessionViewArgs) 
     target,
     sessionId,
     epoch: state.epoch,
-    agentName,
+    agentName: structuredAgentLabel(agent),
     live: {
       chat: transportState,
       sends: sends.pending,
@@ -239,7 +236,7 @@ export function useStructuredAgentSession(args: StructuredAgentSessionViewArgs) 
     accountUsage: options.accountUsage,
     compactInstructions: options.compactInstructions,
     ...structuredConversationCommandRunner({
-      agentName,
+      agentName: structuredAgentLabel(agent),
       pending: commandPending,
       // A /compact waits in line only where its card renders.
       commandsWait:
@@ -312,13 +309,16 @@ export function useStructuredAgentSession(args: StructuredAgentSessionViewArgs) 
     /** A plain send would queue: the host takes it, the setting or a waiting command asks, and no unanswerable prompt blocks it. */
     sendsQueue: structuredAgentSessionSendQueues(queue),
     /** What a plain send does now, and whether its alternate would send any differently. */
-    sendFollowUp: nativeChatSendFollowUp((alt) => structuredAgentSessionSendQueues(queue, alt)),
+    sendFollowUp: FollowUp.nativeChatSendFollowUp((alt) =>
+      structuredAgentSessionSendQueues(queue, alt)
+    ),
     cancel: (turnId: string | undefined, prompt?: { itemId: string; expectedRevision: number }) =>
       cancelStructuredAgentSessionPrompt(admit(), turnId, prompt),
     stopBackgroundTask: (id?: string) => stopStructuredAgentSessionBackgroundTask(mutate, id),
     respond: (item: StructuredPromptItem, response: AgentSessionPromptResponse) =>
       respondToStructuredAgentSessionPrompt({ item, response, action: admit() }),
     optionSnapshot: options.optionSnapshot,
+    audioModel: sends.audioHeld ? undefined : options.audioModel,
     optionSurface: options.optionSurface,
     sessionCommands: transportEnabled ? (state.commands ?? undefined) : undefined,
     ...commandMenu,

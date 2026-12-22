@@ -431,6 +431,22 @@
     }
   },
   "browser": {
+    "bookmarks": {
+      "add": "Add bookmark",
+      "address": "Address",
+      "duplicate": "This address is already bookmarked",
+      "edit": "Edit bookmark",
+      "empty": "Use the star beside a page’s address to bookmark it.",
+      "heading": "Bookmarks",
+      "invalidAddress": "Enter a valid HTTP or HTTPS address",
+      "loadError": "Could not load bookmarks",
+      "remove": "Remove bookmark",
+      "removeNamed": "Remove bookmark for {{title}}",
+      "save": "Save",
+      "saveError": "Could not save bookmark changes",
+      "title": "Title",
+      "toggle": "Bookmark this page"
+    },
     "googleCookieClear": {
       "signInKeyword": "sign-in",
       "unavailable": "Unavailable for this profile on the selected host.",
@@ -3559,7 +3575,8 @@
     "moveWorkspaceToNewWindow": "Move Workspace to New Window",
     "moveTabToNewWindow": "Move Tab to New Window",
     "moveBackToMainWindow": "Move Back to Main Window",
-    "windowTitleFormat": "{{title}} — Orca"
+    "windowTitleFormat": "{{title}} — Orca",
+    "lookUpSelection": "Look Up “{{text}}”"
   },
   "tray": {
     "openOrca": "Open Orca",
@@ -23327,7 +23344,7 @@
         "attachmentTooMany": "This message has too many images, so it was not sent.",
         "attachmentAtMost": "{{agent}} accepts at most {{limit}} images in one message, so this message was not sent.",
         "attachmentTotalTooLarge": "The images on this message are too large together, so the message was not sent.",
-        "attachmentTotalMoreThan": "The images on this message add up to more than {{size}} MB, so the message was not sent.",
+        "attachmentTotalMoreThan": "The attachments on this message add up to more than {{size}} MB, so the message was not sent.",
         "attachmentUnsupportedType": "{{agent}} accepts only PNG, JPEG, GIF, and WebP images, so this message was not sent.",
         "attachmentNotAFile": "An image on this message isn't a file, so the message was not sent.",
         "attachmentNoSource": "An image on this message has no file to send, so the message was not sent.",
@@ -24411,6 +24428,8 @@
         "accept": "Accept suggestion"
       },
       "queuedMessages": {
+        "audioHeld": "Retry or discard the recording before sending another message.",
+        "audioModelUnsupported": "Switch to a model that accepts audio and retry.",
         "steer": "Steer",
         "send": "Send",
         "sendAll": "Send all",
@@ -26178,6 +26197,8 @@
           "apiKey": "API Key",
           "keySaved": "Saved key kept",
           "keyOptional": "Optional for local servers",
+          "livePreview": "Live preview while dictating",
+          "livePreviewDescription": "Send periodic audio snapshots for live text before replacing with the final pass. Recommended only for local or self-hosted servers to avoid extra cloud API charges.",
           "save": "Save",
           "rowConfigured": "Base URL and model saved for the OpenAI-compatible model.",
           "rowMissing": "Add a base URL and model before selecting the OpenAI-compatible model.",
@@ -26286,6 +26307,13 @@
         },
         "pageDescription": "Talk instead of typing in any pane.",
         "dictation": {
+          "nativeAudioLabel": "Prefer native audio",
+          "nativeAudioDescription": "In supported Codex chats, stopping dictation sends the recording directly to Codex. You can adjust the audio speed and shorten long pauses. Elsewhere, dictation produces text.",
+          "nativeAudioSpeed": "Audio speed",
+          "nativeAudioSpeedDescription": "Auto adjusts to your speaking pace. Higher speeds may reduce accuracy.",
+          "nativeAudioAuto": "Auto",
+          "nativeAudioMaxSpeed": "Maximum speed",
+          "trimNativeAudioSilence": "Shorten long pauses",
           "needsUpdate": "Update {{model}} below to keep dictating.",
           "downloading": "Works once {{model}} finishes downloading.",
           "noModel": "Download a local speech model to keep audio on this computer.",

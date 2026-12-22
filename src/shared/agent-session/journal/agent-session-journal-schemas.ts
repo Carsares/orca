@@ -41,6 +41,7 @@ const Block = openDiscriminatedUnion(
     z.object({
       type: z.literal('text'),
       text: z.string(),
+      audioPath: z.string().optional(),
       presentation: z.string().optional(),
       tone: z.string().optional(),
       providerFrame: ProviderFrame.optional()
@@ -59,6 +60,7 @@ const Block = openDiscriminatedUnion(
       output: z.string(),
       isError: z.boolean().optional()
     }),
+    z.object({ type: z.literal('audio'), dataUrl: z.string() }),
     z.object({
       type: z.literal('image-ref'),
       path: z.string().optional(),

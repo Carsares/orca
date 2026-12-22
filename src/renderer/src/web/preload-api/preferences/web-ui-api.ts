@@ -7,10 +7,7 @@ import { createWebAiVaultBookmarksApi } from '../agents/web-ai-vault-bookmarks-a
 import { WEB_PENDING_LINK_API } from './web-pending-link-api'
 import { createWebUiNativeWindowApi } from './web-ui-native-window'
 import type { PreloadApi } from '../../../../../preload/api-types'
-import {
-  readWebClipboardPasteContent,
-  readWebClipboardText
-} from '../clipboard/web-clipboard-paste-content'
+import * as Clipboard from '../clipboard/web-clipboard-paste-content'
 import { normalizeFeatureInteractions } from '../../../../../shared/feature-education/interactions/feature-interactions'
 import type { FeatureInteractionId } from '../../../../../shared/feature-education/interactions/feature-interaction-catalog'
 import { omitPairingLocalUiFields } from '../../../../../shared/remote-runtime/pairing/pairing-local-ui-fields'
@@ -174,8 +171,8 @@ export function createWebUiApi(): WebUiApi {
         return optimistic
       }
     },
-    readClipboardText: readWebClipboardText,
-    readClipboardPasteContent: readWebClipboardPasteContent,
+    readClipboardText: Clipboard.readWebClipboardText,
+    readClipboardPasteContent: Clipboard.readWebClipboardPasteContent,
     readSelectionClipboardText: () =>
       Promise.reject(new Error('Selection clipboard is unavailable in the web client')),
     saveClipboardImageAsTempFile: saveWebClipboardImageAsTempFile,
@@ -202,6 +199,7 @@ export function createWebUiApi(): WebUiApi {
         return false
       }
     },
+    showDefinitionForSelection: async () => false,
     onExportPdfRequested: () => noopUnsubscribe,
     onAppMenuPaste: () => noopUnsubscribe,
     onAppMenuSelectionAction: () => noopUnsubscribe,

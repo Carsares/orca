@@ -25184,7 +25184,7 @@
         "attachmentTooMany": "Esta mensagem tem imagens demais, por isso não foi enviada.",
         "attachmentAtMost": "{{agent}} aceita no máximo {{limit}} imagens por mensagem, por isso esta mensagem não foi enviada.",
         "attachmentTotalTooLarge": "As imagens nesta mensagem são grandes demais em conjunto, por isso a mensagem não foi enviada.",
-        "attachmentTotalMoreThan": "As imagens nesta mensagem somam mais de {{size}} MB, por isso a mensagem não foi enviada.",
+        "attachmentTotalMoreThan": "Os anexos nesta mensagem somam mais de {{size}} MB, por isso a mensagem não foi enviada.",
         "attachmentUnsupportedType": "{{agent}} aceita apenas imagens PNG, JPEG, GIF e WebP, por isso esta mensagem não foi enviada.",
         "attachmentNotAFile": "Uma imagem nesta mensagem não é um arquivo, por isso a mensagem não foi enviada.",
         "attachmentNoSource": "Uma imagem nesta mensagem não tem um arquivo para enviar, por isso a mensagem não foi enviada.",
@@ -25547,6 +25547,8 @@
         "accept": "Aceitar sugestão"
       },
       "queuedMessages": {
+        "audioHeld": "Tente enviar a gravação novamente ou descarte-a antes de enviar outra mensagem.",
+        "audioModelUnsupported": "Mude para um modelo que aceite áudio e tente novamente.",
         "steer": "Orientar",
         "send": "Enviar",
         "steerHint": "Enviar agora, enquanto o agente continua trabalhando",
@@ -27413,6 +27415,13 @@
         },
         "pageDescription": "Fale em vez de digitar em qualquer painel.",
         "dictation": {
+          "nativeAudioLabel": "Preferir áudio nativo",
+          "nativeAudioDescription": "Nos chats compatíveis do Codex, ao parar o ditado, o Orca envia a gravação diretamente ao Codex. Você pode ajustar a velocidade do áudio e encurtar as pausas longas. Nos demais casos, o Orca transcreve o ditado.",
+          "nativeAudioSpeed": "Velocidade do áudio",
+          "nativeAudioSpeedDescription": "O modo automático acompanha seu ritmo de fala. Velocidades maiores podem reduzir a precisão.",
+          "nativeAudioAuto": "Auto",
+          "nativeAudioMaxSpeed": "Velocidade máxima",
+          "trimNativeAudioSilence": "Encurtar pausas longas",
           "label": "Ditado",
           "ready": "Pressione {{shortcut}} em qualquer painel.",
           "off": "Ative para ditar com {{shortcut}} em qualquer painel.",

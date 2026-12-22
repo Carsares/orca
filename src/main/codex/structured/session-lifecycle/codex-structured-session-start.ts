@@ -232,6 +232,7 @@ export async function openCodexStructuredSession(
         turn.threadId === threadId && turn.status === 'inProgress' ? [turn.turnId] : []
       )
     ),
+    activeTurnModels: new Map(),
     abortedTurnIds: new Set(),
     prompts: attempt.window.prompts,
     options: codexSessionOptions.restoredCodexSessionOptions(input.options),

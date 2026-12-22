@@ -19,6 +19,8 @@ import { isTrustedBrowserRenderer } from './browser-renderer-trust'
 // The invoke channels registerBrowserHandlers registers; the hub reports drift when it loads.
 export const BROWSER_HUB_IPC_CHANNELS = [
   'browser:registerGuest',
+  'browser:bookmarks:list',
+  'browser:bookmarks:mutate',
   'browser:getGuestMetadata',
   'browser:prepareSshWorkspacePartition',
   'browser:repairGuestRegistration',

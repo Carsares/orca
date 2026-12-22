@@ -1,4 +1,3 @@
-import { refuseLiveInput } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-dispatch-input'
 import { peekMcpAppModelContext } from '../../../native-chat/mcp-apps/mcp-app-model-context'
 import type { CodexTurnHost, CodexTurnInput } from './codex-structured-turn-contract'
 import { captureCodexMessageCompilerInputs } from '../catalog/codex-structured-service-tier'
@@ -6,7 +5,12 @@ import {
   codexMessageInputOptions,
   compileCodexMessageOptions
 } from '../../../../shared/agent-session/options/codex-message-compiler'
-import { steerCodexTurn } from './codex-structured-turn-steer'
+import { trySteerCodexTurn } from './codex-structured-turn-steer'
+import {
+  checkReceivingTurn,
+  hasCodexAudioBlocks,
+  verifyFreshAudio
+} from './codex-structured-audio-capability'
 import { checkDispatchAuthority } from './codex-structured-dispatch-authority'
 import { StructuredAgentSessionInputNotAdmitted } from '../../../native-chat/agent-session-wire/delivery/structured-agent-session-input-admission'
 import { turnInputFor } from './codex-structured-message-options'
@@ -21,7 +25,7 @@ import type { AgentSessionDispatchOutcome } from '../../../native-chat/agent-ses
 import { isCodexAppServerRequestError } from '../../app-server/codex-app-server-request-error'
 import { isCodexAppServerUnsupportedError } from '../../app-server/codex-app-server-session'
 import { readCodexTurnId } from '../../app-server/codex-structured-thread-facts'
-import { codexRunningOrOpeningTurn, codexStopTarget } from './codex-structured-turn-open-wait'
+import { codexStopTarget } from './codex-structured-turn-open-wait'
 import { codexDispatchRejection } from './codex-structured-turn-end-settlement'
 
 type TargetedTurnInput = CodexTurnInput & { liveTurnId?: string }
@@ -38,37 +42,13 @@ export async function startCodexTurn(
   if (!host.dispatchEchoes.arm(input.clientMessageId, input.requestedAt)) {
     return false
   }
-  // Interrupt-acknowledged turns cannot take steers while awaiting completion.
-  const steerable = (turnId: string | null | undefined): turnId is string =>
-    typeof turnId === 'string' && turnId !== '' && !host.abortedTurnIds?.has(turnId)
-  if (input.liveTurnId !== undefined) {
-    const id = input.liveTurnId
-    if (host.activeTurnIds?.has(id) && steerable(id)) {
-      const steered = await steerCodexTurn(host, id, input)
-      if (steered) {
-        return steered
-      }
-    }
-    host.dispatchEchoes.disarm(input.clientMessageId)
-    refuseLiveInput()
-  }
-  let runningTurnId: string | null
-  try {
-    runningTurnId = await codexRunningOrOpeningTurn(host, input.signal)
-  } catch (error) {
-    host.dispatchEchoes.disarm(input.clientMessageId)
-    checkDispatchAuthority(host, input.clientMessageId, input.signal, input.isCurrent)
-    throw error
-  }
-  let steered = steerable(runningTurnId) ? await steerCodexTurn(host, runningTurnId, input) : null
-  // Retry steering once if another turn opened during the refused request.
-  const runningSince = steered ? undefined : [...(host.activeTurnIds ?? [])].at(-1)
-  if (steerable(runningSince) && runningSince !== runningTurnId) {
-    steered = await steerCodexTurn(host, runningSince, input)
-  }
+  const steered = await trySteerCodexTurn(host, input)
   if (steered) {
     return steered
   }
+  const verifiedAudioModel = hasCodexAudioBlocks(input.body)
+    ? await verifyFreshAudio(host, input)
+    : undefined
   let previousApplied = host.appliedTurnOptions
   let previousInput = host.appliedTurnInputOptions
   let previousOptions: Map<string, string> | null | undefined
@@ -92,26 +72,29 @@ export async function startCodexTurn(
     ) {
       throw new StructuredAgentSessionInputNotAdmitted(undefined, 'permission')
     }
-    previousApplied = host.appliedTurnOptions
-    previousInput = host.appliedTurnInputOptions
     inputChoices = input.executionOptions ?? input.turnOptions ?? Object.fromEntries(host.options)
-    previousOptions = input.turnOptions ? new Map(host.options) : null
-    if (input.turnOptions) {
-      host.options.clear()
-      for (const [key, value] of Object.entries(
-        codexMessageInputOptions(inputChoices, {}, input.turnOptions)
-      )) {
-        host.options.set(key, value)
-      }
-    }
+    const nextOptions = input.turnOptions
+      ? new Map(Object.entries(codexMessageInputOptions(inputChoices, {}, input.turnOptions)))
+      : host.options
     requested = {
       interactionMode: 'default',
       ...compileCodexMessageOptions(
-        captureCodexMessageCompilerInputs(host),
+        captureCodexMessageCompilerInputs({ ...host, options: nextOptions }),
         input.turnOptions ?? Object.fromEntries(host.options)
       )
     }
     const { interactionMode, ...nativeOptions } = requested
+
+    const { receivingModel, open, opening } = checkReceivingTurn(
+      host,
+      input,
+      body,
+      nativeOptions,
+      verifiedAudioModel
+    )
+    previousApplied = host.appliedTurnOptions
+    previousInput = host.appliedTurnInputOptions
+    previousOptions = input.turnOptions ? new Map(host.options) : null
     const collaborationMode = {
       mode: interactionMode,
       settings: {
@@ -119,6 +102,20 @@ export async function startCodexTurn(
         reasoning_effort:
           nativeOptions.effort ?? previousApplied?.effort ?? host.reportedOptions?.effort ?? null,
         developer_instructions: null
+      }
+    }
+    const content = turnInputFor(
+      host,
+      body,
+      input.mcpAppContext,
+      input.audio?.models.has(collaborationMode.settings.model ?? '')
+        ? input.audio.paths
+        : undefined
+    )
+    if (input.turnOptions) {
+      host.options.clear()
+      for (const [key, value] of nextOptions) {
+        host.options.set(key, value)
       }
     }
     requestControls = {
@@ -138,13 +135,6 @@ export async function startCodexTurn(
     host.appliedTurnInputOptions = knownInput
     discardSettingsAttempt = host.appliedSettings?.attempt(requested)
     enqueued = true
-    // turn/start can steer into a running turn, or one Codex answered but Orca has not yet seen
-    // start: an echo in one of these joined it.
-    const open = host.activeTurnIds ?? new Set<string>()
-    const opening = [
-      host.dispatchEchoes.answeredUnopenedTurn(host.threadId, open),
-      host.dispatchEchoes.answeredTurnLeftUnopened(host.threadId, open)
-    ].filter((turnId): turnId is string => turnId !== null)
     host.dispatchEchoes.expect(input.clientMessageId, host.threadId, 'start', undefined, [
       ...open,
       ...opening
@@ -161,7 +151,7 @@ export async function startCodexTurn(
           {
             threadId: host.threadId,
             clientUserMessageId: input.clientMessageId,
-            input: turnInputFor(host, body, input.mcpAppContext),
+            input: content,
             ...permission,
             ...nativeOptions,
             collaborationMode
@@ -172,6 +162,9 @@ export async function startCodexTurn(
               // Record before the rest of the reply's stdout chunk is translated.
               const turnId = readCodexTurnId(reply)
               if (turnId) {
+                if (receivingModel && !open.has(turnId) && !opening.includes(turnId)) {
+                  host.activeTurnModels?.set(turnId, receivingModel)
+                }
                 host.dispatchEchoes.repliedTurn(input.clientMessageId, host.threadId, turnId)
               }
               input.onReply?.()

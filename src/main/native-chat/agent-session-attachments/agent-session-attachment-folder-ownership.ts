@@ -1,7 +1,8 @@
 // Only the attempt that made an upload folder undoes it, and never recursively.
 
-import { access, mkdir, open, rm, rmdir } from 'node:fs/promises'
+import { access, mkdir, open, rm, rmdir, writeFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
+import { CODEX_AUDIO_FILE } from '../../../shared/agent-session/agent-session-attachments'
 import { join } from 'node:path'
 import { renameFileWithWindowsRetryAsync } from '../../../shared/file-write/windows-retry-file-operations'
 import { AGENT_SESSION_ATTACHMENT_PART_FILE } from './agent-session-attachment-references'
@@ -39,9 +40,13 @@ export async function writeContent(uploadDir: string, path: string, bytes: Buffe
 }
 
 /** Makes a new upload folder or fails: an existing one, whoever made it, is never adopted. */
-export async function createUploadFolder(rootDir: string, uploadDir: string): Promise<void> {
+export async function createUploadFolder(
+  rootDir: string,
+  uploadDir: string,
+  mode?: number
+): Promise<void> {
   await mkdir(rootDir, { recursive: true })
-  await mkdir(uploadDir)
+  await mkdir(uploadDir, { mode })
 }
 
 /** `owned` once this store made the folder; `part` once it made, or handed out, the part file. */
@@ -57,4 +62,16 @@ export async function removeOwnedUpload(upload: OwnedUploadFolder): Promise<void
     await rm(partPath, { force: true }).catch(() => {})
   }
   await rmdir(upload.uploadDir).catch(() => {})
+}
+
+export async function prepareUploadPart(
+  rootDir: string,
+  upload: OwnedUploadFolder & { name: string }
+): Promise<void> {
+  const audio = CODEX_AUDIO_FILE.test(upload.name)
+  await createUploadFolder(rootDir, upload.uploadDir, audio ? 0o700 : undefined)
+  upload.owned = true
+  const partPath = join(upload.uploadDir, AGENT_SESSION_ATTACHMENT_PART_FILE)
+  await writeFile(partPath, '', { flag: 'wx', mode: audio ? 0o600 : undefined })
+  upload.part = true
 }
