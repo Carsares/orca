@@ -1,3 +1,4 @@
+import { ProjectQuickCommands } from './ProjectQuickCommands'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useUserManagedRepos } from '@/store/repos/user-managed-repos'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
@@ -367,6 +368,25 @@ export function QuickCommandsPane({
               </Button>
             </div>
           ) : null}
+          <ProjectQuickCommands
+            host={selectedHostId}
+            repoId={
+              showAll
+                ? activeRepoId
+                : effectiveSelection.size === 1
+                  ? [...effectiveSelection][0]
+                  : null
+            }
+            query={query}
+            onCopy={(command) =>
+              setEditor({
+                mode: 'add',
+                command,
+                connectionGeneration: selectedRuntimeConnectionGeneration,
+                hostId: selectedHostId
+              })
+            }
+          />
           <QuickCommandsList
             commands={commands}
             visibleCommands={visibleCommands}

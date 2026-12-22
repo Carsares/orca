@@ -23,6 +23,7 @@ export type OrcaHooks = {
   issueCommand?: string // Shared default command for linked GitHub issues
   defaultTabs?: OrcaDefaultTabTemplate[] // Terminal tabs to create once for a new worktree
   commands?: OrcaProjectCommand[] // Named on-demand project commands (test, lint, dev, etc.)
+  quickCommands?: OrcaQuickCommandTemplate[]
   secrets?: ProjectSecretDeclaration[] // Portable secret names only (never values or vault refs)
   environmentRecipes?: OrcaVmRecipe[] // Project-scoped per-workspace environment recipes
   environmentRecipeDiagnostics?: OrcaVmRecipeDiagnostic[] // Non-fatal validation issues from environmentRecipes
@@ -104,3 +105,16 @@ export type PersistedTrustedOrcaHookRepo = {
 }
 
 export type PersistedTrustedOrcaHooks = Record<string, PersistedTrustedOrcaHookRepo>
+export type OrcaQuickCommandTemplate =
+  | {
+      action: 'terminal-command'
+      label: string
+      command: string
+      appendEnter?: boolean
+    }
+  | {
+      action: 'agent-prompt'
+      label: string
+      agent: string
+      prompt: string
+    }

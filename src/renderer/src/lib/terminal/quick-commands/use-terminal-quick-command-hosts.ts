@@ -1,3 +1,5 @@
+import { useProjectQuickCommands } from './project-quick-commands'
+import { getRepoIdFromWorktreeId } from '../../../../../shared/worktree/id'
 import { useCallback, useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { shallow } from '@/store/shallow'
@@ -159,11 +161,18 @@ export function useTerminalQuickCommandHosts(
     }
   }, [loadRemote, remoteConnectionGeneration, remoteEnvironmentId])
 
+  const project = useProjectQuickCommands(
+    executionHostId,
+    enabled ? getRepoIdFromWorktreeId(worktreeId) : null,
+    worktreeId
+  )
+  const refreshProject = project.refresh
   const refreshRemoteHost = useCallback((): void => {
+    refreshProject()
     if (loadRemote && remoteEnvironmentId) {
       void loadRemote(remoteEnvironmentId, { force: true })
     }
-  }, [loadRemote, remoteEnvironmentId])
+  }, [loadRemote, remoteEnvironmentId, refreshProject])
 
   const remoteHostPending = Boolean(
     remoteHostId &&
@@ -222,7 +231,19 @@ export function useTerminalQuickCommandHosts(
 
   return {
     executionHostId,
-    hosts,
+    hosts: project.commands.length
+      ? hosts.map((host) =>
+          host.hostId === executionHostId
+            ? {
+                ...host,
+                commands: [
+                  ...host.commands,
+                  ...project.commands.filter((c) => !host.commands.some((h) => h.id === c.id))
+                ]
+              }
+            : host
+        )
+      : hosts,
     refreshRemoteHost,
     remoteHostLoadFailed,
     remoteHostPending

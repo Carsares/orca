@@ -3,6 +3,7 @@ import { isOrcaYamlConversionWithinLimit } from './orca-yaml-merge-expansion'
 import type { OrcaHooks, OrcaVmRecipe, OrcaVmRecipeDiagnostic } from './orca-yaml-hook-types'
 import {
   normalizeDefaultTabs,
+  normalizeQuickCommands,
   normalizeProjectCommands,
   normalizeSecretDeclarations
 } from './orca-yaml-project-fields'
@@ -227,6 +228,7 @@ export function parseOrcaYaml(content: string): OrcaHooks | null {
   const issueCommand = asTrimmedString(record.issueCommand)
   const defaultTabs = normalizeDefaultTabs(record.defaultTabs)
   const commands = normalizeProjectCommands(record.commands)
+  const quickCommands = normalizeQuickCommands(record.quickCommands)
   const secrets = normalizeSecretDeclarations(record.secrets)
   const environmentRecipeParse = normalizeVmRecipes(record.environmentRecipes)
   const environmentRecipes = environmentRecipeParse.recipes
@@ -246,6 +248,7 @@ export function parseOrcaYaml(content: string): OrcaHooks | null {
     !setupAgentStartupPolicy &&
     defaultTabs.length === 0 &&
     commands.length === 0 &&
+    quickCommands.length === 0 &&
     secrets.length === 0 &&
     environmentRecipes.length === 0 &&
     environmentRecipeDiagnostics.length === 0 &&
@@ -266,6 +269,7 @@ export function parseOrcaYaml(content: string): OrcaHooks | null {
     ...(issueCommand ? { issueCommand } : {}),
     ...(defaultTabs.length > 0 ? { defaultTabs } : {}),
     ...(commands.length > 0 ? { commands } : {}),
+    ...(quickCommands.length ? { quickCommands } : {}),
     ...(secrets.length > 0 ? { secrets } : {}),
     ...(environmentRecipes.length > 0 ? { environmentRecipes } : {}),
     ...(environmentRecipeDiagnostics.length > 0 ? { environmentRecipeDiagnostics } : {}),

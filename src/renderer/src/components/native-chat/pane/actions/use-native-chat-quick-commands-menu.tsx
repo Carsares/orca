@@ -1,3 +1,4 @@
+import { runAfterProjectApproval } from '@/lib/terminal/quick-commands/project-quick-commands'
 import { useEffect, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useTerminalQuickCommandHosts } from '@/lib/terminal/quick-commands/use-terminal-quick-command-hosts'
@@ -117,7 +118,9 @@ function NativeChatQuickCommandsMenuItems({
       }
       onClose={onClose}
       onRun={(command, historyId) =>
-        runQuickCommandInNewTab({ command, historyId, worktreeId, groupId })
+        runAfterProjectApproval(command, () =>
+          runQuickCommandInNewTab({ command, historyId, worktreeId, groupId })
+        )
       }
     />
   )

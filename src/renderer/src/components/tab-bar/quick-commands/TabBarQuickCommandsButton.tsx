@@ -1,3 +1,4 @@
+import { runAfterProjectApproval } from '@/lib/terminal/quick-commands/project-quick-commands'
 import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import React, { useMemo, useState } from 'react'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
@@ -173,12 +174,14 @@ export function TabBarQuickCommandsButton({
   }
 
   const handleRun = (entry: HostedTerminalQuickCommand): void => {
-    runQuickCommandInNewTab({
-      command: entry.command,
-      worktreeId,
-      groupId,
-      historyId: entry.key
-    })
+    runAfterProjectApproval(entry.command, () =>
+      runQuickCommandInNewTab({
+        command: entry.command,
+        worktreeId,
+        groupId,
+        historyId: entry.key
+      })
+    )
   }
   const editorPromptMaxLength = useAppStoreWithHostStatuses((_state, statuses) =>
     editor ? getTerminalQuickCommandHostPromptMaxLength(statuses, editor.hostId) : undefined
