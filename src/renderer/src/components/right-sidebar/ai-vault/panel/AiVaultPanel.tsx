@@ -1,3 +1,4 @@
+import { ArchivedChats } from './ArchivedChats'
 import { useProjectCli } from '../session-list/project-cli-sessions'
 import { useMemo, useRef } from 'react'
 import { useShallow } from '@/store/shallow'
@@ -235,6 +236,7 @@ export default function AiVaultPanel({
     sessionLimit
   })
 
+  const showArchive = scope === 'workspace' && !searching && !resumeHere
   const { listedSessions, picker, bookmarkProps } = useProjectCli(
     sessions,
     searching,
@@ -319,6 +321,7 @@ export default function AiVaultPanel({
         onRefresh={() => (searching ? search.retry() : void refresh({ force: true }))}
       />
 
+      {showArchive && <ArchivedChats workspace={activeWorktree} />}
       {picker}
       {stripProgress ? <AiVaultScanProgressStrip {...stripProgress} /> : null}
 
