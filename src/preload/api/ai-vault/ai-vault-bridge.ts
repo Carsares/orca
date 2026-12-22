@@ -171,6 +171,7 @@ export const aiVaultApi = {
     ipcRenderer.invoke('aiVault:prepareSessionHandoff', args),
   listSubagentSessions: (args: AiVaultSubagentListArgs) =>
     ipcRenderer.invoke('aiVault:listSubagentSessions', args),
+  listProviderAppChats: () => ipcRenderer.invoke('aiVault:listProviderAppChats'),
   getFirstUserPrompt: (args: AiVaultFirstUserPromptArgs) =>
     ipcRenderer.invoke('aiVault:getFirstUserPrompt', args),
   deleteSession: (args: AiVaultDeleteSessionArgs): Promise<AiVaultDeleteSessionResult> =>

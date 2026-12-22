@@ -8,6 +8,7 @@ import {
   filterAiVaultSessions,
   groupAiVaultSessions,
   isAiVaultSessionEmpty,
+  isAiVaultSessionHiddenByProviderApp,
   type AiVaultSessionFilterState
 } from '../../../../../../shared/ai-vault/session-display/ai-vault-session-filters'
 import { aiVaultBookmarkKey } from '../../../../../../shared/ai-vault/bookmarks/ai-vault-bookmarks'
@@ -47,6 +48,7 @@ export function useAiVaultPanelSessions(
     projectLabelByKey,
     hideEmptySessions,
     bookmarkNotes,
+    hideAutomationAndArchived,
     alwaysHideEmptySessions = false,
     bookmarkKeys,
     searchHits,
@@ -84,12 +86,16 @@ export function useAiVaultPanelSessions(
         sessionProjectById,
         projectLabelByKey,
         hideEmptySessions: alwaysHideEmptySessions || hideEmptySessions,
-        bookmarkNotes
+        bookmarkNotes,
+        hideAutomationAndArchived
       })
     if (mode !== 'search-hits') {
       return roomRows.fold(titleMatches(sessions))
     }
-    const placed = place(sessions)
+    // Relevance order and message-only matches stay; only the provider-app hide applies to hits.
+    const placed = place(sessions).filter(
+      (session) => !hideAutomationAndArchived || !isAiVaultSessionHiddenByProviderApp(session)
+    )
     const listedHits = hitEvidence
       ? placed.filter(
           (session) =>
@@ -120,6 +126,7 @@ export function useAiVaultPanelSessions(
     projectLabelByKey,
     hideEmptySessions,
     bookmarkNotes,
+    hideAutomationAndArchived,
     alwaysHideEmptySessions,
     bookmarkKeys,
     hitEvidence,

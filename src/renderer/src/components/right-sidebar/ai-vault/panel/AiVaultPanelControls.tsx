@@ -3,7 +3,6 @@ import { refreshRuntimeEnvironmentCatalog } from '@/runtime/rpc/environment-revi
 import {
   ArchiveRestore,
   Bookmark,
-  ChevronRight,
   FolderOpen,
   ListFilter,
   PanelsTopLeft,
@@ -32,10 +31,7 @@ import {
 import type { AiVaultPanelScope } from '../scope/ai-vault-scope-state'
 import type { ExecutionHostScope } from '../../../../../../shared/execution-host/execution-host'
 import '../session-list/ai-vault-session-filters'
-import {
-  agentLabel,
-  type AiVaultSessionGroup
-} from '../../../../../../shared/ai-vault/session-display/ai-vault-session-filters'
+import { agentLabel } from '../../../../../../shared/ai-vault/session-display/ai-vault-session-filters'
 import { useTranslate } from '@/i18n/use-translate'
 import { getTranslatedExecutionHostLabel } from '../../../../runtime/hosts/display/execution-host-label'
 import { aiVaultHostScopeLabel, type AiVaultHostScopeOption } from '../scope/ai-vault-host-scope'
@@ -53,36 +49,7 @@ const VAULT_SCOPE_SELECTED_EDGE_CLASS =
 
 const VAULT_SCOPE_TOGGLE_ITEM_CLASS = `h-7 min-h-7 min-w-0 flex-1 basis-0 shrink border border-transparent bg-transparent px-2.5 text-[11px] font-medium leading-none text-foreground shadow-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground aria-[checked=true]:border-foreground/20 aria-[checked=true]:bg-foreground/10 aria-[checked=true]:text-foreground aria-[checked=true]:shadow-xs aria-[checked=true]:hover:bg-foreground/15 aria-[checked=true]:hover:text-foreground data-[state=on]:border-foreground/20 data-[state=on]:bg-foreground/10 data-[state=on]:text-foreground data-[state=on]:shadow-xs data-[state=on]:hover:bg-foreground/15 data-[state=on]:hover:text-foreground ${VAULT_SCOPE_SELECTED_EDGE_CLASS} @max-[300px]/ai-vault:px-1.5`
 
-export function VaultGroupHeader({
-  group,
-  collapsed,
-  onToggle
-}: {
-  group: AiVaultSessionGroup
-  collapsed: boolean
-  onToggle: () => void
-}): React.JSX.Element {
-  return (
-    <button
-      type="button"
-      className="flex h-8 w-full items-center gap-2 border-b border-sidebar-border bg-sidebar-accent/60 px-3 text-left text-xs font-semibold text-foreground transition-colors hover:bg-sidebar-accent"
-      onClick={onToggle}
-      aria-expanded={!collapsed}
-    >
-      <span className="min-w-0 flex-1 truncate">{group.label}</span>
-      <span className="rounded-md border border-sidebar-border bg-background px-2 py-0.5 text-[11px] font-semibold tabular-nums leading-none text-foreground shadow-xs">
-        {group.sessions.length}
-      </span>
-      <ChevronRight
-        className={cn(
-          'size-3.5 shrink-0 text-foreground/80 transition-transform',
-          !collapsed && 'rotate-90'
-        )}
-      />
-    </button>
-  )
-}
-
+export { VaultGroupHeader } from './VaultGroupHeader'
 export function VaultScopeSwitch({
   scope,
   workspaceAvailable,
@@ -248,12 +215,14 @@ export function VaultViewMenu({
   agents,
   group,
   hideEmptySessions,
+  hideAutomationAndArchived,
   sessionLimit,
   adjustmentCount,
   onAgentEnabledChange,
   onAllAgentsEnabledChange,
   onGroupChange,
   onHideEmptySessionsChange,
+  onHideAutomationAndArchivedChange,
   onSessionLimitChange,
   onReset
 }: {
@@ -261,18 +230,32 @@ export function VaultViewMenu({
   agents: readonly AiVaultAgent[]
   group: AiVaultGroup
   hideEmptySessions: boolean
+  hideAutomationAndArchived: boolean
   sessionLimit: AiVaultSessionLimit
   adjustmentCount: number
   onAgentEnabledChange: (agent: AiVaultAgent, enabled: boolean) => void
   onAllAgentsEnabledChange: (enabled: boolean) => void
   onGroupChange: (group: AiVaultGroup) => void
   onHideEmptySessionsChange?: (hideEmptySessions: boolean) => void
+  onHideAutomationAndArchivedChange: (hide: boolean) => void
   onSessionLimitChange: (limit: AiVaultSessionLimit) => void
   onReset: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const allAgentsSelected = agents.length === AI_VAULT_AGENTS.length
   const noAgentsSelected = agents.length === 0
+  const hideAutomationItem = (
+    <DropdownMenuCheckboxItem
+      checked={hideAutomationAndArchived}
+      onCheckedChange={(checked) => onHideAutomationAndArchivedChange(checked === true)}
+      onSelect={(event) => event.preventDefault()}
+    >
+      {t(
+        'auto.components.right.sidebar.AiVaultPanelControls.hideAutomationAndArchived',
+        'Hide automation & archived'
+      )}
+    </DropdownMenuCheckboxItem>
+  )
 
   return (
     <DropdownMenu>
@@ -384,12 +367,20 @@ export function VaultViewMenu({
                 )}
               </DropdownMenuCheckboxItem>
             ) : null}
+            {hideAutomationItem}
             <AiVaultSessionLimitMenu
               sessionLimit={sessionLimit}
               onSessionLimitChange={onSessionLimitChange}
             />
           </>
         )}
+        {/* Search can match a hidden session, so the switch that reveals it stays reachable. */}
+        {searching ? (
+          <>
+            <DropdownMenuSeparator />
+            {hideAutomationItem}
+          </>
+        ) : null}
         {adjustmentCount > 0 ? (
           <>
             <DropdownMenuSeparator />

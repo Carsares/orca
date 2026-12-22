@@ -7,6 +7,7 @@ import {
 import { configureAiVaultSessionSources } from '../../ai-vault/discovery/ai-vault-session-sources-registry'
 import { configureRemoteAiVaultSessionDelete } from '../../ai-vault/deletion/ai-vault-remote-delete-registry'
 import { registerLazyIpcHandleGroup } from '../lazy-ipc-handle-group'
+import { registerProviderAppChatsHandler } from './provider-app-chats-handler'
 import { getRuntimeEnvironmentRegistryRoot } from '../runtime-environments/catalog/runtime-environment-registry-root'
 import type { AiVaultSessionResumePreparation } from '../../../shared/ai-vault/resume/ai-vault-resume-preparation'
 
@@ -17,6 +18,7 @@ export const AI_VAULT_IPC_CHANNELS = [
   'aiVault:prepareSessionResume',
   'aiVault:prepareSessionHandoff',
   'aiVault:listSubagentSessions',
+  'aiVault:listProviderAppChats',
   'aiVault:getFirstUserPrompt',
   'aiVault:deleteSession',
   'aiVault:searchSessions',
@@ -142,5 +144,6 @@ export function registerLazyAiVaultHandlers(options: LazyAiVaultHandlerOptions):
     configureRuntimeAiVaultSessionDelete((environmentId, args) =>
       deleteRuntimeAiVaultSession(getRuntimeEnvironmentRegistryRoot(), environmentId, args)
     )
+    registerProviderAppChatsHandler(ipc)
   })
 }
