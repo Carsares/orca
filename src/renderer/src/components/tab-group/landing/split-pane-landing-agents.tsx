@@ -1,3 +1,5 @@
+import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { customNewTabDefault } from '../../../../../shared/agent-launch/catalog/custom-tui-agents'
 import { Suspense } from 'react'
 import { Bot, ChevronDown } from 'lucide-react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
@@ -60,13 +62,19 @@ export function LandingDefaultAgentItem({
   const t = useTranslate()
   const pickerMounted = useLatchedOpen(pickerOpen)
   // Host statuses decide whether the default opens as chat; the live route reads them from their owner.
+  const customLabel = useAppStoreKey(
+    'settings',
+    (s) => customNewTabDefault(s?.customTuiAgents)?.label
+  )
   const defaultAgent = useAppStoreWithHostStatuses((state) =>
     readNewAgentTabDefault(state, worktreeId)
   )
   const shortcut = useOptionalShortcutLabel('tab.newAgent')
-  const agentLabel = defaultAgent
-    ? (getAgentCatalog().find((entry) => entry.id === defaultAgent)?.label ?? defaultAgent)
-    : null
+  const agentLabel =
+    customLabel ??
+    (defaultAgent
+      ? (getAgentCatalog().find((entry) => entry.id === defaultAgent)?.label ?? defaultAgent)
+      : null)
   const label = agentLabel
     ? t('components.tabGroup.splitPaneLanding.newNamedAgent', 'New {{agent}} agent', {
         agent: agentLabel
@@ -96,7 +104,7 @@ export function LandingDefaultAgentItem({
 
   return (
     <CommandItem value="default-agent" selection="palette" onSelect={launchDefault}>
-      {defaultAgent ? <AgentIcon agent={defaultAgent} size={16} /> : <Bot />}
+      {defaultAgent && !customLabel ? <AgentIcon agent={defaultAgent} size={16} /> : <Bot />}
       <span className="min-w-0 flex-1 truncate">{label}</span>
       <DropdownMenu open={pickerOpen} onOpenChange={onPickerOpenChange}>
         <DropdownMenuTrigger asChild>

@@ -30,6 +30,11 @@ export function CustomTuiAgents({
         inputs: [
           { id: 'label', label: t('common.name', 'Name'), defaultValue: agent?.label },
           {
+            id: 'detectCmd',
+            label: t('agents.custom.probe', 'Executable to detect (optional)'),
+            defaultValue: agent?.detectCmd
+          },
+          {
             id: 'command',
             label: t('agents.custom.command', 'Launch command'),
             defaultValue: agent?.command
@@ -37,11 +42,14 @@ export function CustomTuiAgents({
         ],
         onConfirmed: (values) => {
           const [next] = normalizeCustomTuiAgents([
-            { ...values, id: agent?.id ?? generateCustomTuiAgentId() }
+            { ...agent, ...values, id: agent?.id ?? generateCustomTuiAgentId() }
           ])
           if (!next || agents.some((a) => a.id !== next.id && a.label === next.label)) {
             toast.error(
-              t('agents.custom.invalid', 'Use a unique name and a single-line launch command.')
+              t(
+                'agents.custom.invalid',
+                'Use a unique name, a single-line command and an optional executable name without a path.'
+              )
             )
             return
           }
@@ -66,6 +74,21 @@ export function CustomTuiAgents({
       {agents.map((agent) => (
         <div key={agent.id} className="flex items-center gap-2 px-3 py-2">
           <span className="min-w-0 flex-1 truncate">{agent.label}</span>
+          <Button
+            size="xs"
+            variant={agent.newTabDefault ? 'secondary' : 'ghost'}
+            aria-pressed={Boolean(agent.newTabDefault)}
+            onClick={() =>
+              save(
+                agents.map((a) => ({
+                  ...a,
+                  newTabDefault: a.id === agent.id && !agent.newTabDefault ? true : undefined
+                }))
+              )
+            }
+          >
+            {t('agents.custom.shortcut', 'New Agent shortcut')}
+          </Button>
           <Button size="xs" variant="ghost" onClick={() => edit(agent)}>
             {t('common.edit', 'Edit')}
           </Button>

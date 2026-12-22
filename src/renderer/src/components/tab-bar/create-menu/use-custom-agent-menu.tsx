@@ -1,8 +1,12 @@
 import { TerminalSquare } from 'lucide-react'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { appStoreActions } from '@/store/actions'
-import { persistAgentLaunchTabOrder } from '@/lib/agent-session/launch/pane/launch-agent-tab-order'
+import { useEffect, useState } from 'react'
+import { launchCustomTuiAgent } from '@/lib/agent-session/launch/new-tab/launch-custom-tui-agent'
+import { useAgentDetectionTargetForWorktree } from '@/lib/agent-session/launch/inventory/useAgentDetectionTarget'
+import { useAppStore } from '@/store/index'
+import { getLocalAgentPreflightContext } from '@/runtime/hosts/preflight/local-preflight-context'
+import { useTranslate } from '@/i18n/use-translate'
 import {
   firstExecutableToken,
   normalizeCustomTuiAgents
@@ -16,7 +20,44 @@ export function useCustomAgentMenu(
   focus: (id: string) => void
 ) {
   const presets = useAppStoreKey('settings', (s) => s?.customTuiAgents)
-  const agents = enabled ? normalizeCustomTuiAgents(presets) : []
+  const t = useTranslate()
+  const target = useAgentDetectionTargetForWorktree(worktreeId)
+  const [detected, setDetected] = useState<string[]>()
+  useEffect(() => {
+    let current = true
+    setDetected(undefined)
+    if (
+      enabled &&
+      presets?.length &&
+      target?.kind === 'local' &&
+      window.api?.preflight?.detectAgents
+    ) {
+      const context = getLocalAgentPreflightContext(
+        useAppStore.getState(),
+        undefined,
+        undefined,
+        worktreeId
+      )
+      void window.api.preflight
+        .detectAgents({ ...context, customOnly: true })
+        .then((ids) => {
+          if (current) {
+            setDetected(ids)
+          }
+        })
+        .catch(() => {})
+    }
+    return () => {
+      current = false
+    }
+  }, [enabled, presets, target, worktreeId])
+  const agents = enabled
+    ? normalizeCustomTuiAgents(presets).sort(
+        (a, b) =>
+          Number(Boolean(b.newTabDefault)) - Number(Boolean(a.newTabDefault)) ||
+          a.label.localeCompare(b.label)
+      )
+    : []
   const options: TabCreateMenuOption[] = agents.map((a) => ({
     kind: 'custom-agent',
     label: a.label,
@@ -28,13 +69,7 @@ export function useCustomAgentMenu(
     if (!agent) {
       return
     }
-    const tab = appStoreActions.createTab(worktreeId, groupId, undefined, {
-      quickCommandLabel: agent.label,
-      pendingStartup: { command: agent.command }
-    })
-    appStoreActions.setActiveTabType('terminal', worktreeId)
-    persistAgentLaunchTabOrder(worktreeId, tab.id)
-    focus(tab.id)
+    focus(launchCustomTuiAgent(agent, worktreeId, groupId))
   }
   return {
     options,
@@ -43,6 +78,11 @@ export function useCustomAgentMenu(
       <DropdownMenuItem key={a.id} onSelect={() => launch(a.id)}>
         <TerminalSquare className="size-4" />
         <span className="truncate">{a.label}</span>
+        {detected && !detected.includes(a.id) ? (
+          <span className="ml-auto text-xs text-muted-foreground">
+            {t('agents.custom.notDetected', 'Not detected')}
+          </span>
+        ) : null}
       </DropdownMenuItem>
     ))
   }

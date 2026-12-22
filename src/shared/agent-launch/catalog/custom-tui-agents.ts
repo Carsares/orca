@@ -5,6 +5,8 @@ export type CustomTuiAgent = {
   id: CustomTuiAgentId
   label: string
   command: string
+  detectCmd?: string
+  newTabDefault?: true
   promptInjectionMode: 'stdin-after-start'
 }
 function readFirstCommandToken(command: string): string {
@@ -101,7 +103,24 @@ export function normalizeCustomTuiAgents(value: unknown): CustomTuiAgent[] {
       continue
     }
     ids.add(row.id)
-    result.push({ id: row.id, label, command, promptInjectionMode: 'stdin-after-start' })
+    const detectCmd = typeof row.detectCmd === 'string' ? row.detectCmd.trim() : ''
+    if (detectCmd && (!/^[a-zA-Z0-9._+-]{1,128}$/.test(detectCmd) || detectCmd.startsWith('-'))) {
+      continue
+    }
+    result.push({
+      id: row.id,
+      label,
+      command,
+      promptInjectionMode: 'stdin-after-start',
+      ...(detectCmd ? { detectCmd } : {}),
+      ...(row.newTabDefault === true && !result.some((a) => a.newTabDefault)
+        ? { newTabDefault: true as const }
+        : {})
+    })
   }
   return result
+}
+
+export function customNewTabDefault(agents: unknown): CustomTuiAgent | undefined {
+  return normalizeCustomTuiAgents(agents).find((agent) => agent.newTabDefault)
 }

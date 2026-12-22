@@ -17,9 +17,15 @@ import { readZCodeInteractiveCapability } from '../../zcode/interactive-capabili
 import { getPreflightWslTarget } from './preflight-runtime-target'
 import { runAsWslExecUserAct } from '../../wsl/discovery/wsl-background-exec-gate'
 import { deferRefusedPreflight } from './preflight-wsl-refusal-retry'
-import { agentCommandOverrideDetectionOptions } from '../../preflight/installed-agent-detection'
+import {
+  agentCommandOverrideDetectionOptions,
+  detectCustomTuiAgents
+} from '../../preflight/installed-agent-detection'
 
-type AgentDetectionRequest = PreflightRuntimeContext & { enabledOnly?: boolean }
+type AgentDetectionRequest = PreflightRuntimeContext & {
+  customOnly?: boolean
+  enabledOnly?: boolean
+}
 /** Set by a user act meant to start the distro (a click, a refresh); opening a menu is not one. */
 type PreflightWake = { wakeWslDistro?: boolean }
 
@@ -69,6 +75,9 @@ export function registerPreflightHandlers(
       runPreflightAct(args, async () => {
         const host: AgentDetectionHost = { kind: 'local', context: args }
         await assertAgentDetectionHostRunning(host)
+        if (args?.customOnly) {
+          return detectCustomTuiAgents(store?.getSettings().customTuiAgents, args)
+        }
         return detectAgentsOnHost(host, detectionOptions(args))
       })
   )
