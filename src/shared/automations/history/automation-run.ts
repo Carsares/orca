@@ -9,6 +9,7 @@ export type AutomationRunStatus =
   | 'dispatching'
   | 'dispatched'
   | 'completed'
+  | 'precheck_failed'
   | 'skipped_precheck'
   | 'skipped_missed'
   | 'skipped_unavailable'
@@ -48,6 +49,7 @@ export function isFinalAutomationRunStatus(status: AutomationRunStatus): boolean
   return (
     status === 'completed' ||
     status === 'dispatch_failed' ||
+    status === 'precheck_failed' ||
     status === 'skipped_precheck' ||
     status === 'skipped_missed' ||
     status === 'skipped_unavailable' ||

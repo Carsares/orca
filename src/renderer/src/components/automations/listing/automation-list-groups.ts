@@ -11,6 +11,7 @@ export type AutomationListGroup = {
 
 /** Last-run outcomes that need a person: the run failed, or could not start without help. */
 const ATTENTION_RUN_STATUSES: ReadonlySet<AutomationRunStatus> = new Set([
+  'precheck_failed',
   'dispatch_failed',
   'skipped_needs_interactive_auth',
   'skipped_unavailable'

@@ -43,6 +43,7 @@ export function useFullAutomationRun(
       .request(client, {
         automationId: run.automationId,
         runId: run.id,
+        precheckFailures: true,
         ...(expectedOwner ? { expectedOwner } : {}),
         // An old host ignores `runId` and lists; one row keeps that answer small.
         limit: 1

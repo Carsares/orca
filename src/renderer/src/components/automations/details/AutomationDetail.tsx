@@ -13,7 +13,7 @@ import {
   AUTOMATION_EDITOR_SECTION_LABEL_CLASS,
   AutomationRunErrorNotice
 } from '../automation-page-parts'
-import { indexLatestAutomationRuns } from '../../../../../shared/automation-last-run'
+import { indexLatestAutomationRuns, failedRun } from '../../../../../shared/automation-last-run'
 import type { AutomationTargetAvailability } from '../hosts/automation-target-availability-types'
 import type { AutomationHostCatalogEntry } from '../hosts/automation-host-catalog-types'
 import { getAutomationHostDetailDisplay } from '../hosts/automation-host-detail-display'
@@ -175,8 +175,7 @@ export function AutomationDetail({
   })
   const needsMigration = Boolean(hostEntry?.servedBy)
   const latestRun = indexLatestAutomationRuns(runs).get(automation.id)
-  const latestRunError =
-    latestRun?.status === 'dispatch_failed' ? automationRunErrorText(latestRun, agentLabel) : null
+  const lastError = failedRun(latestRun) ? automationRunErrorText(latestRun, agentLabel) : null
 
   const whenLabel = automationCadenceLabel(automation, t, intlLocale)
   const statusLabel = !automation.enabled
@@ -367,13 +366,13 @@ export function AutomationDetail({
         <DetailNotice>{runNowAvailability.message}</DetailNotice>
       ) : null}
 
-      {latestRunError ? (
+      {lastError ? (
         <AutomationRunErrorNotice
           label={t(
             'auto.components.automations.AutomationDetail.lastRunFailed',
             'Last run failed.'
           )}
-          error={latestRunError}
+          error={lastError}
         />
       ) : null}
 

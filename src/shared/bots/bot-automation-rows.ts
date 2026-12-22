@@ -156,7 +156,7 @@ export function buildBotAutomationRows<A extends BotAutomationRowFacts>(
     .map((automation): BotAutomationRow<A> => {
       const newest = latestRuns.get(automation.id)
       const latest = automation.enabled ? newest : undefined
-      const failing = latest?.status === 'dispatch_failed'
+      const failing = latest?.status === 'dispatch_failed' || latest?.status === 'precheck_failed'
       const needsSignIn = latest?.status === 'skipped_needs_interactive_auth'
       return {
         key: automation.id,

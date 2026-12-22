@@ -87,7 +87,7 @@ export function AutomationRunDetailsPage({
   const intlLocale = useIntlLocale()
   const full = useFullAutomationRun(listedRun, history)
   const run = full.run
-  const failed = run.status === 'dispatch_failed'
+  const failed = run.status === 'dispatch_failed' || run.status === 'precheck_failed'
   // Why: the detail's Last run shows when a run started; when that differs from its slot, say both.
   const startedAt = getAutomationRunLaunchedAt(run)
   const startedLate =

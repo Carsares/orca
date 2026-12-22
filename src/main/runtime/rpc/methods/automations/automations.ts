@@ -221,13 +221,19 @@ export const AUTOMATION_METHODS = [
     params: AutomationRuns,
     handler: async (params, { runtime, requestId }) => {
       const waitingDeps = { terminals: runtime }
+      const compatible = (run: Parameters<typeof attachAutomationRunWaiting>[0]) =>
+        !params.precheckFailures && run.status === 'precheck_failed'
+          ? { ...run, status: 'skipped_precheck' as const }
+          : run
       if (params.runId !== undefined) {
         if (!params.automationId) {
           throw new Error('A run id requires an automation id.')
         }
         return {
           run: await attachAutomationRunWaiting(
-            runtime.showAutomationRun(params.automationId, params.runId, params.expectedOwner),
+            compatible(
+              runtime.showAutomationRun(params.automationId, params.runId, params.expectedOwner)
+            ),
             waitingDeps
           )
         }
@@ -242,7 +248,7 @@ export const AUTOMATION_METHODS = [
         return previewAutomationRunsPage(
           {
             ...page,
-            runs: await attachAutomationRunsWaiting(page.runs, waitingDeps)
+            runs: await attachAutomationRunsWaiting(page.runs.map(compatible), waitingDeps)
           },
           remoteRpcContentBudget(requestId ?? '')
         )
@@ -256,12 +262,12 @@ export const AUTOMATION_METHODS = [
         )
         return {
           ...page,
-          runs: await attachAutomationRunsWaiting(page.runs, waitingDeps)
+          runs: await attachAutomationRunsWaiting(page.runs.map(compatible), waitingDeps)
         }
       }
       return {
         runs: await attachAutomationRunsWaiting(
-          runtime.listAutomationRuns(params.automationId, params.expectedOwner),
+          runtime.listAutomationRuns(params.automationId, params.expectedOwner).map(compatible),
           waitingDeps
         )
       }

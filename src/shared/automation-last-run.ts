@@ -23,7 +23,7 @@ export function indexLatestAutomationRuns<
 }
 
 export function getToneForAutomationRunStatus(status: AutomationRunStatus): AutomationLastRunTone {
-  if (status === 'dispatch_failed') {
+  if (status === 'dispatch_failed' || status === 'precheck_failed') {
     return 'failed'
   }
   if (status === 'completed') {
@@ -36,4 +36,10 @@ export function getToneForAutomationRunStatus(status: AutomationRunStatus): Auto
     return 'skipped'
   }
   return 'unknown'
+}
+
+export function failedRun(
+  run: AutomationRun | undefined
+): run is AutomationRun & { status: 'dispatch_failed' | 'precheck_failed' } {
+  return run?.status === 'dispatch_failed' || run?.status === 'precheck_failed'
 }

@@ -35,6 +35,7 @@ export const AUTOMATION_RUN_STATUSES = hostUnionArms<AutomationRunStatus>({
   dispatching: true,
   dispatched: true,
   completed: true,
+  precheck_failed: true,
   skipped_precheck: true,
   skipped_missed: true,
   skipped_unavailable: true,

@@ -95,3 +95,33 @@ export function formatAutomationPrecheckFailure(result: AutomationPrecheckResult
   }
   return `Precheck exited with code ${result.exitCode ?? 'unknown'}.`
 }
+
+export type AutomationPrecheckSkipDetail = {
+  exitCode: number | null
+  stderrLine: string
+}
+
+/** A skipped precheck's exit code and last stderr line; null when stderr is empty so ordinary skips stay plain. */
+export function getAutomationPrecheckSkipDetail(run: {
+  status: string
+  precheckResult?: { exitCode?: number | null; stderr: string } | null
+}): AutomationPrecheckSkipDetail | null {
+  if (
+    (run.status !== 'skipped_precheck' && run.status !== 'precheck_failed') ||
+    !run.precheckResult
+  ) {
+    return null
+  }
+  const lines = (run.precheckResult.stderr ?? '').split(/\r?\n/)
+  const stderrLine = lines.findLast((line) => line.trim() !== '')?.trim()
+  if (!stderrLine) {
+    return null
+  }
+  return { exitCode: run.precheckResult.exitCode ?? null, stderrLine }
+}
+
+export function precheckStoppedStatus(result: AutomationPrecheckResult) {
+  return result.timedOut || result.error || didAutomationPrecheckCrash(result)
+    ? 'precheck_failed'
+    : 'skipped_precheck'
+}

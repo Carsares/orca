@@ -29,6 +29,7 @@ import {
 const FINAL_RUN_STATUSES = new Set<unknown>([
   'completed',
   'dispatch_failed',
+  'precheck_failed',
   'skipped_precheck',
   'skipped_missed',
   'skipped_unavailable',

@@ -4,6 +4,10 @@ import {
   type AutomationRunStatus
 } from '../../../../../shared/automations/history/automation-run'
 import type { AutomationRunWorkspaceRecord } from './automation-run-view-state'
+import {
+  getAutomationPrecheckSkipDetail,
+  type AutomationPrecheckSkipDetail
+} from '../../../../../shared/automations/launch/automation-precheck'
 import { parseExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import type { AutomationActionNotice } from '../hosts/automation-row-action-dispatch'
 import type { AutomationListRow } from '../listing/automation-list-row-identity'
@@ -29,6 +33,8 @@ export type AutomationRunsDashboardRun = AutomationRunWorkspaceRecord &
     /** Only the spend survives projection; the full usage record stays with the host. */
     estimatedCostUsd: number | null
     usageKnown: boolean
+    /** Only a skipped precheck that wrote to stderr has one; the full result stays with the host. */
+    precheckSkipDetail: AutomationPrecheckSkipDetail | null
   }
 
 export function projectAutomationRunsDashboardRun(run: AutomationRun): AutomationRunsDashboardRun {
@@ -50,7 +56,8 @@ export function projectAutomationRunsDashboardRun(run: AutomationRun): Automatio
     occurrenceCount: run.occurrenceCount,
     lastOccurrenceAt: run.lastOccurrenceAt,
     estimatedCostUsd: run.usage?.estimatedCostUsd ?? null,
-    usageKnown: run.usage?.status === 'known'
+    usageKnown: run.usage?.status === 'known',
+    precheckSkipDetail: getAutomationPrecheckSkipDetail(run)
   }
 }
 
@@ -127,7 +134,7 @@ function matchesStatus(status: AutomationRunStatus, filter: AutomationRunsStatus
     return status === 'completed'
   }
   if (filter === 'failed') {
-    return status === 'dispatch_failed'
+    return status === 'dispatch_failed' || status === 'precheck_failed'
   }
   if (filter === 'skipped') {
     return status.startsWith('skipped')
@@ -176,7 +183,7 @@ export function countAutomationRunOutcomes(
       continue
     }
     const successful = entry.run.status === 'completed'
-    const failed = entry.run.status === 'dispatch_failed'
+    const failed = entry.run.status === 'dispatch_failed' || entry.run.status === 'precheck_failed'
     if (entry.run.scheduledFor >= weekAgo) {
       counts.successful7d += successful ? 1 : 0
       counts.failed7d += failed ? 1 : 0

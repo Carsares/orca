@@ -64,6 +64,7 @@ export function canRerunAutomationRun({
   }
   return (
     run.status === 'dispatch_failed' ||
+    run.status === 'precheck_failed' ||
     run.status === 'skipped_unavailable' ||
     run.status === 'skipped_needs_interactive_auth'
   )

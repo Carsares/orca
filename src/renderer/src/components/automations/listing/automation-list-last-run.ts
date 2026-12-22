@@ -23,7 +23,13 @@ export type AutomationLastRunSnapshot = {
   statusLabel: string
 }
 
-const EXTERNAL_FAILED_STATUSES = new Set(['failed', 'fail', 'error', 'dispatch_failed'])
+const EXTERNAL_FAILED_STATUSES = new Set([
+  'failed',
+  'fail',
+  'error',
+  'dispatch_failed',
+  'precheck_failed'
+])
 const EXTERNAL_SUCCEEDED_STATUSES = new Set([
   'ok',
   'completed',

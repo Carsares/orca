@@ -241,6 +241,8 @@ function formatAutomationRunAcknowledgement(run: { id: string; status: string })
       return `Completed run ${run.id}.`
     case 'dispatch_failed':
       return `Run ${run.id} failed (dispatch_failed).`
+    case 'precheck_failed':
+      return `Run ${run.id} failed (precheck_failed).`
     case 'skipped_precheck':
     case 'skipped_missed':
     case 'skipped_unavailable':

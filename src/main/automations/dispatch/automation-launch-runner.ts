@@ -5,6 +5,7 @@ import type {
   AutomationRun
 } from '../../../shared/automations/history/automation-run'
 import {
+  precheckStoppedStatus,
   didAutomationPrecheckPass,
   formatAutomationPrecheckFailure
 } from '../../../shared/automations/launch/automation-precheck'
@@ -94,7 +95,7 @@ export async function runAutomationLaunch<Target extends RunTarget>(
     return timedOut(
       ctx,
       ctx.transition({
-        status: 'dispatch_failed',
+        status: 'precheck_failed',
         workspaceId: automation.workspaceId,
         ...precheck.failure
       })
@@ -102,7 +103,7 @@ export async function runAutomationLaunch<Target extends RunTarget>(
   }
   if (precheckResult && !didAutomationPrecheckPass(precheckResult)) {
     return ctx.transition({
-      status: 'skipped_precheck',
+      status: precheckStoppedStatus(precheckResult),
       workspaceId: automation.workspaceId,
       precheckResult,
       error: formatAutomationPrecheckFailure(precheckResult)

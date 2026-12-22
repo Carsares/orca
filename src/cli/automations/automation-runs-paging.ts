@@ -16,7 +16,8 @@ export type AutomationRunsRpc = (
 ) => Promise<RuntimeRpcSuccess<RunsReply>>
 
 export function automationRunsRpc(client: Pick<RuntimeClient, 'call'>): AutomationRunsRpc {
-  return (params) => client.call<RunsReply>('automation.runs', params)
+  return (params) =>
+    client.call<RunsReply>('automation.runs', { ...params, precheckFailures: true })
 }
 
 function callRunsPage(rpc: AutomationRunsRpc, query: RunsQuery) {

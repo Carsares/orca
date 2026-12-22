@@ -90,6 +90,7 @@ export function useAutomationRuns(
           const reply = await automationRunsRead.request(client, {
             limit: 30,
             preview: true,
+            precheckFailures: true,
             ...requestScope,
             ...(cursor ? { cursor } : {})
           })

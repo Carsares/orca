@@ -148,7 +148,7 @@ export async function listAutomationRunsForTarget(
   const result = await callRuntimeRpc<{ runs: AutomationRun[] }>(
     target,
     'automation.runs',
-    { automationId },
+    { precheckFailures: true, automationId },
     { timeoutMs: 15_000, expectedEnvironmentPairingRevision }
   )
   return result.runs
@@ -181,7 +181,7 @@ export async function listRecentAutomationRunsForTarget(
   const result = await callRuntimeRpc<{ runs: AutomationRun[] }>(
     target,
     'automation.runs',
-    { automationId, limit },
+    { precheckFailures: true, automationId, limit },
     { timeoutMs: 15_000 }
   )
   return result.runs.slice(0, limit)

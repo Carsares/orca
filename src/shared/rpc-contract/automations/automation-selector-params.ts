@@ -233,6 +233,7 @@ export const AutomationRuns = lazyZodSchema(() =>
     cursor: OptionalString,
     /** Reply with a byte-bounded page of rows whose output is cut to a preview. */
     preview: OptionalBoolean,
+    precheckFailures: OptionalBoolean,
     /** Reply with this one full run as `{ run }`; requires `automationId`. */
     runId: OptionalString
   })

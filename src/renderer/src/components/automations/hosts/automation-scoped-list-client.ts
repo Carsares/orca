@@ -161,7 +161,7 @@ async function listRunsPageFenced(
   const result = await callAuthority<AutomationRunsPage | { runs: AutomationRun[] }>(
     authority,
     'automation.runs',
-    { automationId, expectedOwner, preview: true, ...options }
+    { automationId, expectedOwner, preview: true, precheckFailures: true, ...options }
   )
   return { runs: result.runs, nextCursor: 'nextCursor' in result ? result.nextCursor : null }
 }
@@ -197,6 +197,7 @@ export async function readFullAutomationRun(
     automationId: run.automationId,
     expectedOwner,
     runId: run.id,
+    precheckFailures: true,
     // An old host ignores `runId` and lists; one row keeps that answer small.
     limit: 1
   })
