@@ -223,6 +223,7 @@ export function createBotMemoryRecord(
           .map(([key]) => key.slice('exact:'.length))
       ),
     after,
+    settled: (botId: string) => bots.get(botId)?.settled,
     change,
     noted,
     history: (botId: string) => history.list(botId),
