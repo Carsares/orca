@@ -40,7 +40,9 @@ function loadAddon(): KeyboardLayoutAddon | null {
   }
   try {
     const app = getAppEnvironment()
-    const directory = app.isPackaged() ? process.resourcesPath : join(app.getAppPath(), 'out/native')
+    const directory = app.isPackaged()
+      ? process.resourcesPath
+      : join(app.getAppPath(), 'out/native')
     if (!directory) {
       return null
     }
