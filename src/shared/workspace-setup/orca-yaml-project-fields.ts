@@ -1,4 +1,8 @@
-import type { OrcaDefaultTabTemplate, OrcaProjectCommand } from './orca-yaml-hook-types'
+import type {
+  OrcaDefaultTabTemplate,
+  OrcaQuickCommandTemplate,
+  OrcaProjectCommand
+} from './orca-yaml-hook-types'
 import type { ProjectSecretDeclaration, ProjectSecretStage } from '../project/project-config-types'
 import {
   isOrcaYamlFieldWithinLimit,
@@ -126,4 +130,49 @@ export function normalizeSecretDeclarations(value: unknown): ProjectSecretDeclar
     })
   }
   return declarations
+}
+export function normalizeQuickCommands(value: unknown): OrcaQuickCommandTemplate[] {
+  if (!Array.isArray(value)) {
+    return []
+  }
+
+  const commands: OrcaQuickCommandTemplate[] = []
+  for (const entry of value.slice(0, MAX_ORCA_YAML_COLLECTION_ENTRIES)) {
+    // Why: orca.yaml is repo-authored input; the cap must bound normalization
+    // work and allocations, not merely truncate an already-built list.
+    if (commands.length >= 40) {
+      break
+    }
+    const record = asRecord(entry)
+    if (!record) {
+      continue
+    }
+    const label = asTrimmedString(record.label)
+    if (!label) {
+      continue
+    }
+    if (record.action === 'agent-prompt') {
+      const agent = asTrimmedString(record.agent)
+      const prompt = typeof record.prompt === 'string' ? record.prompt.trimEnd() : ''
+      if (agent && prompt.trim()) {
+        commands.push({ action: 'agent-prompt', label, agent, prompt })
+      }
+      continue
+    }
+    const rawCommand = typeof record.command === 'string' ? record.command : ''
+    // Why: insert-only commands may end with an intentional cursor space, so
+    // strip only block-scalar newlines for them instead of a full trimEnd.
+    const command =
+      record.appendEnter === false ? rawCommand.replace(/[\r\n]+$/, '') : rawCommand.trimEnd()
+    if (!command.trim()) {
+      continue
+    }
+    commands.push({
+      action: 'terminal-command',
+      label,
+      command,
+      ...(record.appendEnter === false ? { appendEnter: false } : {})
+    })
+  }
+  return commands
 }

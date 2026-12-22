@@ -38,6 +38,7 @@ import {
   loadWslHookRelayManager
 } from '../../../agent-hooks/wsl-relay/lazy-wsl-hook-relay'
 import { prepareAntigravityAccountForTerminalLaunch } from '../../../antigravity/native-account-launch'
+import { applyHeavyCommandEnvironment } from '../../../host-workloads/heavy-command-shims'
 
 export function configureLocalPtyProvider(args: {
   runtime?: OrcaRuntimeService
@@ -142,6 +143,7 @@ export function configureLocalPtyProvider(args: {
       claudeSideloadRefused,
       disabledTuiAgents: ptySettings?.disabledTuiAgents,
       networkProxySettings: ptySettings,
+      explicitEnv: ctx?.explicitEnv,
       routeBrowserOpensToClient: runtime?.shouldRelayTerminalBrowserOpens?.(),
       hasPairedRemoteClients,
       hostAllowsOsc52Clipboard: ptySettings?.terminalAllowOsc52Clipboard !== false
@@ -169,6 +171,9 @@ export function configureLocalPtyProvider(args: {
     )
     if (ctx?.isWsl === true) {
       addOrcaWslInteropEnv(env)
+    }
+    if (ctx?.isWsl !== true) {
+      await applyHeavyCommandEnvironment(env)
     }
     return env
   }

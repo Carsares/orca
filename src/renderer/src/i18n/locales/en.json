@@ -2344,6 +2344,10 @@
         "noSkillsMatch": "No matching skills",
         "showLess": "Show less"
       },
+      "nativeMemory": {
+        "title": "Orca memory",
+        "description": "Use MEMORY.md in chats and keep a journal. Turning this off keeps files and past chats."
+      },
       "tidyUp": {
         "readChats_one": "read {{count}} chat",
         "readChats_other": "read {{count}} chats",
@@ -10040,7 +10044,9 @@
           "3c4d5e6f7a": "Display name",
           "4d5e6f7a8b": "Reset to default",
           "5e6f7a8b9c": "Cancel",
-          "6f7a8b9c0d": "Save"
+          "6f7a8b9c0d": "Save",
+          "saveFailed": "Failed to save display name",
+          "resetAriaLabel": "Reset {{value0}} to default"
         },
         "HostSectionHeaderMenu": {
           "5b8b4b6a01": "Update server required",
@@ -21844,9 +21850,14 @@
           "result": "Result"
         },
         "listGroups": {
+          "byProject": "Group by project",
+          "byStatus": "Group by status",
           "attention": "Needs attention",
           "active": "Active",
-          "paused": "Paused"
+          "paused": "Paused",
+          "expandAll": "Expand all projects",
+          "collapseAll": "Collapse all projects",
+          "ungrouped": "Ungrouped"
         }
       },
       "agent": {
@@ -32425,6 +32436,7 @@
       "remoteShortened": "Shortened. Full answer is on {{computer}}.",
       "homeUnavailable": "The home workspace for “{{name}}” on {{host}} is unavailable.",
       "createdNotOpened": "Created “{{name}}”, but couldn’t open it.",
+      "roomNotShown": "The window did not open the room.",
       "retryOpen": "Retry",
       "nameIt": "Name the group",
       "suggestTwo": "{{a}} & {{b}}",
@@ -32463,7 +32475,27 @@
       "continuedInNextMessage": "Continued with your next message",
       "renameThreadNeedsHostUpdate": "Update Orca on {{host}} to rename threads.",
       "claimWindowFailed": "Could not add this group to this window.",
-      "needsTwoBots": "A group needs at least two bots."
+      "needsTwoBots": "A group needs at least two bots.",
+      "presets": {
+        "custom": "New group…",
+        "botsGone": "A bot in this preset is deleted or not available. Edit the preset in Preset settings.",
+        "save": "Save as preset",
+        "savedButton": "Preset saved",
+        "saveAs": "Save as preset “{{name}}”",
+        "saved": "Saved preset “{{name}}”",
+        "saveFailed": "Could not save the preset.",
+        "settings": "Preset settings…",
+        "manageTitle": "Group presets",
+        "manageDescription": "Start a preset from New group chat in the + menu. To add one, select New group…, type a name, and select Save as preset under the name.",
+        "none": "No presets yet.",
+        "name": "Preset name",
+        "oneBot": "1 bot",
+        "bots": "{{count}} bots",
+        "edit": "Edit {{name}}",
+        "unavailable": "Not available now: {{count}}",
+        "removeUnavailable": "Remove them",
+        "delete": "Delete {{name}}"
+      }
     },
     "google": {
       "turnOn": {
@@ -36238,5 +36270,52 @@
   "repoBaseRefPicker": {
     "wslDistroStopped": "WSL distro '{{distro}}' is not running.",
     "startAndRetry": "Start and retry"
+  },
+  "heavyCommands": {
+    "disconnected": "Reconnect to view this host’s command queue.",
+    "loading": "Loading command queue…",
+    "unsupported": "Update Orca on this host to manage heavy commands.",
+    "failed": "Couldn’t confirm this host’s queue.",
+    "retry": "Retry",
+    "localTitle": "Heavy commands · this host",
+    "title": "Heavy commands",
+    "description": "Share host resources between tests, builds and installs without limiting your agents.",
+    "concurrent": "Concurrent commands",
+    "workers": "Default workers per command",
+    "memory": "Keep memory available (GiB)",
+    "disk": "Keep disk space free (GiB)",
+    "heap": "Default Node heap per command (MiB)",
+    "enable": "Queue heavy commands",
+    "invalid": "Enter values within the allowed ranges.",
+    "save": "Save",
+    "wait": {
+      "capacity": "Waiting for a command to finish",
+      "memory": "Waiting for available memory",
+      "swap": "Waiting for memory pressure to ease",
+      "disk": "Waiting for free disk space",
+      "unavailable": "Waiting for host resource information"
+    },
+    "state": {
+      "queued": "Queued",
+      "starting": "Starting",
+      "running": "Running",
+      "bypassed": "Outside queue"
+    },
+    "summary": "{{used}} of {{limit}} slots occupied · {{queued}} queued",
+    "off": "Queue disabled",
+    "empty": "No managed heavy commands on this host.",
+    "bypass": "Run outside queue",
+    "cancel": "Cancel",
+    "release": "Release slot",
+    "tab": "Commands",
+    "search": {
+      "queue": "queue",
+      "build": "build",
+      "test": "test",
+      "memory": "memory",
+      "workers": "workers",
+      "heavy": "heavy",
+      "concurrency": "concurrency"
+    }
   }
 }

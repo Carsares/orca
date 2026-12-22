@@ -1213,6 +1213,10 @@
       "connectorRequests_many": "{{count}} solicitudes",
       "connectorOnlyYou": "Solo tú",
       "memorySource": "De {{source}}",
+      "nativeMemory": {
+        "title": "Memoria de Orca",
+        "description": "Usa MEMORY.md en los chats y lleva un diario. Al desactivarla se conservan los archivos y los chats anteriores."
+      },
       "tidyUp": {
         "readChats_one": "{{count}} chat leído",
         "readChats_other": "{{count}} chats leídos",
@@ -20981,9 +20985,14 @@
           "result": "Resultado"
         },
         "listGroups": {
+          "byProject": "Agrupar por proyecto",
+          "byStatus": "Agrupar por estado",
           "attention": "Requiere atención",
           "active": "Activas",
-          "paused": "En pausa"
+          "paused": "En pausa",
+          "expandAll": "Expandir todos los proyectos",
+          "collapseAll": "Contraer todos los proyectos",
+          "ungrouped": "Sin proyecto"
         }
       },
       "agent": {

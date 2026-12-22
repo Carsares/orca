@@ -11,6 +11,7 @@ export type TabCreateMenuOptionKind =
   | 'new-simulator'
   | 'new-terminal'
   | 'new-terminal-shell'
+  | 'custom-agent'
   | 'open-markdown'
   | 'new-plugin-file'
 

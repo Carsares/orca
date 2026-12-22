@@ -446,4 +446,4 @@ export const ACP_HOST_BACKEND_SETTING_KEYS = [
 ] as const
 export type AcpHostBackendSettings = Partial<
   Pick<GlobalSettings, (typeof ACP_HOST_BACKEND_SETTING_KEYS)[number]>
->
+> & { httpProxyUrl?: string; httpProxyBypassRules?: string }

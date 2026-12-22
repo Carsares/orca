@@ -1,5 +1,6 @@
 // Which program an ACP chat runs: its Command setting, Orca's managed release, PATH, or a host backend.
 
+import { WINDOWS_DRIVE_MOUNT, stripWslDriveMountDirs } from './acp-wsl-drive-path'
 import { delimiter, isAbsolute } from 'node:path'
 import { resolveCliCommandAsync } from '../../../shared/shell/command-resolution/node-cli-command-async-resolution'
 import { homedir } from 'node:os'
@@ -24,9 +25,9 @@ import {
 import {
   isUnderWindowsDriveMount,
   isWslGuestProcessAsync,
-  readGuestWindowsDriveMountsAsync,
-  withoutWindowsDriveMountDirs
+  readGuestWindowsDriveMountsAsync
 } from '../../wsl/filesystem/wsl-guest-windows-drive-path'
+import { withAgentProxyDeletions } from '../../runtime/agent-session/environment/structured-agent-launch-env'
 import { STRUCTURED_CHILD_ENV_TO_DELETE } from '../../runtime/agent-session/environment/structured-session-child-env'
 import {
   inheritWindowsDiscoveryPath,
@@ -175,30 +176,6 @@ export function selectAcpHostAccountHomeForCatalog(
   return home
 }
 
-const WINDOWS_DRIVE_MOUNT = /^\/mnt\/[a-z]\//i
-
-function stripWslDriveMountDirs(
-  pathValue: string | null,
-  guestMounts: readonly string[],
-  isWslGuest: boolean
-): string | null {
-  if (guestMounts.length > 0) {
-    const value = pathValue ?? process.env.PATH ?? null
-    return value === null ? null : withoutWindowsDriveMountDirs(value, guestMounts)
-  }
-  if (!isWslGuest) {
-    return pathValue
-  }
-  const value = pathValue ?? process.env.PATH ?? null
-  if (value === null) {
-    return null
-  }
-  return value
-    .split(delimiter)
-    .filter((dir) => !WINDOWS_DRIVE_MOUNT.test(`${dir.replace(/\/+$/, '')}/`))
-    .join(delimiter)
-}
-
 /** `command` on PATH or in its installers' folders, found without blocking; null when absent. A
  *  WSL host can't run a Windows-drive copy, so that copy doesn't count. */
 export async function findHostProgram(
@@ -235,7 +212,11 @@ export async function findHostProgram(
 }
 
 /** `startsProgram`: someone is using the agent, so answering may start its program. */
-export type AcpHostQuestion = { startsProgram?: boolean; inherited?: NodeJS.ProcessEnv }
+export type AcpHostQuestion = {
+  startsProgram?: boolean
+  inherited?: NodeJS.ProcessEnv
+  launchEnv?: Readonly<Record<string, string>>
+}
 
 /** What the host backend weighs for a new chat; its command is bare when nothing resolves. */
 export async function acpHostBackendInput(
@@ -243,7 +224,7 @@ export async function acpHostBackendInput(
   shellEnv: Readonly<Record<string, string>>,
   stateDirectory: string,
   settings: AcpHostBackendSettings,
-  { startsProgram = false, inherited = process.env }: AcpHostQuestion = {}
+  question: AcpHostQuestion = {}
 ): Promise<AcpHostBackendInput | null> {
   const backend = spec.hostBackend
   if (!backend) {
@@ -251,11 +232,10 @@ export async function acpHostBackendInput(
   }
   const env = { ...shellEnv }
   inheritWindowsDiscoveryPath(shellEnv, env)
-  const envToDelete = [
-    ...STRUCTURED_CHILD_ENV_TO_DELETE,
-    ...(backend.spec.scrubEnvironment?.(env, inherited) ?? [])
-  ]
+  const scrubbed = backend.spec.scrubEnvironment?.(env, question.inherited ?? process.env) ?? []
+  const base = [...STRUCTURED_CHILD_ENV_TO_DELETE, ...scrubbed]
   Object.assign(env, backend.spec.env)
+  const envToDelete = withAgentProxyDeletions(base, backend.spec.agent, settings, env, question)
   const homePath = env.HOME ?? env.USERPROFILE ?? homedir()
   const { command } = backend.spec
   let resolvedCommand = command
@@ -298,7 +278,7 @@ export async function acpHostBackendInput(
     stateDirectory,
     shellEnv,
     settings,
-    startsProgram
+    startsProgram: question.startsProgram ?? false
   }
 }
 

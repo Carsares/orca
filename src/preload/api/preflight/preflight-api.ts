@@ -66,6 +66,7 @@ export type PreflightApi = {
   detectAgents: (
     args?: PreflightRuntimeContext & {
       enabledOnly?: boolean
+      customOnly?: boolean
       wakeWslDistro?: boolean
       userInitiated?: boolean
     }

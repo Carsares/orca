@@ -13,6 +13,7 @@ import { makeTestBot } from './bot.test-fixture'
 const BOT_FIELD_WAKE_CLASSIFICATION: Record<keyof Bot, 'wake' | 'other'> = {
   id: 'other',
   name: 'other',
+  nativeMemory: 'other',
   hostId: 'other',
   folder: 'other',
   folderWorkspaceId: 'other',

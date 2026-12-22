@@ -21,6 +21,7 @@ import {
   inheritWindowsDiscoveryPath,
   readWindowsDiscoveryPath
 } from '../../../pty/environment/windows-app-path'
+import { overlayWithScrubbedProxyEnv } from '../../../runtime/agent-session/environment/structured-agent-launch-env'
 
 function cloneDefinedEnv(env: NodeJS.ProcessEnv | Record<string, string>): Record<string, string> {
   const next: Record<string, string> = {}
@@ -63,7 +64,12 @@ export function resolveClaudeChildEnvSources(deps: ClaudeEnvDeps): Promise<Claud
     deps.refreshEnvironmentAfterMiss,
     {
       env: ({ inheritedEnv, overlay }) => {
-        const effective = overlayEnvironmentVariables(inheritedEnv, overlay, process.platform)
+        const effective = overlayWithScrubbedProxyEnv(
+          inheritedEnv,
+          overlay,
+          overlay,
+          process.platform
+        )
         inheritWindowsDiscoveryPath(inheritedEnv, effective)
         return effective
       },
@@ -87,7 +93,7 @@ async function readClaudeChildEnvSources(deps: ClaudeEnvDeps): Promise<ClaudeChi
     : cloneDefinedEnv(process.env)
   assertStructuredAgentResolutionCurrent(deps.operation)
   signal?.throwIfAborted()
-  const effectiveEnv = overlayEnvironmentVariables(inheritedEnv, overlay, process.platform)
+  const effectiveEnv = overlayWithScrubbedProxyEnv(inheritedEnv, overlay, overlay, process.platform)
   inheritWindowsDiscoveryPath(inheritedEnv, effectiveEnv)
   const options = {
     pathEnv:
@@ -110,7 +116,9 @@ export function claudeChildEnv(
 ): Record<string, string> {
   const inherited = withoutInheritedClaudeConfigDir(sources.inheritedEnv, process.platform)
   stripInheritedAgentSessionEnv(inherited)
-  const env = decorateEnv(overlayEnvironmentVariables(inherited, sources.overlay, process.platform))
+  const env = decorateEnv(
+    overlayWithScrubbedProxyEnv(inherited, sources.overlay, sources.overlay, process.platform)
+  )
   return runtimeOnPath
     ? withCliRuntimeOnPath(sources.command, env, { platform: process.platform })
     : env
@@ -124,7 +132,9 @@ export async function claudeChildEnvAsync(
 ): Promise<Record<string, string>> {
   const inherited = withoutInheritedClaudeConfigDir(sources.inheritedEnv, process.platform)
   stripInheritedAgentSessionEnv(inherited)
-  const env = decorateEnv(overlayEnvironmentVariables(inherited, sources.overlay, process.platform))
+  const env = decorateEnv(
+    overlayWithScrubbedProxyEnv(inherited, sources.overlay, sources.overlay, process.platform)
+  )
   return runtimeOnPath
     ? withCliRuntimeOnPathAsync(sources.command, env, {
         platform: process.platform,

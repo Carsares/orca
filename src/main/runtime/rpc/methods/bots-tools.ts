@@ -65,13 +65,12 @@ const botToolSignInFolder = (botId: string): string =>
 /** The bot's tools on this host, with the agent CLI and account its next turn runs for Claude Code and Codex. */
 export async function botToolsHome(rt: OrcaRuntimeService, bot: Bot, agent = bot.agent) {
   const bots = rt.bots.list()
-  const current = bots.find((entry) => entry.id === bot.id)
   return toolsHomeFor(rt, agent, {
     botId: bot.id,
     folder: botHomeFolder(bot),
     signInFolder: botToolSignInFolder(bot.id),
     // Sample live opt-in alongside hostRevocationGeneration so a stale Bot snapshot can't restore a revoked grant.
-    hostMcpServers: current?.hostMcpServers === true,
+    hostMcpServers: bots.find((entry) => entry.id === bot.id)?.hostMcpServers === true,
     hostRevocationGeneration: botToolRelay.hostRevocationGeneration(bot.id),
     otherBotFolders: bots
       .filter((other) => other.id !== bot.id && other.agent === agent)
@@ -105,6 +104,7 @@ export async function toolsHomeFor(
       command,
       prefixArgs: [...prefixArgs],
       env: cliEnv,
+      ...(sources.envToDelete.length > 0 ? { envToDelete: sources.envToDelete } : {}),
       accountHome: agent === 'claude' ? cliEnv.CLAUDE_CONFIG_DIR?.trim() || null : home
     }
   } finally {

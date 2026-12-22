@@ -1,8 +1,5 @@
 import type { AppState } from '@/store/types'
-import {
-  getRepoExecutionHostId,
-  type ExecutionHostId
-} from '../../../../shared/execution-host/execution-host'
+import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { PersistedTrustedOrcaHooks } from '../../../../shared/workspace-setup/orca-yaml-hook-types'
 import {
   approvedOrcaHookContentHashes,
@@ -12,10 +9,9 @@ import {
   isOrcaHookRepoTrusted,
   type OrcaHookTrustKind
 } from '../../../../shared/workspace-setup/hooks/orca-hook-trust-entries'
-import { projectGroupHookTrustKey } from '../../../../shared/workspace-setup/hooks/workspace-hook-owner'
 import { MODAL_DISMISSED_KEY } from '@/store/slices/ui/modal-slot-dismissal'
 import { hashOrcaHookScript } from './orca-hook-trust'
-import { findHookRepo, hookExecutionHostLabel, hookRepoOwnerHostId } from './hook-owner-resolution'
+import { findHookRepo, hookExecutionHostLabel, resolveConfirmHostId } from './hook-owner-resolution'
 import {
   capturePairedHookTrustPairing,
   isPairedRuntimeHostId,
@@ -122,24 +118,6 @@ export async function readPairedTrustOrSkip(
       : { skip: skipHookApproval(res.status === 'cancelled' ? 'cancelled' : 'inspection-failed') }
 }
 
-function resolveConfirmHostId(
-  state: AppState,
-  repoId: string,
-  hostId?: ExecutionHostId,
-  inspectedHostId?: ExecutionHostId
-): ExecutionHostId | null {
-  const explicit = inspectedHostId ?? hostId
-  if (explicit) {
-    return explicit
-  }
-  const group = state.projectGroups.find((entry) => projectGroupHookTrustKey(entry) === repoId)
-  try {
-    return group ? getRepoExecutionHostId(group) : hookRepoOwnerHostId(state, repoId)
-  } catch {
-    return null
-  }
-}
-
 type ModalDecisionResolution = {
   decision: 'run' | 'trust' | 'skip'
   persistence?: Promise<PersistedTrustedOrcaHooks | null>
@@ -201,7 +179,8 @@ export async function confirmScriptContent(
     return RUN_ANY
   }
 
-  const versionOnly = usesVersionedHookTrust(state, repoId, context, resolvedHostId)
+  const versionOnly =
+    scriptKind === 'quickCommands' || usesVersionedHookTrust(state, repoId, context, resolvedHostId)
   const contentHash = await hashOrcaHookScript(scriptContent)
   if (isCancelled() || signal?.aborted) {
     return skipHookApproval('cancelled')

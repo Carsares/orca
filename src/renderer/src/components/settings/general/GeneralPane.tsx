@@ -1,3 +1,4 @@
+import { PortableSettingsGroup } from './PortableSettingsGroup'
 import type React from 'react'
 import { AppWindow, Folder, GitFork } from 'lucide-react'
 import { useEffect, useRef } from 'react'
@@ -328,6 +329,7 @@ function GeneralRootSettings({
         </SettingsGroup>
       ) : null}
       <GeneralConfirmationsSection settings={settings} updateSettings={updateSettings} />
+      {showNavigation ? <PortableSettingsGroup settings={settings} /> : null}
       {matchesSettingsSearch(query, getGeneralCliSearchEntries()) ? (
         <CliSection
           currentPlatform={getDesktopPlatformFromUserAgent(navigator.userAgent)}

@@ -24,6 +24,7 @@ import { readPiRpcCommands } from './rpc-options'
 export type PiAtRestCommandDeps = {
   resolveWorkspacePath: (workspaceId: string) => Promise<string>
   resolveEnvironment: () => Promise<NodeJS.ProcessEnv>
+  resolveLaunchEnv?: () => Record<string, string>
   refreshEnvironmentAfterMiss?: (askedAt: number) => Promise<void>
   resolveCommandSettings?: () => StructuredAgentCommandSettings
   resolveCommand?: typeof resolveCliCommand
@@ -96,7 +97,7 @@ export class PiAtRestCommandCatalog extends AtRestCommandCatalog {
               command,
               prefixArgs,
               cwd,
-              ...piRpcSessionlessEnvironment(env),
+              ...piRpcSessionlessEnvironment(env, deps.resolveLaunchEnv?.()),
               fullAccess: true
             })
             const result = await runAgentModelCatalogSession(

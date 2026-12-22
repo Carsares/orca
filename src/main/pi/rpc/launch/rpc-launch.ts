@@ -1,6 +1,7 @@
 import { ORCA_AGENT_SESSION_SPAWN_TOKEN_ENV } from '../../../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import { ORCA_AGENT_SESSION_CALLER_ENV_KEYS } from '../../../ipc/pty/host-env/spawn-env-keys'
 import { STRUCTURED_CHILD_ENV_TO_DELETE } from '../../../runtime/agent-session/environment/structured-session-child-env'
+import { proxyDeletionsAbsentFrom } from '../../../runtime/agent-session/environment/structured-agent-launch-env'
 import {
   LEGACY_NATIVE_CHAT_VISUALS_DIR_ENV,
   NATIVE_CHAT_SCRATCH_DIR_ENV,
@@ -70,13 +71,22 @@ export function withoutPiCallerEnv(env: Readonly<Record<string, string>>): Recor
 }
 
 /** Catalog probes run outside a structured session and inherit no caller identity. */
-export function piRpcSessionlessEnvironment(env: Readonly<Record<string, string>>): {
+export function piRpcSessionlessEnvironment(
+  env: Readonly<Record<string, string>>,
+  explicitLaunchEnv?: Readonly<Record<string, string>>
+): {
   env: Record<string, string>
   envToDelete: readonly string[]
 } {
+  const cleanEnv = withoutPiCallerEnv(env)
+  const proxyDeletions = explicitLaunchEnv
+    ? proxyDeletionsAbsentFrom(explicitLaunchEnv, cleanEnv, process.env, process.platform)
+    : []
   return {
-    env: withoutPiCallerEnv(env),
-    envToDelete: [...new Set([...STRUCTURED_CHILD_ENV_TO_DELETE, ...CALLER_ENV_TO_DELETE])]
+    env: cleanEnv,
+    envToDelete: [
+      ...new Set([...STRUCTURED_CHILD_ENV_TO_DELETE, ...CALLER_ENV_TO_DELETE, ...proxyDeletions])
+    ]
   }
 }
 

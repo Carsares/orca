@@ -1,3 +1,4 @@
+import { runAfterProjectApproval } from '@/lib/terminal/quick-commands/project-quick-commands'
 import type { ManagedPane } from '@/lib/pane-manager/pane-manager-types'
 import type { TerminalQuickCommand } from '../../../../../shared/terminal/quick-commands/terminal-quick-command-types'
 import { isTerminalAgentQuickCommand } from '../../../../../shared/terminal/quick-commands/terminal-quick-commands'
@@ -17,7 +18,9 @@ export function createTerminalPaneMenuQuickCommand({
 > & { resolveMenuPane: () => ManagedPane | null }) {
   const onQuickCommand = (command: TerminalQuickCommand, historyId: string): void => {
     if (isTerminalAgentQuickCommand(command)) {
-      runQuickCommandInNewTab({ command, worktreeId, groupId, historyId })
+      runAfterProjectApproval(command, () =>
+        runQuickCommandInNewTab({ command, worktreeId, groupId, historyId })
+      )
       return
     }
 
@@ -25,11 +28,17 @@ export function createTerminalPaneMenuQuickCommand({
     if (!pane) {
       return
     }
-    sendTerminalQuickCommandToPane({
-      command,
-      pane,
-      tabId,
-      transport: paneTransportsRef.current.get(pane.id)
+    const transport = paneTransportsRef.current.get(pane.id)
+    runAfterProjectApproval(command, () => {
+      if (!transport || paneTransportsRef.current.get(pane.id) !== transport) {
+        return
+      }
+      sendTerminalQuickCommandToPane({
+        command,
+        pane,
+        tabId,
+        transport
+      })
     })
   }
   return { onQuickCommand }

@@ -21,6 +21,7 @@ import { admittedRecord } from './structured-agent-launch-record-admission'
 import type { AgentSessionRecordStore } from '../records/agent-session-record-store'
 import type { StructuredAgentAdapterContext } from '../installation/structured-agent-runtime-registration-types'
 import {
+  appendStructuredReadProxyDeletions,
   sealStructuredLaunchChildAsync,
   STRUCTURED_CHILD_ENV_TO_DELETE
 } from '../environment/structured-session-child-env'
@@ -313,9 +314,10 @@ export function composeStructuredLaunchRead<L>(
 ): StructuredAgentLaunchReader<L> {
   return async (identity) => {
     const resolved = await composedPart(definition, sources, part, { identity })
-    const { launch, cwd, env, inheritedEnvToDelete } = resolved
     admittedRecord(definition, sources.store, identity.sessionId)
-    return { ...launch, cwd, env, envToDelete: [...inheritedEnvToDelete] }
+    const { launch, cwd, env } = resolved
+    const envToDelete = appendStructuredReadProxyDeletions(resolved)
+    return { ...launch, cwd, env, envToDelete }
   }
 }
 
@@ -324,6 +326,7 @@ export function structuredAgentLaunchSources(
   context: Pick<StructuredAgentAdapterContext, 'deps' | 'store' | 'environment'>
 ): StructuredAgentLaunchSources {
   const { deps } = context
+  const { resolveSessionLinkedSkills, reportSessionLinkedSkills } = deps
   return {
     store: context.store,
     resolveWorkspacePath: deps.resolveWorkspacePath,
@@ -347,13 +350,9 @@ export function structuredAgentLaunchSources(
       ? { resolveToolServers: deps.resolveSessionToolServers }
       : {}),
     ...(deps.prepareSessionLaunch ? { prepareLaunch: deps.prepareSessionLaunch } : {}),
-    ...(deps.resolveSessionLinkedSkills
-      ? { resolveLinkedSkills: deps.resolveSessionLinkedSkills }
-      : {}),
+    ...(resolveSessionLinkedSkills ? { resolveLinkedSkills: resolveSessionLinkedSkills } : {}),
     ...(deps.resolveSessionOwnSkills ? { resolveOwnSkills: deps.resolveSessionOwnSkills } : {}),
-    ...(deps.reportSessionLinkedSkills
-      ? { reportLinkedSkills: deps.reportSessionLinkedSkills }
-      : {}),
+    ...(reportSessionLinkedSkills ? { reportLinkedSkills: reportSessionLinkedSkills } : {}),
     // Wired by the real hosts only, so a test runtime never loads the bundled skill.
     ...(deps.nativeChatVisuals
       ? {

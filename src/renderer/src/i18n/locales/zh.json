@@ -1285,6 +1285,10 @@
       }
     },
     "bots": {
+      "nativeMemory": {
+        "title": "Orca 记忆",
+        "description": "在聊天中使用 MEMORY.md 并记录日志。关闭后保留已有文件和聊天记录。"
+      },
       "tidyUp": {
         "readChats_other": "读取了 {{count}} 个聊天",
         "took": "用时 {{value}} 分钟",
@@ -20661,9 +20665,14 @@
           "result": "结果"
         },
         "listGroups": {
+          "byProject": "按项目分组",
+          "byStatus": "按状态分组",
           "attention": "需要处理",
           "active": "已启用",
-          "paused": "已暂停"
+          "paused": "已暂停",
+          "expandAll": "展开所有项目",
+          "collapseAll": "折叠所有项目",
+          "ungrouped": "未分组"
         }
       },
       "agent": {

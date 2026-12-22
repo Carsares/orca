@@ -1,3 +1,7 @@
+import {
+  customNewTabDefault,
+  type CustomTuiAgent
+} from '../../../../../shared/agent-launch/catalog/custom-tui-agents'
 import type {
   KeybindingActionId,
   KeybindingOverrides
@@ -22,6 +26,7 @@ export type TerminalAgentTabShortcut = {
   actionId: KeybindingActionId | null
   agent: TuiAgent | null
   /** Set when the cached list has no usable agent; settles once the workspace's host answers. */
+  customAgent?: CustomTuiAgent
   pendingAgent?: Promise<TuiAgent | null>
 }
 
@@ -86,6 +91,12 @@ export function resolveTerminalAgentTabShortcut({
   )
   if (!action) {
     return { actionId: null, agent: null }
+  }
+  if (action.actionId === 'tab.newAgent') {
+    const customAgent = customNewTabDefault(useAppStore.getState().settings?.customTuiAgents)
+    if (customAgent) {
+      return { actionId: action.actionId, agent: null, customAgent }
+    }
   }
   const { actionId, agent } = action
   return actionId === 'tab.newAgent' && !agent

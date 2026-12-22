@@ -1,9 +1,12 @@
 import type { AgentSessionExecutionLocation } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import type { StructuredAgentId } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
-import { overlayEnvironmentVariables } from '../../../../shared/shell/launch/environment-overlay'
 import type { AgentLaunchProfileSettings } from '../../../../shared/agent-launch/choices/tui-agent-launch-defaults'
-import { structuredAgentSettingsEnv } from '../environment/structured-agent-launch-env'
+import {
+  overlayWithScrubbedProxyEnv,
+  proxyDeletionsAbsentFrom,
+  structuredAgentSettingsEnv
+} from '../environment/structured-agent-launch-env'
 import {
   checkAgentCliVersion,
   launchableRelease,
@@ -154,17 +157,14 @@ export async function resolveHostStructuredAgentLaunchEnvironment(
   settings: LaunchEnvironmentSettings,
   cachedOnly = false
 ): Promise<Record<string, string>> {
+  const overlay = structuredAgentSettingsEnv(agent, settings)
   const base = cachedOnly
     ? structuredAgentBaseEnvironment({
         shellEnv: await hostShellEnvironment(true),
         policy: nativeChatShellEnvironmentPolicy(settings)
       })
     : await resolveHostAgentBaseEnvironment(settings)
-  const overlaid = overlayEnvironmentVariables(
-    base,
-    structuredAgentSettingsEnv(agent, settings),
-    process.platform
-  )
+  const overlaid = overlayWithScrubbedProxyEnv(base, overlay, overlay, process.platform)
   inheritWindowsDiscoveryPath(base, overlaid)
   return overlaid
 }
@@ -179,6 +179,7 @@ export async function structuredAgentHostLaunchSources(
 ): Promise<{
   accountHome: AgentSessionAccountHome
   env: Record<string, string>
+  envToDelete: string[]
   commandSettings: StructuredAgentCommandSettings
   dataDirectory: string
 }> {
@@ -196,9 +197,11 @@ export async function structuredAgentHostLaunchSources(
   if (signal.aborted) {
     release()
   }
+  const env = await environment.resolveAgentEnvironment(agent)
   return {
     accountHome: await runtime.resolveStructuredAgentAccountHome(agent),
-    env: await environment.resolveAgentEnvironment(agent),
+    env,
+    envToDelete: proxyDeletionsAbsentFrom(overlay, env, process.env, process.platform),
     commandSettings: settings,
     // The chat host's own state root (ensureStructuredAgentSessionHost).
     dataDirectory: getProfileUserDataPath()

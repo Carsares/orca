@@ -46,6 +46,7 @@ const discoveryStateSchema = lazyZodSchema(() =>
 export type PiModelCatalogProbeDeps = {
   resolveSavedEnvironment?: () => Promise<NodeJS.ProcessEnv>
   resolveEnvironment: () => Promise<NodeJS.ProcessEnv>
+  resolveLaunchEnv?: () => Record<string, string>
   /** Refresh once on a missing Pi binary; absent disables retry. */
   refreshEnvironmentAfterMiss?: (askedAt: number) => Promise<void>
   resolveCommandSettings?: () => StructuredAgentCommandSettings
@@ -136,7 +137,7 @@ export function createPiModelCatalogProbe(deps: PiModelCatalogProbeDeps): AgentM
           command,
           prefixArgs,
           cwd,
-          ...piRpcSessionlessEnvironment(env),
+          ...piRpcSessionlessEnvironment(env, deps.resolveLaunchEnv?.()),
           fullAccess: true,
           tools: piSessionlessToolLimit(release, prefixArgs)
         })

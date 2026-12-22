@@ -1,3 +1,4 @@
+import { launchCustomTuiAgent } from '@/lib/agent-session/launch/new-tab/launch-custom-tui-agent'
 import { toast } from 'sonner'
 import { launchAgentInNewTabWithOutcome } from '@/lib/agent-session/launch/new-tab/launch-agent-in-new-tab'
 import { readBots, readBotHostListed } from '@/lib/bot-catalog-snapshot'
@@ -59,10 +60,21 @@ function launchAgentTab(
 /** Launch a resolved new-agent-tab shortcut in the pane it was pressed in, waiting on detection if needed. */
 export function launchAgentTabShortcut(
   worktreeId: string,
-  { agent, pendingAgent }: Pick<TerminalAgentTabShortcut, 'agent' | 'pendingAgent'>,
+  {
+    agent,
+    pendingAgent,
+    customAgent
+  }: Pick<TerminalAgentTabShortcut, 'agent' | 'pendingAgent' | 'customAgent'>,
   isTargetCurrent: () => boolean
 ): void {
   const context = captureAgentTabLaunchContext(worktreeId)
+  if (customAgent) {
+    context.focusIntent.cancel()
+    if (isTargetCurrent()) {
+      launchCustomTuiAgent(customAgent, worktreeId, context.groupId)
+    }
+    return
+  }
   if (agent) {
     launchAgentTab(worktreeId, agent, context)
     return
@@ -87,7 +99,7 @@ export function launchAgentTabShortcut(
 }
 
 export function launchFloatingWorkspaceAgentShortcut(
-  shortcut: Pick<TerminalAgentTabShortcut, 'agent' | 'pendingAgent'>
+  shortcut: Pick<TerminalAgentTabShortcut, 'agent' | 'pendingAgent' | 'customAgent'>
 ): void {
   launchAgentTabShortcut(FLOATING_TERMINAL_WORKTREE_ID, shortcut, () =>
     selectFloatingWorkspacePanelVisible(useAppStore.getState())

@@ -12,6 +12,10 @@ import {
 import { codexStructuredLaunchArgs } from '../launch/codex-structured-launch-args'
 import { overlayEnvironmentVariables } from '../../../../shared/shell/launch/environment-overlay'
 import {
+  overlayWithScrubbedProxyEnv,
+  proxyDeletionsAbsentFrom
+} from '../../../runtime/agent-session/environment/structured-agent-launch-env'
+import {
   catalogListingDirectory,
   envWithPathRelativeTo
 } from '../../../../shared/shell/command-resolution/node-cli-command-resolution'
@@ -62,15 +66,10 @@ export type CodexModelCatalogProbeDeps = CodexStructuredInvocationDeps & {
   now?: () => number
 }
 
-function definedEnv(env: NodeJS.ProcessEnv | undefined): Record<string, string> {
-  const next: Record<string, string> = {}
-  for (const [key, value] of Object.entries(env ?? {})) {
-    if (value !== undefined) {
-      next[key] = value
-    }
-  }
-  return next
-}
+const definedEnv = (env: NodeJS.ProcessEnv | undefined): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(env ?? {}).filter((entry): entry is [string, string] => entry[1] !== undefined)
+  )
 
 // Share launch invocation resolution so probes list models with the session's binary, environment and account.
 export function createCodexModelCatalogProbe(
@@ -94,7 +93,12 @@ export function createCodexModelCatalogProbe(
       ...deps,
       operation,
       resolveEnvironment: async () =>
-        overlayEnvironmentVariables((await readEnvironment?.()) ?? {}, overlay, process.platform),
+        overlayWithScrubbedProxyEnv(
+          definedEnv(await readEnvironment?.()),
+          overlay,
+          overlay,
+          process.platform
+        ),
       ...(lookup === 'recover' ? {} : { refreshEnvironmentAfterMiss: undefined }),
       ...(launchDirectory ? { resolveWorkingDirectory: () => launchDirectory } : {})
     })
@@ -182,6 +186,12 @@ export function createCodexModelCatalogProbe(
         const cacheBefore = await readCodexModelsCacheStat(accountHomePath)
         assertStructuredAgentResolutionCurrent(runOperation)
         signal?.throwIfAborted()
+        const proxyEnvToDelete = proxyDeletionsAbsentFrom(
+          overlay,
+          env,
+          process.env,
+          process.platform
+        )
         const { listing, unavailable, accountKnown, accountRead } = await run(
           {
             command,
@@ -189,6 +199,7 @@ export function createCodexModelCatalogProbe(
             ...(listIn ? { cwd: listIn } : {}),
             cliPath: command,
             env,
+            ...(proxyEnvToDelete.length > 0 ? { envToDelete: proxyEnvToDelete } : {}),
             timeoutMs: null,
             ...(signal ? { signal } : {})
           },

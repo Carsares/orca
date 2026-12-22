@@ -10,6 +10,7 @@ const ORCA_HOOK_TRUST_KINDS = [
   'initialize',
   'refresh',
   'commands',
+  'quickCommands',
   'archive',
   'issueCommand',
   'vmRecipe'

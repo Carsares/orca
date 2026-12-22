@@ -72,6 +72,9 @@ function createCodexAdapter(context: StructuredAgentAdapterContext): StructuredA
     resolveLaunchArgs: () => deps.resolveLaunchArgs('codex'),
     resolveWorkspacePath: deps.resolveWorkspacePath,
     resolveEnvironment: () => context.environment.resolveAgentEnvironment('codex'),
+    ...(deps.resolveAgentLaunchEnv
+      ? { resolveLaunchEnv: () => deps.resolveAgentLaunchEnv!('codex') }
+      : {}),
     refreshEnvironmentAfterMiss: context.environment.refreshAfterMissingProgram,
     ...(deps.resolveCodexCommand ? { resolveCommand: deps.resolveCodexCommand } : {})
   }

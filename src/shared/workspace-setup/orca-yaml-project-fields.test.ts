@@ -58,3 +58,21 @@ secrets:
     ])
   })
 })
+
+it('keeps insert-only whitespace and typed agent prompts without accepting missing bodies', () => {
+  expect(
+    parseOrcaYaml(`quickCommands:
+  - label: Insert
+    command: 'git log '
+    appendEnter: false
+  - label: Check
+    action: agent-prompt
+    agent: claude
+    prompt: Inspect
+  - label: Empty
+`)?.quickCommands
+  ).toEqual([
+    { label: 'Insert', action: 'terminal-command', command: 'git log ', appendEnter: false },
+    { label: 'Check', action: 'agent-prompt', agent: 'claude', prompt: 'Inspect' }
+  ])
+})

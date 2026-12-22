@@ -81,3 +81,20 @@ export function hookRepoOwnerHostId(
   }
   return ownerHostId
 }
+export function resolveConfirmHostId(
+  state: AppState,
+  repoId: string,
+  hostId?: ExecutionHostId,
+  inspectedHostId?: ExecutionHostId
+): ExecutionHostId | null {
+  const explicit = inspectedHostId ?? hostId
+  if (explicit) {
+    return explicit
+  }
+  const group = state.projectGroups.find((entry) => projectGroupHookTrustKey(entry) === repoId)
+  try {
+    return group ? getRepoExecutionHostId(group) : hookRepoOwnerHostId(state, repoId)
+  } catch {
+    return null
+  }
+}

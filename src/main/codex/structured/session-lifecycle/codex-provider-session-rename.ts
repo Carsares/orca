@@ -22,11 +22,14 @@ import {
   LEGACY_NATIVE_CHAT_VISUALS_DIR_ENV
 } from '../../../native-chat/conversation-files/native-chat-visuals-delivery'
 import { CODEX_SHORT_LIVED_PROBE_APP_SERVER_ARGS } from '../../../codex-cli/codex-read-only-app-server-args'
+import { proxyDeletionsAbsentFrom } from '../../../runtime/agent-session/environment/structured-agent-launch-env'
 import type { CodexSession } from './codex-structured-session-state'
 
 export type CodexProviderInvocationDeps = CodexStructuredInvocationDeps & {
   resolveLaunchArgs: () => Promise<string[]> | string[]
   resolveWorkspacePath: (workspaceId: string) => Promise<string>
+  resolveLaunchEnv?: () => Record<string, string>
+  runSession?: typeof runCodexAppServerSession
 }
 
 /** The chat's pinned launch directory when it still exists, else the hidden probe directory. */
@@ -117,6 +120,19 @@ export async function renameCodexProviderSession(input: {
   )
 }
 
+export function codexProbeEnvToDelete(
+  resolveLaunchEnv: (() => Record<string, string>) | undefined,
+  env: Readonly<Record<string, string>>
+): string[] {
+  return [
+    NATIVE_CHAT_SCRATCH_DIR_ENV,
+    LEGACY_NATIVE_CHAT_VISUALS_DIR_ENV,
+    ...(resolveLaunchEnv
+      ? proxyDeletionsAbsentFrom(resolveLaunchEnv(), env, process.env, process.platform)
+      : [])
+  ]
+}
+
 /** Runs one short-lived app-server for a chat at rest, launched as the chat is (configured
  *  command, arguments and environment, pinned home and directory) without resuming its thread. */
 export async function runCodexProviderAppServer<T>(
@@ -145,14 +161,14 @@ export async function runCodexProviderAppServer<T>(
       (entry): entry is [string, string] => entry[1] !== undefined
     )
   )
-  return runCodexAppServerSession(
+  return (invocation.runSession ?? runCodexAppServerSession)(
     {
       command,
       args: [...prefixArgs, ...args, ...CODEX_SHORT_LIVED_PROBE_APP_SERVER_ARGS],
       cwd,
       cliPath: command,
       env: { ...env, CODEX_HOME: codexHome },
-      envToDelete: [NATIVE_CHAT_SCRATCH_DIR_ENV, LEGACY_NATIVE_CHAT_VISUALS_DIR_ENV],
+      envToDelete: codexProbeEnvToDelete(invocation.resolveLaunchEnv, env),
       ...session
     },
     (rpc) => body(rpc, cwd)

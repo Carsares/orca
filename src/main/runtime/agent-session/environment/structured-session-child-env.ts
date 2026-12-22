@@ -22,6 +22,7 @@ import { withCliRuntimeOnPath } from '../../../../shared/shell/command-resolutio
 import { withCliRuntimeOnPathAsync } from '../../../../shared/shell/command-resolution/node-cli-command-async-resolution'
 import type { StructuredAgentSessionLogger } from '../../../native-chat/agent-session-wire/host/structured-agent-session-logger'
 import { isValidEnvironmentVariableName } from '../../../../shared/shell/launch/environment-overlay'
+import { proxyDeletionsAbsentFrom } from './structured-agent-launch-env'
 import { withSelectedCodexHomeForOtherAgent } from './structured-chat-codex-home-env'
 import { prependOrcaCliDirToChildPath } from '../../../cli/launchers/orca-cli-child-path'
 import { AGENT_HOOK_RUNTIME_ENV_KEYS } from '../../../ipc/pty/host-env/spawn-env-keys'
@@ -31,6 +32,7 @@ import {
   NATIVE_CHAT_SCRATCH_DIR_ENV
 } from '../../../native-chat/conversation-files/native-chat-visuals-delivery'
 import { resolveStructuredWorkerIdentityForSession } from '../../orchestration/terminal-authority/structured-sessions/structured-worker-authority'
+import { applyHeavyCommandEnvironment } from '../../../host-workloads/heavy-command-shims'
 
 /** Remove inherited pane identity so hooks and the CLI cannot attribute the chat to the host's launching pane; the seal keeps a worker's own handle. */
 export const STRUCTURED_CHILD_ENV_TO_DELETE: readonly string[] = [
@@ -88,6 +90,10 @@ export async function sealStructuredSessionChildAsync(input: {
       })
     : input.env
   const identity = childIdentity(input.sessionId, paired)
+  await applyHeavyCommandEnvironment(identity.env)
+  if (identity.env.ORCA_HEAVY_COMMAND_BIN) {
+    identity.commandEnv.ORCA_HEAVY_COMMAND_BIN = identity.env.ORCA_HEAVY_COMMAND_BIN
+  }
   const named = new Set([...Object.keys(identity.commandEnv), ORCA_AGENT_SESSION_SPAWN_TOKEN_ENV])
   return {
     env: { ...identity.env, [ORCA_AGENT_SESSION_SPAWN_TOKEN_ENV]: input.spawnToken },
@@ -213,6 +219,23 @@ export function mergeSessionEnvironment(
   }
 }
 
+/** Append shadowed inherited proxy deletions absent from an unsealed read-launch environment. */
+export function appendStructuredReadProxyDeletions(input: {
+  inheritedEnvToDelete: readonly string[]
+  explicitLaunchEnv: Readonly<Record<string, string>>
+  env: Readonly<Record<string, string>>
+}): string[] {
+  const proxyDeletions = proxyDeletionsAbsentFrom(
+    input.explicitLaunchEnv,
+    input.env,
+    process.env,
+    process.platform
+  )
+  return proxyDeletions.length > 0
+    ? [...new Set([...input.inheritedEnvToDelete, ...proxyDeletions])]
+    : [...input.inheritedEnvToDelete]
+}
+
 /** Merge project env, apply selected non-Codex CODEX_HOME, and seal the child process env. */
 export async function sealStructuredLaunchChildAsync(input: {
   agent: string
@@ -244,11 +267,23 @@ export async function sealStructuredLaunchChildAsync(input: {
       })
     }
   })
+  // Drop daemon-inherited proxy aliases shadowed by explicit overrides, preserving keys set by the
+  // launch part (such as loopback NO_PROXY for MCP relays) or project sessionEnv.
+  const proxyDeletions = proxyDeletionsAbsentFrom(
+    input.explicitLaunchEnv,
+    withCodexHome.env,
+    process.env,
+    process.platform
+  )
+  const inheritedEnvToDelete =
+    proxyDeletions.length > 0
+      ? [...new Set([...withCodexHome.inheritedEnvToDelete, ...proxyDeletions])]
+      : withCodexHome.inheritedEnvToDelete
   return sealStructuredSessionChildAsync({
     sessionId: input.sessionId,
     spawnToken: input.spawnToken,
     env: withCodexHome.env,
-    inheritedEnvToDelete: withCodexHome.inheritedEnvToDelete,
+    inheritedEnvToDelete,
     ...(input.cliRuntimeCommand ? { cliRuntimeCommand: input.cliRuntimeCommand } : {})
   })
 }

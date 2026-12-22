@@ -1,3 +1,4 @@
+import { normalizeCustomTuiAgents } from '../../shared/agent-launch/catalog/custom-tui-agents'
 // orca skills loads detection outside Electron; exclude integration-client dependencies.
 import { homedir } from 'node:os'
 import path from 'node:path'
@@ -148,4 +149,24 @@ export async function detectInstalledAgentsWithShellPathHydration(
 ): Promise<string[]> {
   await hydrateShellPathForAgentDetection(context)
   return detectInstalledAgents(context, options)
+}
+
+export async function detectCustomTuiAgents(
+  presets: unknown,
+  context?: PreflightRuntimeContext
+): Promise<string[]> {
+  const agents = normalizeCustomTuiAgents(presets)
+  if (!agents.length) {
+    return []
+  }
+  const platform = getPreflightWslTarget(context) ? 'linux' : process.platform
+  const probes = agents.flatMap((a) => {
+    const command = a.detectCmd ?? overrideExecutableToken(a.command, platform)
+    return command ? [{ id: a.id, command }] : []
+  })
+  await hydrateShellPathForAgentDetection(context)
+  const found = await detectAgentCommandsOnHost([...new Set(probes.map((p) => p.command))], {
+    context
+  })
+  return probes.filter((p) => found.has(p.command)).map((p) => p.id)
 }

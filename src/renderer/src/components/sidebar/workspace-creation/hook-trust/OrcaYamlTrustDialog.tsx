@@ -46,13 +46,15 @@ const OrcaYamlTrustDialog = React.memo(function OrcaYamlTrustDialog() {
       ? modalData.repoName
       : t('auto.components.sidebar.OrcaYamlTrustDialog.thisRepository', 'this repository')
   const scriptKind: ScriptKind =
-    modalData.scriptKind === 'archive'
-      ? 'archive'
-      : modalData.scriptKind === 'issueCommand'
-        ? 'issueCommand'
-        : modalData.scriptKind === 'vmRecipe'
-          ? 'vmRecipe'
-          : 'setup'
+    modalData.scriptKind === 'quickCommands'
+      ? 'quickCommands'
+      : modalData.scriptKind === 'archive'
+        ? 'archive'
+        : modalData.scriptKind === 'issueCommand'
+          ? 'issueCommand'
+          : modalData.scriptKind === 'vmRecipe'
+            ? 'vmRecipe'
+            : 'setup'
   const scriptContent = typeof modalData.scriptContent === 'string' ? modalData.scriptContent : ''
   const contentHash = typeof modalData.contentHash === 'string' ? modalData.contentHash : ''
   const versionOnly = modalData.versionOnly === true

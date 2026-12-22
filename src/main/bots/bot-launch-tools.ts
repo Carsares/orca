@@ -38,7 +38,9 @@ export async function cliWithLaunchTools(
           // The bot's token is its running chats' too: a check keeps their reach to the host list.
           { own: servers, host: botHostMcpAccess(cli.hostMcpServers === true) }
         )
-  return { cli: { ...cli, env: withSessionMcpToolsEnv(cli.env, tools) }, tools }
+  const env = withSessionMcpToolsEnv(cli.env, tools)
+  const envToDelete = cli.envToDelete?.filter((key) => !Object.hasOwn(env, key))
+  return { cli: { ...cli, env, ...(envToDelete ? { envToDelete } : {}) }, tools }
 }
 
 /** A relayed tool's server that refused its saved values says so on the row. */
