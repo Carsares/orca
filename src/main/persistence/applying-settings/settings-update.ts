@@ -1,3 +1,4 @@
+import { normalizeCustomTuiAgents } from '../../../shared/agent-launch/catalog/custom-tui-agents'
 import { publishSettingsUpdate } from './settings-update-effects'
 import { legacyChatPermissionWrite } from './legacy-chat-permission-write'
 import { stampDefaultOnMigrationGuards } from './default-on-migration-guards'
@@ -126,6 +127,9 @@ export function updateSettings(
     sanitizedUpdates.nativeChatAppearance = normalizeNativeChatAppearanceSettings(
       updates.nativeChatAppearance
     )
+  }
+  if ('customTuiAgents' in updates) {
+    sanitizedUpdates.customTuiAgents = normalizeCustomTuiAgents(updates.customTuiAgents)
   }
   if ('disabledTuiAgents' in updates) {
     sanitizedUpdates.disabledTuiAgents = normalizeDisabledTuiAgents(updates.disabledTuiAgents)

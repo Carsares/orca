@@ -1,3 +1,4 @@
+import { CustomTuiAgents } from './CustomTuiAgents'
 import { useConsentFleet } from './agent-cli-consent-fleet'
 import { BulkCliConsent } from './BulkCliConsent'
 import { CircleHelp, Info, Lock } from 'lucide-react'
@@ -93,6 +94,10 @@ export function AgentsPane({
   const t = useTranslate()
   return (
     <div className="space-y-10">
+      <CustomTuiAgents
+        agents={settings.customTuiAgents ?? []}
+        save={(customTuiAgents) => updateSettings({ customTuiAgents })}
+      />
       <AgentLaunchSettingsSection
         settings={settings}
         updateSettings={updateSettings}

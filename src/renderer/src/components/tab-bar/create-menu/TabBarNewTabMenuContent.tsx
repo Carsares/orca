@@ -1,3 +1,4 @@
+import { useCustomAgentMenu } from './use-custom-agent-menu'
 import React from 'react'
 import { DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { ProjectedAgentMenuItems } from '../../agent/launch-menu/AgentMenuItems'
@@ -159,6 +160,12 @@ const TabBarNewTabMenuBody = React.memo(function TabBarNewTabMenuBody({
     onOpenFileTab
   }
 
+  const custom = useCustomAgentMenu(
+    showAgentLaunchItems && !bot && !botGroup,
+    worktreeId,
+    resolvedGroupId,
+    queueTerminalTabFocusAfterNewTabMenuClose
+  )
   const botOffers = bot ? botHomeOffers(bot, agentMenu, sharedBot) : null
   const workspaceTabs = botOffers?.workspaceTabs ?? 'all'
 
@@ -173,7 +180,7 @@ const TabBarNewTabMenuBody = React.memo(function TabBarNewTabMenuBody({
             groupId={resolvedGroupId}
             excludedTabId={excludedTabId}
             menuOpen={newTabMenuOpen}
-            menuOptions={createMenuOptions}
+            menuOptions={[...createMenuOptions, ...custom.options]}
             // A group's home offers its agents only through its thread, below; a bot's
             // home searches its own chats in their place.
             hideAgents={botGroup !== null}
@@ -188,7 +195,11 @@ const TabBarNewTabMenuBody = React.memo(function TabBarNewTabMenuBody({
             onOpenEntry={onOpenEntry}
             onQueryChange={setCreateMenuQuery}
             onQueueSwitchFocus={queueFocusAfterNewTabMenuClose}
-            onSelectMenuOption={handleSelectCreateMenuOption}
+            onSelectMenuOption={(option) =>
+              option.kind === 'custom-agent'
+                ? custom.launch(option.id)
+                : handleSelectCreateMenuOption(option)
+            }
             onDidOpenEntry={() => setNewTabMenuOpen(false)}
           />
           {showStaticCreateMenuItems ? <DropdownMenuSeparator className="my-0 mb-1.5" /> : null}
@@ -233,6 +244,7 @@ const TabBarNewTabMenuBody = React.memo(function TabBarNewTabMenuBody({
       {showStaticCreateMenuItems && showAgentLaunchItems && !botGroup && workspaceTabs === 'all' ? (
         <>
           <DropdownMenuSeparator />
+          {custom.items}
           {bot ? (
             <OpenAgentSettingsMenuItem variant="create" />
           ) : (
