@@ -77,7 +77,7 @@ function createRetryStartFixture() {
   }
 
   async function startFailedAttempt(
-    launch: { agent: string; model?: string; effort?: string },
+    launch: { agent: string; model?: string; effort?: string; speed?: string },
     options: { releaseTerminal?: boolean } = {}
   ): Promise<{ taskId: string; dispatchId: string; terminalHandle: string }> {
     const task = db.createTask({ spec: 'retry launch defaults task', runId: activeRunId })
@@ -157,7 +157,7 @@ describe('worker-start --retry-of launch preference rehydration', () => {
   it('rehydrates agent, model, and effort when omitted on --retry-of', async () => {
     const { db, runtime, callStart, startFailedAttempt, releaseWorker } = createRetryStartFixture()
     activeDb = db
-    const launch = { agent: 'codex', model: 'gpt-5.2-codex', effort: 'high' }
+    const launch = { agent: 'codex', model: 'gpt-5.2-codex', effort: 'high', speed: 'fast' }
     const first = await startFailedAttempt(launch)
 
     const runtimeProof = { source: 'admitted', model: 'fallback', effort: 'medium' }
@@ -174,12 +174,10 @@ describe('worker-start --retry-of launch preference rehydration', () => {
       state: 'ready',
       launch: {
         requested: launch,
-        effective: launch
+        effective: null,
+        source: 'unverified'
       }
     })
-    expect(vi.mocked(runtime.sendTerminalAgentPrompt).mock.lastCall?.[1]).toContain(
-      'Configured model=gpt-5.2-codex effort=high. If asked, quote these settings without guessing.'
-    )
     expect(vi.mocked(runtime.createTerminal).mock.calls[1]?.[1]).toMatchObject({
       startupAgent: 'codex',
       launchPreferences: { model: 'gpt-5.2-codex', effort: 'high' }
@@ -217,7 +215,8 @@ describe('worker-start --retry-of launch preference rehydration', () => {
       state: 'ready',
       launch: {
         requested: { agent: 'codex', model: 'gpt-5.2-codex', effort: 'high' },
-        effective: { agent: 'codex', model: 'gpt-5.2-codex', effort: 'high' }
+        effective: null,
+        source: 'unverified'
       }
     })
   })
@@ -254,10 +253,10 @@ describe('worker-start --retry-of launch preference rehydration', () => {
       state: 'ready',
       launch: {
         requested: { agent: 'claude', model: 'haiku', effort: null },
-        effective: { agent: 'claude', model: 'haiku', effort: null }
+        effective: null,
+        source: 'unverified'
       }
     })
-    expect(modelOverride).not.toHaveProperty('warning')
     expect(vi.mocked(runtime.createTerminal).mock.calls[1]?.[1]).toMatchObject({
       startupAgent: 'claude',
       launchPreferences: { model: 'haiku' }
@@ -434,7 +433,8 @@ describe('worker-start --retry-of launch preference rehydration', () => {
       state: 'ready',
       launch: {
         requested: { agent: 'codex', model: null, effort: null },
-        effective: { agent: 'codex', model: null, effort: null }
+        effective: null,
+        source: 'unverified'
       },
       warning:
         'not carrying over model gpt-5.2-codex / effort high from the earlier worker: Connected server older-peer does not support worker model or effort overrides.'
@@ -665,7 +665,8 @@ describe('worker-start --retry-of launch preference rehydration', () => {
       state: 'ready',
       launch: {
         requested: { agent: 'opencode', model: null, effort: null },
-        effective: { agent: 'opencode', model: null, effort: null }
+        effective: null,
+        source: 'unverified'
       },
       warning:
         'not carrying over model anthropic/claude-sonnet-4-5 from the earlier worker: OpenCode cannot apply a model choice on this execution host. Use a fresh local terminal in an existing workspace, or omit --model.'

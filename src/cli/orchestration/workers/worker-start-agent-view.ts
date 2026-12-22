@@ -10,7 +10,7 @@ import { formatLinkedItem, type WorkerStartReceipt } from './worker-output'
 type LaunchChoice = {
   agent?: string | null
   model?: string | null
-  speed?: string
+  speed?: string | null
   effort?: string | null
 }
 
@@ -67,7 +67,7 @@ type WorkerStartFields = {
   state: string
   agent?: string
   model?: string
-  speed?: string
+  speed?: string | null
   launchSource?: string
   effortSource?: string
   effort?: string
@@ -107,9 +107,8 @@ export const WORKER_START_VIEW: OrchestrationAgentView<WorkerStartAgentReceipt, 
         speed: effective?.speed ?? undefined,
         launchSource: value.launch?.source,
         effortSource: value.launch?.effortSource,
-        model: effective === null ? undefined : (effective?.model ?? requested?.model ?? undefined),
-        effort:
-          effective === null ? undefined : (effective?.effort ?? requested?.effort ?? undefined),
+        model: effective?.model ?? undefined,
+        effort: effective?.effort ?? undefined,
         mode: value.mode?.mode,
         modeDetail: fellBack ? value.mode?.detail : undefined,
         // Derived from effects so older runtimes show the handle a reuse needs.

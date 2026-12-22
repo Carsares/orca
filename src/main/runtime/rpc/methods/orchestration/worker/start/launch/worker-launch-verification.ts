@@ -3,12 +3,12 @@ import type { OrcaRuntimeService } from '../../../../../../orca-runtime'
 import { OrchestrationError } from '../../../../../../orchestration/orchestration-error'
 
 export async function verifyWorkerLaunch(
-  runtime: Pick<OrcaRuntimeService, 'detectProjectLaunchContext' | 'requireStore'>,
+  runtime: Pick<OrcaRuntimeService, 'detectProjectLaunchContext' | 'getWorkerLaunchSettings'>,
   repo: string | undefined,
   receipt: OrchestrationWorkerLaunchReceipt
 ): Promise<OrchestrationWorkerLaunchReceipt> {
   const { agent, model, effort } = receipt.requested
-  if (!agent || (!model && !effort)) {
+  if (!agent || (!model && !effort && !receipt.requested.speed)) {
     return receipt
   }
   const unknown = (reason: string): OrchestrationWorkerLaunchReceipt => ({
@@ -17,10 +17,14 @@ export async function verifyWorkerLaunch(
     source: 'unverified',
     reason
   })
+  if (!model && receipt.requested.speed) {
+    return unknown('Terminal speed cannot be confirmed from a CLI model listing.')
+  }
   if (!model || !['claude', 'codex', 'cursor'].includes(agent)) {
     return { ...receipt, source: 'catalog' }
   }
-  if (!repo || runtime.requireStore().getSettings().agentCmdOverrides?.[agent]?.trim()) {
+  const settings = runtime.getWorkerLaunchSettings?.()
+  if (!repo || !settings || settings.agentCmdOverrides?.[agent]?.trim()) {
     return unknown('No matching local CLI probe for this launch.')
   }
   const context = await runtime.detectProjectLaunchContext(repo, agent).catch(() => null)
@@ -54,6 +58,12 @@ export async function verifyWorkerLaunch(
   }
   return {
     ...receipt,
+    effective: {
+      agent,
+      model: listed.id,
+      effort,
+      ...(receipt.requested.speed ? { speed: null } : {})
+    },
     source: 'probe',
     ...(effort ? { effortSource: checkEffort ? 'probe' : 'catalog' } : {})
   }

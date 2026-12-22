@@ -10,12 +10,15 @@ const selection = lazyZodSchema(() =>
   z.object({
     agent: salvagedOptional('agent', z.string().min(1).max(AGENT_TYPE_MAX_LENGTH).nullable()),
     model: salvagedOptional('model', z.string().nullable()),
+    speed: salvagedOptional('speed', z.string().nullable()),
     effort: salvagedOptional('effort', z.string().nullable())
   })
 )
 const launch = lazyZodSchema(() =>
   z.object({
     requested: salvagedOptional('requested', selection),
+    source: salvagedOptional('source', z.enum(['session', 'probe', 'catalog', 'unverified'])),
+    effortSource: salvagedOptional('effortSource', z.enum(['catalog', 'probe'])),
     effective: salvagedOptional('effective', selection)
   })
 )
@@ -78,7 +81,9 @@ export function mergeWorkerLaunchObservation(json: string, observation: unknown)
   const effectiveFields = effective
     ? Object.fromEntries(
         Object.entries(effective).filter(
-          ([key, value]) => value !== undefined && (value !== null || effectiveBefore[key] == null)
+          ([key, value]) =>
+            value !== undefined &&
+            (decoded.data.source === 'session' || value !== null || effectiveBefore[key] == null)
         )
       )
     : {}
@@ -86,6 +91,8 @@ export function mergeWorkerLaunchObservation(json: string, observation: unknown)
     ...options,
     launch: {
       ...previous,
+      ...(decoded.data.source ? { source: decoded.data.source } : {}),
+      ...(decoded.data.effortSource ? { effortSource: decoded.data.effortSource } : {}),
       ...(acquired && !(requestedAgent.success && requestedAgent.data.agent)
         ? { requested: { ...requestedFields, agent: acquired } }
         : {}),
