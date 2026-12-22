@@ -1,3 +1,4 @@
+import { SessionBookmark } from './SessionBookmark'
 import { useEffect, useState } from 'react'
 import type React from 'react'
 import {
@@ -122,6 +123,7 @@ export function SessionRowTrailingActions({
       onPointerDown={(event) => event.stopPropagation()}
       onDoubleClick={(event) => event.stopPropagation()}
     >
+      <SessionBookmark session={session} />
       {actionsHidden ? null : (
         <div className={HOVER_ACTION_GROUP_CLASS}>
           {onJumpToOriginalPane ? (
