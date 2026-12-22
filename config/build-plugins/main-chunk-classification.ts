@@ -121,7 +121,8 @@ export function classifyMainBuildModule(
     if (isMainStatic || sets.zodIsolatedStaticIds.has(id)) {
       return `${UNPACKED_CHUNK_PREFIX}scanner-startup`
     }
-    return isDesktopStatic
+    // Keep shared reader helpers out of the scanner-only chunk so SQLite workers skip the search indexer.
+    return isDesktopStatic || sets.zodLightWorkerIds.has(id)
       ? `${UNPACKED_CHUNK_PREFIX}session-scanner-desktop`
       : `${UNPACKED_CHUNK_PREFIX}session-scanner`
   }
