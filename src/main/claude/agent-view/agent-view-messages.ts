@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { isAbsolute } from 'node:path'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
@@ -15,10 +16,12 @@ export const ClaudeAgentViewMessage = lazyZodSchema(() =>
   z.discriminatedUnion('action', [
     Identity.extend({
       action: z.literal('register'),
+      renewable: z.literal(true).optional(),
       keybindings: z.string().max(128 * 1024),
       configDir: z.string().min(1).max(4096).optional(),
       view: ClaudeAgentViewObservation.optional()
     }),
+    Identity.extend({ action: z.literal('renew'), view: ClaudeAgentViewObservation.optional() }),
     Identity.extend({ action: z.literal('observe'), view: ClaudeAgentViewObservation }),
     Identity.extend({ action: z.literal('take') }),
     Identity.extend({
@@ -38,9 +41,25 @@ export type PendingView = {
   finish: (result: ClaudeAgentViewResult) => void
 }
 
+export function createPendingView(agentId?: string) {
+  let finish: (result: ClaudeAgentViewResult) => void = () => {}
+  const answer = new Promise<ClaudeAgentViewResult>((resolve) => {
+    finish = resolve
+  })
+  const pending: PendingView = {
+    requestId: randomUUID(),
+    agentId,
+    expiresAt: Date.now() + 1500,
+    taken: false,
+    finish
+  }
+  return { answer, pending }
+}
+
 export type ClaudeAgentViewReply = {
   registered?: true
   durable?: true
+  renew?: true
   observed?: true
   unbound?: true
   unknown?: true

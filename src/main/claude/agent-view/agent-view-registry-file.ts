@@ -50,6 +50,7 @@ const RegisteredView = lazyZodSchema(() =>
       .refine((chord) => CLAUDE_AGENT_VIEW_SHORTCUTS.some((s) => s.chord === chord))
       .optional(),
     seenAt: z.number(),
+    renewable: z.literal(true).optional(),
     configDir: z.string().min(1).max(4096).optional(),
     view: ClaudeAgentViewObservation.optional()
   })
