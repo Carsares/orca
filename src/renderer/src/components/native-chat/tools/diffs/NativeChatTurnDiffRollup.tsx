@@ -110,6 +110,10 @@ export function NativeChatTurnDiffRollup({
     `turn-diff-files:${diff.files[0]?.edits[0]?.target.messageId}`,
     false
   )
+  const { open: review, setOpen: setReview } = useNativeChatDisclosure(
+    `turn-review:${diff.files[0]?.edits[0]?.target.messageId}`,
+    false
+  )
   const { visible: files, hiddenCount: remaining } = visibleWithOverflow(
     diff.files,
     showAll ? diff.files.length : NATIVE_CHAT_TURN_DIFF_SHOWN_FILES
@@ -144,18 +148,28 @@ export function NativeChatTurnDiffRollup({
               <span>{t('components.native-chat.turnDiff.partial', 'Partial diff')}</span>
             ) : null}
           </span>
+          <Button
+            variant="ghost"
+            size="xs"
+            aria-expanded={review}
+            onClick={() => setReview(!review)}
+          >
+            {review ? 'Close turn diff' : 'View turn diff'}
+          </Button>
           {hideButton}
         </div>
       )}
       <div className="space-y-0.5">
-        {files.map((file) => (
-          <TurnDiffFileRow
-            key={file.path}
-            file={file}
-            hideButton={single ? hideButton : undefined}
-          />
-        ))}
-        {remaining > 0 ? (
+        {review
+          ? diff.files.map((file) => <TurnDiffFilePatches key={file.path} file={file} />)
+          : files.map((file) => (
+              <TurnDiffFileRow
+                key={file.path}
+                file={file}
+                hideButton={single ? hideButton : undefined}
+              />
+            ))}
+        {!review && remaining > 0 ? (
           <Button variant="ghost" size="xs" onClick={() => setShowAll(true)}>
             {t('components.native-chat.turnDiff.showMoreFiles', 'Show {{count}} more', {
               count: remaining
