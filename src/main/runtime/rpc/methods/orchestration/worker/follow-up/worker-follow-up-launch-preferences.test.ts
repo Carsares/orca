@@ -258,10 +258,11 @@ describe('worker follow-up model and effort inheritance (#63365)', () => {
       followUpOf: first.dispatchId,
       launch: {
         requested: { agent: 'codex', model: 'gpt-5.2-codex', effort: 'high' },
-        effective: { agent: 'codex', model: 'gpt-5.2-codex', effort: 'high' }
+        effective: null,
+        source: 'unverified'
       }
     })
-    expect(followUp).not.toHaveProperty('warning')
+    expect(followUp).toHaveProperty('warning', expect.any(String))
     if (!isStartReceipt(followUp)) {
       throw new Error('expected follow-up receipt')
     }
@@ -272,7 +273,8 @@ describe('worker follow-up model and effort inheritance (#63365)', () => {
       agent: 'codex',
       launch: {
         requested: { agent: 'codex', model: 'gpt-5.2-codex', effort: 'high' },
-        effective: { agent: 'codex', model: 'gpt-5.2-codex', effort: 'high' }
+        effective: null,
+        source: 'unverified'
       }
     })
     expect(resumedCommands).toHaveLength(1)
@@ -312,7 +314,8 @@ describe('worker follow-up model and effort inheritance (#63365)', () => {
       followUpOf: followUp.dispatchId,
       launch: {
         requested: { agent: 'codex', model: 'gpt-5.2-codex', effort: 'high' },
-        effective: { agent: 'codex', model: 'gpt-5.2-codex', effort: 'high' }
+        effective: null,
+        source: 'unverified'
       }
     })
     expect(resumedCommands).toHaveLength(2)
@@ -348,10 +351,11 @@ describe('worker follow-up model and effort inheritance (#63365)', () => {
       followUpOf: first.dispatchId,
       launch: {
         requested: { agent: 'claude', model: 'opus', effort: 'high' },
-        effective: { agent: 'claude', model: 'opus', effort: 'high' }
+        effective: null,
+        source: 'unverified'
       }
     })
-    expect(reopened).not.toHaveProperty('warning')
+    expect(reopened).toHaveProperty('warning', expect.any(String))
     expect(resumedCommands).toHaveLength(1)
     const tokens = tokenizeStartupCommand(resumedCommands[0], 'posix')
     expect(tokens.ok && tokens.tokens).toEqual([
@@ -381,7 +385,8 @@ describe('worker follow-up model and effort inheritance (#63365)', () => {
       followUpOf: second.dispatchId,
       launch: {
         requested: { agent: 'claude', model: 'opus', effort: 'high' },
-        effective: { agent: 'claude', model: 'opus', effort: 'high' }
+        effective: null,
+        source: 'unverified'
       }
     })
     expect(vi.mocked(runtime.createTerminal).mock.calls[createCountBefore]?.[1]).toMatchObject({

@@ -76,11 +76,7 @@ export async function preflightWorkerLaunchMode(
   }
   const receipt =
     (args.reopensTerminal || mode.mode === 'terminal') && !args.params.terminal
-      ? await verifyWorkerLaunch(
-          args.runtime,
-          args.resolvedWorktree?.repoId ?? args.creationTarget?.repoSelector,
-          settled.launch.receipt
-        )
+      ? verifyWorkerLaunch(settled.launch.receipt)
       : settled.launch.receipt
   return {
     mode,
