@@ -23,8 +23,8 @@ export function AutomationListGroupSection({
   renderItem: (item: AutomationListViewItem) => React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
-  const labelId = `automation-list-group-${group.id}`
-  const label = GROUP_LABELS[group.id]
+  const labelId = React.useId()
+  const label = group.id === 'project' ? null : GROUP_LABELS[group.id]
   return (
     // Why: rows are buttons, not grid cells, so a labelled group (not rowgroup) carries the context.
     <div
@@ -36,7 +36,7 @@ export function AutomationListGroupSection({
         id={labelId}
         className="sticky left-0 w-fit px-(--rail-page-gutter) pb-1 pt-3 text-xs font-semibold text-muted-foreground"
       >
-        {t(label.key, label.fallback)}
+        {label ? t(label.key, label.fallback) : group.projectLabel}
         <span className="ml-1.5 font-normal tabular-nums">
           <span aria-hidden="true">· </span>
           {group.items.length}

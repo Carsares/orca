@@ -163,21 +163,15 @@ export function AutomationsListPanel(props: AutomationsListPanelProps): React.JS
   const toolbarRef = useRef<HTMLDivElement>(null)
   const pendingKeyboardScrollRef = useRef(false)
   const [sentinel, scrolledUnder] = useScrolledUnder()
-  const { groups, showHost, orderedItems } = useAutomationListGroups({
+  const [byProject, setByProject] = React.useState(false)
+  const { groups, showHost, rowKeys, visibleItems } = useAutomationListGroups({
+    byProject,
     sortedListItems,
     needsMigration,
     repoForRow,
     repoMap,
     hostLabelById
   })
-  const rowKeys = React.useMemo(
-    () => orderedItems.filter((item) => item.kind === 'local').map((item) => item.id),
-    [orderedItems]
-  )
-  const visibleItems = React.useMemo(
-    () => orderedItems.map((item) => ({ kind: item.kind, id: item.id })),
-    [orderedItems]
-  )
   useAutomationListFocusRecovery({
     rowKeys,
     containerRef: listRef,
@@ -310,6 +304,8 @@ export function AutomationsListPanel(props: AutomationsListPanelProps): React.JS
         endRef={toolbarRef}
         end={
           <AutomationListToolbar
+            byProject={byProject}
+            setByProject={setByProject}
             listSearchQuery={listSearchQuery}
             isListSearchQueryTooLarge={isListSearchQueryTooLarge}
             onListSearchQueryChange={onListSearchQueryChange}
@@ -361,7 +357,7 @@ export function AutomationsListPanel(props: AutomationsListPanelProps): React.JS
               />
               {groups.map((group, groupIndex) => (
                 <AutomationListGroupSection
-                  key={group.id}
+                  key={group.projectKey ?? group.id}
                   group={group}
                   isFirst={groupIndex === 0}
                   renderItem={(item) =>

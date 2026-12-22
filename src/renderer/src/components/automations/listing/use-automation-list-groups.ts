@@ -1,12 +1,16 @@
 import { useMemo } from 'react'
 import type { Repo } from '../../../../../shared/repository/repo-types'
-import { getAutomationRunRepoId } from '../../../../../shared/automations/history/automation-run-identity'
+import {
+  getAutomationRunRepoId,
+  getAutomationRunProjectId
+} from '../../../../../shared/automations/history/automation-run-identity'
 import { useTranslate } from '@/i18n/use-translate'
 import type { AutomationListRow } from './automation-list-row-identity'
 import type { AutomationListViewItem } from './automation-list-view'
 import {
   automationListItemNeedsAttention,
-  groupAutomationListItems
+  groupAutomationListItems,
+  groupByProject
 } from './automation-list-groups'
 import {
   automationRowHostLabel,
@@ -19,12 +23,14 @@ const EMPTY_HOST_LABELS: ReadonlyMap<string, string> = new Map()
 /** The list's groups, their flattened render order, and whether it needs a Host column. */
 export function useAutomationListGroups({
   sortedListItems,
+  byProject,
   needsMigration,
   repoForRow,
   repoMap,
   hostLabelById = EMPTY_HOST_LABELS
 }: {
   sortedListItems: readonly AutomationListViewItem[]
+  byProject: boolean
   needsMigration?: (row: AutomationListRow) => boolean
   repoForRow?: (row: AutomationListRow) => Repo | undefined
   repoMap: ReadonlyMap<string, Repo>
@@ -33,10 +39,25 @@ export function useAutomationListGroups({
   const t = useTranslate()
   const groups = useMemo(
     () =>
-      groupAutomationListItems(sortedListItems, (item) =>
-        automationListItemNeedsAttention(item, (local) => Boolean(needsMigration?.(local.row)))
-      ),
-    [needsMigration, sortedListItems]
+      byProject
+        ? groupByProject(sortedListItems, (item) => {
+            if (item.kind === 'external') {
+              return ['external', t('automations.externalGroup', 'External')]
+            }
+            const row = item.row
+            const id = getAutomationRunProjectId(row.automation)
+            const repo = repoForRow
+              ? repoForRow(row)
+              : repoMap.get(getAutomationRunRepoId(row.automation))
+            return [
+              JSON.stringify([row.catalogRef, id]),
+              repo?.displayName || id || t('automations.noProject', 'No project')
+            ]
+          })
+        : groupAutomationListItems(sortedListItems, (item) =>
+            automationListItemNeedsAttention(item, (local) => Boolean(needsMigration?.(local.row)))
+          ),
+    [needsMigration, sortedListItems, byProject, repoMap, repoForRow, t]
   )
   const showHost = useMemo(
     () =>
@@ -57,5 +78,13 @@ export function useAutomationListGroups({
   )
   // Why: keyboard traversal and focus recovery read render order, which the groups own.
   const orderedItems = useMemo(() => groups.flatMap((group) => group.items), [groups])
-  return { groups, showHost, orderedItems }
+  const rowKeys = useMemo(
+    () => orderedItems.filter((item) => item.kind === 'local').map((item) => item.id),
+    [orderedItems]
+  )
+  const visibleItems = useMemo(
+    () => orderedItems.map((item) => ({ kind: item.kind, id: item.id })),
+    [orderedItems]
+  )
+  return { groups, showHost, rowKeys, visibleItems }
 }

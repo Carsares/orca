@@ -5,7 +5,9 @@ import type { AutomationListViewItem } from './automation-list-view'
 export type AutomationListGroupId = 'attention' | 'active' | 'paused'
 
 export type AutomationListGroup = {
-  id: AutomationListGroupId
+  id: AutomationListGroupId | 'project'
+  projectLabel?: string
+  projectKey?: string
   items: AutomationListViewItem[]
 }
 
@@ -61,4 +63,21 @@ export function groupAutomationListItems(
     const groupItems = byGroup.get(id)!
     return groupItems.length > 0 ? [{ id, items: groupItems }] : []
   })
+}
+
+export function groupByProject(
+  items: readonly AutomationListViewItem[],
+  project: (item: AutomationListViewItem) => [string, string]
+): AutomationListGroup[] {
+  const groups = new Map<string, AutomationListGroup>()
+  for (const item of items) {
+    const [key, label] = project(item)
+    let group = groups.get(key)
+    if (!group) {
+      group = { id: 'project', projectKey: key, projectLabel: label, items: [] }
+      groups.set(key, group)
+    }
+    group.items.push(item)
+  }
+  return Array.from(groups.values())
 }
