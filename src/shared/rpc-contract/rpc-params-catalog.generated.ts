@@ -1125,6 +1125,7 @@ import {
   SubscribeTurnCompletionsParams,
   ThreadGoalParams,
   ToolCallerParams,
+  TurnDiffBoundsParams,
   UnsubscribeParams
 } from './structured-agent-session/structured-agent-session-params'
 import { RespondToQuestionParams } from './structured-agent-session/structured-agent-session-question-params'
@@ -1451,6 +1452,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'agentSession.subscribeTurnCompletions': SubscribeTurnCompletionsParams,
   'agentSession.threadGoal': ThreadGoalParams,
   'agentSession.toolCaller': ToolCallerParams,
+  'agentSession.turnDiffBounds': TurnDiffBoundsParams,
   'agentSession.unsubscribe': UnsubscribeParams,
   'agentSessionAttachment.read': AttachmentReadParams,
   'agentSessionAttachment.readTextChunk': AttachmentTextReadParams,
