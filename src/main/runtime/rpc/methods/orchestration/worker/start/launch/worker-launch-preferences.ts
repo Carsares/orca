@@ -276,6 +276,7 @@ const RecordedStartOptions = lazyZodSchema(() =>
           .looseObject({
             agent: z.string().nullish(),
             model: z.string().nullish(),
+            speed: z.unknown().optional(),
             effort: z.string().nullish()
           })
           .nullish()
@@ -285,6 +286,7 @@ const RecordedStartOptions = lazyZodSchema(() =>
 )
 
 export type RecordedWorkerLaunchOptions = {
+  speed?: 'default' | 'fast' | 'ultrafast'
   agent?: string
   requestedAgent?: string
   model?: string
@@ -311,6 +313,11 @@ export function parseRecordedWorkerLaunchOptions(raw: string): RecordedWorkerLau
   return {
     agent: nonEmptyOption(parsed.data.agent) ?? requestedAgent,
     requestedAgent,
+    ...(requested?.speed === 'default' ||
+    requested?.speed === 'fast' ||
+    requested?.speed === 'ultrafast'
+      ? { speed: requested.speed }
+      : {}),
     model: nonEmptyOption(requested?.model),
     effort: nonEmptyOption(requested?.effort),
     resolvedWorktreeId: nonEmptyOption(parsed.data.resolvedWorktreeId)

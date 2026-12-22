@@ -41,6 +41,10 @@ export abstract class RuntimeWorktreeLineageOperations extends OrcaRuntimeWithRe
     })
   }
 
+  getWorkerLaunchSettings() {
+    return this.store?.getSettings?.()
+  }
+
   /** This host's own worker limits; null when none is set. */
   getOrchestrationWorkerCapacity(): WorkerCapacityLimits | null {
     return resolveWorkerCapacityLimits(this.store?.getSettings?.()?.orchestrationWorkerCapacity)

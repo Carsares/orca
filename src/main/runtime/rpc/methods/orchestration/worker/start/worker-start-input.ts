@@ -45,3 +45,15 @@ export type LocalWorkerStartRequest = {
   helperCreator?: DispatchContextRow
   followUp?: WorkerFollowUp
 }
+export type RetryLaunchInput = {
+  on?: string
+  worktree?: string
+  retryOf?: string
+  terminal?: string
+  agent?: string
+  model?: string
+  effort?: string
+  speed?: string
+  inheritedLaunchPreferences?: boolean
+  inheritedWorktree?: boolean
+}

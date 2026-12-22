@@ -296,7 +296,7 @@ export async function prepareWorkerStart(
     params: workerLaunchDefaults(
       params,
       orchestrationCaller,
-      runtime.requireStore().getSettings().agentLaunchChoices
+      runtime.getWorkerLaunchSettings?.()?.agentLaunchChoices
     ),
     followUp,
     coordinator,

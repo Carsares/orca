@@ -1,3 +1,4 @@
+import type { RetryLaunchInput } from './worker-start-input'
 import { isTuiAgent } from '../../../../../../../shared/agent-launch/catalog/tui-agent-config'
 import { ORCHESTRATION_WORKER_LAUNCH_PREFERENCES_RUNTIME_CAPABILITY } from '../../../../../../../shared/orchestration/orchestration-runtime-capabilities'
 import type { OrcaRuntimeService } from '../../../../../orca-runtime'
@@ -29,19 +30,7 @@ const REMOTE_LAUNCH_PREFERENCE_MESSAGE =
   /launch-time model selection|only supports --model and --effort in Chat mode|needs a provider\/id model|does not support effort|requested launch preferences|^--effort requires --model\.$/
 
 /** Rehydrates `--worktree`, `--agent`, `--model`, and `--effort` from a retried Dispatch when `--terminal` is absent. */
-export async function withRetryWorkerLaunchDefaults<
-  T extends {
-    on?: string
-    worktree?: string
-    retryOf?: string
-    terminal?: string
-    agent?: string
-    model?: string
-    effort?: string
-    inheritedLaunchPreferences?: boolean
-    inheritedWorktree?: boolean
-  }
->(
+export async function withRetryWorkerLaunchDefaults<T extends RetryLaunchInput>(
   runtime: RetryLaunchRuntime,
   db: OrchestrationDb,
   taskId: string | undefined,
@@ -101,16 +90,21 @@ export async function withRetryWorkerLaunchDefaults<
   }
   const agent = params.agent ?? prior.agent
   const sameAgent = matchesRetriedAgent(runtime, Boolean(params.on), agent, prior)
+  const speed =
+    !params.on && sameAgent && !params.speed && (!params.model || params.model === prior.model)
+      ? prior.speed
+      : undefined
   const callerSpecifiedPreferences = params.model !== undefined || params.effort !== undefined
   const inheritPreferences =
     !callerSpecifiedPreferences && sameAgent && Boolean(prior.model || prior.effort)
-  if (agent === params.agent && !inheritPreferences && inherited.worktree === undefined) {
+  if (agent === params.agent && !speed && !inheritPreferences && inherited.worktree === undefined) {
     return params
   }
   return {
     ...params,
     ...inherited,
     ...(agent !== undefined ? { agent } : {}),
+    ...(speed ? { speed } : {}),
     ...(inheritPreferences && prior.model !== undefined ? { model: prior.model } : {}),
     ...(inheritPreferences && prior.effort !== undefined ? { effort: prior.effort } : {}),
     ...(inheritPreferences ? { inheritedLaunchPreferences: true } : {})
