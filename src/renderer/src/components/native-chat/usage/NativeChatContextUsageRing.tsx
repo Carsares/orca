@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Progress } from '@/components/ui/progress'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
@@ -114,11 +115,19 @@ const CATEGORY_LABELS = new Map<string, (t: Translate) => string>([
 ])
 
 /** Deferred rows sit outside the window, so they show tokens rather than a share of it. */
+/** A context row's label: its translated name for a known provider id, else the provider's name. */
+export function nativeChatContextCategoryLabel(
+  row: { id?: string; name: string },
+  t: Translate
+): string {
+  return (row.id ? CATEGORY_LABELS.get(row.id)?.(t) : undefined) ?? row.name
+}
+
 function ContextUsageRowList({
   rows,
   className
 }: {
-  rows: ReturnType<typeof keyContextUsageRows>
+  rows: ReturnType<typeof keyContextUsageRows<NativeChatContextUsageSummary['rows'][number]>>
   className: string
 }): React.JSX.Element {
   const t = useTranslate()
@@ -162,9 +171,11 @@ function ContextUsageRowList({
 
 /** Composer ring for context-window usage; hover, click, tap, or Enter shows the provider's breakdown. */
 export function NativeChatContextUsageRing({
-  usage
+  usage,
+  onOpenReport
 }: {
   usage: NativeChatContextUsageSummary
+  onOpenReport?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const { filled, critical, tokens } = contextUsageRingReadout(usage)
@@ -179,6 +190,10 @@ export function NativeChatContextUsageRing({
         percent
       })
   const { open, setOpen, setOpenAfterHover } = useContextCardOpen()
+  const ringRef = useRef<HTMLButtonElement>(null)
+  // The card sits at the end of the page, out of Tab's reach, so the keyboard enters it on opening.
+  const keyboardInCard = useRef(false)
+  const reportRef = useRef<HTMLButtonElement>(null)
   const rows = keyContextUsageRows(usage.rows)
   const counted = rows.filter(({ row }) => !row.deferred)
   const deferred = rows.filter(({ row }) => row.deferred)
@@ -201,6 +216,7 @@ export function NativeChatContextUsageRing({
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <button
+            ref={ringRef}
             type="button"
             aria-label={label}
             aria-expanded={open}
@@ -215,6 +231,11 @@ export function NativeChatContextUsageRing({
             onClick={(event) => {
               // Open, never toggle: a hover already opened it, and a click must not close it.
               event.preventDefault()
+              keyboardInCard.current = event.detail === 0 && onOpenReport !== undefined
+              // Already open from a hover, the card won't autofocus again.
+              if (open && keyboardInCard.current) {
+                reportRef.current?.focus()
+              }
               setOpen(true)
             }}
           >
@@ -254,9 +275,18 @@ export function NativeChatContextUsageRing({
           align="end"
           sideOffset={8}
           className="w-72"
-          onOpenAutoFocus={(event) => event.preventDefault()}
+          onOpenAutoFocus={(event) => {
+            if (!keyboardInCard.current) {
+              event.preventDefault()
+            }
+          }}
           // Closing on pointer leave or Escape would otherwise focus the ring and strand typing.
-          onCloseAutoFocus={(event) => event.preventDefault()}
+          onCloseAutoFocus={(event) => {
+            if (!keyboardInCard.current) {
+              event.preventDefault()
+            }
+            keyboardInCard.current = false
+          }}
         >
           <div className="p-4">
             <div className="flex items-baseline justify-between gap-3 text-sm">
@@ -289,6 +319,29 @@ export function NativeChatContextUsageRing({
               </p>
             ) : null}
           </div>
+          {onOpenReport ? (
+            <div className="border-t border-border p-1">
+              <Button
+                ref={reportRef}
+                type="button"
+                variant="ghost"
+                size="xs"
+                className="w-full"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={(event) => {
+                  // The dialog hands focus back to what had it, and this button closes with the card.
+                  if (document.activeElement === event.currentTarget) {
+                    ringRef.current?.focus()
+                  }
+                  keyboardInCard.current = false
+                  setOpen(false)
+                  onOpenReport()
+                }}
+              >
+                {t('components.native-chat.contextUsage.viewReport', 'View full report')}
+              </Button>
+            </div>
+          ) : null}
         </PopoverContent>
       </Popover>
     </div>
