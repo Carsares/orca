@@ -76,7 +76,7 @@ function piCompactionRow(
       {
         type: 'item.close',
         item,
-        body: agentSessionCompactionRow(tokensBefore, estimatedTokensAfter)
+        body: agentSessionCompactionRow(tokensBefore, estimatedTokensAfter, result.summary)
       }
     ]
   }

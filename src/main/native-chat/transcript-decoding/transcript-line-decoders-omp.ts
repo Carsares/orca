@@ -60,7 +60,11 @@ function decodeOmpRecord(
     return {
       id,
       role: 'system',
-      blocks: [structuredAgentSessionStatusBlock(agentSessionCompactionRow(record.tokensBefore))],
+      blocks: [
+        structuredAgentSessionStatusBlock(
+          agentSessionCompactionRow(record.tokensBefore, undefined, record.summary)
+        )
+      ],
       timestamp,
       source: 'transcript'
     }
