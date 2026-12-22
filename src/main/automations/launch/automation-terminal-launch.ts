@@ -1,3 +1,4 @@
+import { automationDefaultOptions } from './automation-default-options'
 import { automationTerminalLaunchInputs } from '../../../shared/automations/launch/automation-launch-setup'
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
 // Automations observe PTYs, so launch terminal agents regardless of the chat default.
@@ -59,6 +60,8 @@ export async function launchAutomationTerminalAgent(
       return reused
     }
   }
+  const inputs = automationTerminalLaunchInputs(automation)
+  const sessionOptions = automationDefaultOptions(runtime, automation, inputs.sessionOptions)
   const execution: AgentLaunchSurfaceExecution = {
     runtime,
     signal: gate.signal,
@@ -90,6 +93,7 @@ export async function launchAutomationTerminalAgent(
             startupTerminalCreation = terminal
           },
           ...create,
+          ...(sessionOptions ? { startupSessionOptions: sessionOptions } : {}),
           signal: gate.signal,
           startupAgent,
           ...(startupPrompt
@@ -146,7 +150,8 @@ export async function launchAutomationTerminalAgent(
             prompt: startupPrompt ?? '',
             title: run.title,
             suppressStartupUpdatePrompt: true,
-            ...automationTerminalLaunchInputs(automation),
+            ...inputs,
+            ...(sessionOptions ? { sessionOptions } : {}),
             // Run now is the user's act and may start a stopped WSL distro; a scheduled run never does.
             ...(run.trigger === 'scheduled' ? {} : { wslUserAct: true as const }),
             surfaceOwner: false,

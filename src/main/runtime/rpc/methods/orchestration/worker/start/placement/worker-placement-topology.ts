@@ -1,3 +1,4 @@
+import { workerTerminalOptions } from '../../../../../../../../shared/agent-launch/choices/background-launch-options'
 import { OrchestrationError } from '../../../../../../orchestration/orchestration-error'
 import type { RuntimeTerminalCreate } from '../../../../../../../../shared/terminal/runtime/runtime-terminal-create-contract'
 import {
@@ -110,6 +111,7 @@ export async function createExistingWorktreeWorkerTerminal(args: {
     ...(args.startupPrompt ? { startupPrompt: args.startupPrompt } : {}),
     ...(args.onStartupPromptCarry ? { onStartupPromptCarry: args.onStartupPromptCarry } : {}),
     ...(args.launchPreferences ? { launchPreferences: args.launchPreferences } : {}),
+    sessionOptions: workerTerminalOptions(args.launchPreferences),
     title: `worker-${args.taskId}`,
     // Worker creation is background work and must not pull the sidebar away.
     surfaceOwner: false

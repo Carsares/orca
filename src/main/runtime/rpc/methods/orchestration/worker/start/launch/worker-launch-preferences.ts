@@ -1,3 +1,4 @@
+import { sessionSpeed } from './worker-launch-defaults'
 import { z } from 'zod'
 import type { AgentLaunchPreferences } from '../../../../../../../../shared/agent-session/lifecycle/operations/agent-session-host-authority'
 import {
@@ -15,6 +16,7 @@ import type { AgentMessageSender } from '../../../../../../../../shared/agent-se
 import { OrchestrationError } from '../../../../../../orchestration/orchestration-error'
 
 export type OrchestrationWorkerLaunchSelection = {
+  speed?: string | null
   agent: TuiAgent | null
   model: string | null
   effort: string | null
@@ -33,11 +35,7 @@ export function createWorkerLaunchReceipt(args: {
   model?: string
   effort?: string
 }): OrchestrationWorkerLaunchReceipt {
-  const selection = {
-    agent: args.agent,
-    model: args.model ?? null,
-    effort: args.effort ?? null
-  }
+  const selection = { agent: args.agent, model: args.model ?? null, effort: args.effort ?? null }
   return { requested: selection, effective: { ...selection } }
 }
 
@@ -52,6 +50,7 @@ export function structuredWorkerLaunchReceipt(
     effective: {
       ...(receipt.effective ?? receipt.requested),
       model: options?.model ?? null,
+      ...sessionSpeed(options, receipt.requested.speed),
       effort: options?.effort ?? null
     }
   }

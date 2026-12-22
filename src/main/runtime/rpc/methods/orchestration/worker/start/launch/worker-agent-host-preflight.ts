@@ -62,6 +62,18 @@ export async function preflightWorkerLaunchMode(
     args.resolvedLaunch.launch,
     args.resolvedLaunch.warning
   )
+  const speed = args.params.resolvedSpeed
+  if (speed && (args.agent === 'claude' || args.agent === 'codex')) {
+    settled.launch.preferences = {
+      ...settled.launch.preferences,
+      ...(args.agent === 'claude' ? { fastMode: speed === 'fast' } : { serviceTier: speed })
+    }
+    const prior = settled.launch.receipt
+    settled.launch.receipt = {
+      requested: { ...prior.requested, speed },
+      effective: prior.effective ? { ...prior.effective, speed } : null
+    }
+  }
   const receipt =
     mode.mode === 'terminal' && !args.params.terminal
       ? await verifyWorkerLaunch(
