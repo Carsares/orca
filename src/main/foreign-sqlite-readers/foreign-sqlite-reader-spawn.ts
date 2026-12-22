@@ -4,6 +4,7 @@ import {
   currentWorkerEntryLayout,
   resolveWorkerThreadEntryPath
 } from '../worker-threads/worker-thread-entry-path'
+import type { ArchivedWorktreeJournalReadResult } from './archived-worktree-journal-result'
 import type {
   BrowserHistorySqliteFormat,
   BrowserHistorySqliteReadResult
@@ -114,6 +115,14 @@ export function readForeignBrowserSiteCookieSource(
   nowMs: number
 ): Promise<SiteCookieSourceRead | null> {
   return sharedClient.readBrowserSiteCookieSource(site, nowMs)
+}
+
+export function readArchivedWorktreeJournalFromWorker(args: {
+  dbPath: string
+  orcaSessionId: string
+  limit: number
+}): Promise<ArchivedWorktreeJournalReadResult> {
+  return sharedClient.readArchivedWorktreeJournal(args)
 }
 
 /** Return oldest-first rows after cursor; unreadable or unavailable readers answer []. */

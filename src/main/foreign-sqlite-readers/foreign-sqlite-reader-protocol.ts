@@ -178,6 +178,13 @@ type CodexThreadStatesRequest = CodexThreadStatesQuery & {
   id: number
   kind: 'codexThreadStates'
 }
+type ArchivedWorktreeJournalRequest = {
+  id: number
+  kind: 'archivedWorktreeJournal'
+  dbPath: string
+  orcaSessionId: string
+  limit: number
+}
 
 export type ForeignSqliteReaderRequest =
   | CursorProfileRequest
@@ -192,6 +199,7 @@ export type ForeignSqliteReaderRequest =
   | CodexStateDbIndexedThreadsRequest
   | BrowserHistoryRequest
   | BrowserSiteCookieSourceRequest
+  | ArchivedWorktreeJournalRequest
 
 export type ForeignSqliteReaderKind = ForeignSqliteReaderRequest['kind']
 

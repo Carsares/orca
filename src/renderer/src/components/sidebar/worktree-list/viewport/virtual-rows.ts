@@ -14,6 +14,8 @@ const IMPORTED_WORKTREES_LINE_ROW_HEIGHT = 36
 const PENDING_CREATION_ROW_HEIGHT = 56
 const FOLDER_WORKSPACE_ROW_HEIGHT = 64
 const PROJECT_WINDOW_MARKER_ROW_HEIGHT = 36
+const ARCHIVED_CHATS_TOGGLE_ROW_HEIGHT = 28
+const ARCHIVED_CHAT_ITEM_ROW_HEIGHT = 44
 
 export function shouldUseHeaderTopSpacing(args: {
   rows: readonly RenderRow[]
@@ -71,6 +73,12 @@ export function estimateRenderRowSize(
   if (row?.type === 'project-window-marker') {
     return PROJECT_WINDOW_MARKER_ROW_HEIGHT
   }
+  if (row?.type === 'archived-chats-toggle') {
+    return ARCHIVED_CHATS_TOGGLE_ROW_HEIGHT + 6
+  }
+  if (row?.type === 'archived-chat-item') {
+    return ARCHIVED_CHAT_ITEM_ROW_HEIGHT + 6
+  }
   return 116
 }
 
@@ -92,28 +100,7 @@ export function getWorktreeVirtualRowTransform(start: number, previewOffset: num
   return previewOffset === 0 ? base : `${base} translateY(${previewOffset}px)`
 }
 
-type VirtualRowElementCache<TElement extends Element> = {
-  elementsCache: Map<unknown, TElement>
-  measureElement: (node: TElement | null) => void
-}
-
-export function pruneStaleVirtualRowElementCache<TElement extends Element>({
-  activeRowKeys,
-  virtualizer
-}: {
-  activeRowKeys: Pick<ReadonlySet<string>, 'has'>
-  virtualizer: VirtualRowElementCache<TElement>
-}): void {
-  virtualizer.measureElement(null)
-  for (const [key, element] of virtualizer.elementsCache) {
-    const rowKey = String(key)
-    if (activeRowKeys.has(rowKey) || element.isConnected) {
-      continue
-    }
-    // Drop disconnected measured nodes after TanStack cleanup so their React fibers cannot retain old card scopes.
-    virtualizer.elementsCache.delete(key)
-  }
-}
+export { pruneStaleVirtualRowElementCache } from './virtual-row-cache'
 
 export function getStickyHeaderIndexes(rows: readonly RenderRow[]): number[] {
   const indexes: number[] = []

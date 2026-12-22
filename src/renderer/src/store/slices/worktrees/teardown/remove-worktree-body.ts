@@ -87,7 +87,12 @@ export function createCompleteWorktreeRemoval(
       worktreeId,
       requiredExecutionHostId
     )
-    let beforeRemoval = captureWorktreeStateBeforeRemoval(get(), worktreeId, hostId)
+    let beforeRemoval = captureWorktreeStateBeforeRemoval(
+      get(),
+      worktreeId,
+      requiredExecutionHostId ?? hostId,
+      options?.archiveNativeChats === false ? undefined : worktreeBeforeRemoval
+    )
     if (!policy.forgetLocalOnly) {
       removalGenerationGuard?.assertCurrent()
     }
