@@ -9,8 +9,8 @@ it('attributes only actual consuming reads, subsequent activity and replies from
       coordinatorHandle: 'coord',
       coordinatorPaneKey: null
     }).id
-    const send = (from: string, to: string, threadId?: string) =>
-      db.insertMessage({ from, to, subject: 'mail', body: 'body', runId, threadId })
+    const send = (from: string, to: string, threadId?: string, replyTo?: string) =>
+      db.insertMessage({ from, to, subject: 'mail', body: 'body', runId, threadId, replyTo })
     const message = send('a', 'b')
     const receipt = () => observedReceipt(db, message).receipt?.state
     db.markAsDelivered([message.id], 'b')
@@ -29,7 +29,13 @@ it('attributes only actual consuming reads, subsequent activity and replies from
     observeWorking(db, 'terminal:b')
     send('c', 'a', message.id)
     expect(receipt()).toBe('Working')
+    const second = send('a', 'b', message.id)
+    db.markAsRead([second.id], { kind: 'terminal', handle: 'b' })
     send('b', 'a', message.id)
+    expect(receipt()).toBe('Working')
+    send('b', 'a', message.id, message.id)
+    observeWorking(db, 'terminal:b')
+    expect(observedReceipt(db, second).receipt?.state).toBe('Working')
     expect(receipt()).toBe('Done')
     const dropped = send('a', 'b')
     db.markAsRead([dropped.id], { kind: 'dropped', why: 'cancelled' })
