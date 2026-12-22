@@ -2,15 +2,11 @@ import type { Store } from '../../persistence/loading-store/store'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import type { WorkerInactivitySettings } from '../../../shared/orchestration/workers/worker-inactivity-settings'
 
-export type RuntimeStore = {
-  getRepos: Store['getRepos']
+export type RuntimeStore = Pick<Store, 'getRepos' | 'getRepo' | 'addRepo' | 'updateRepo'> & {
   getSshTargets?: Store['getSshTargets']
   getSshTarget?: Store['getSshTarget']
-  getRepo: Store['getRepo']
   getRepoForHost?: Store['getRepoForHost']
   getRepoRegistrations?: Store['getRepoRegistrations']
-  addRepo: Store['addRepo']
-  updateRepo: Store['updateRepo']
   addRetiredWorktreeName?: Store['addRetiredWorktreeName']
   mergeRetiredWorktreeNames?: Store['mergeRetiredWorktreeNames']
   getRetiredWorktreeNameRegistry?: Store['getRetiredWorktreeNameRegistry']
@@ -181,6 +177,7 @@ export type RuntimeStore = {
     nestedWorkerMaxDepth?: GlobalSettings['nestedWorkerMaxDepth']
     orchestrationWorkerAutoReleaseEnabled?: GlobalSettings['orchestrationWorkerAutoReleaseEnabled']
     orchestrationCoordinatorApprovalsEnabled?: GlobalSettings['orchestrationCoordinatorApprovalsEnabled']
+    orchestrationWorkerCapacity?: GlobalSettings['orchestrationWorkerCapacity']
     workspaceDir: string
     nestWorkspaces: boolean
     workspaceDirHistory?: GlobalSettings['workspaceDirHistory']

@@ -1,3 +1,4 @@
+import { MailReceipt } from './MailReceipt'
 import { useContext, useMemo } from 'react'
 import { NativeChatBotFindUnfoldedContext } from '../../viewport/find/native-chat-find-query'
 import { ListTodo, SquareTerminal } from 'lucide-react'
@@ -286,6 +287,7 @@ function SingleAgentMessageCard({
       details={
         expandable ? (
           <>
+            <MailReceipt from={from} target={target} />
             <NativeChatImageAttachments
               blocks={message.blocks}
               runtimeContext={runtimeContext}

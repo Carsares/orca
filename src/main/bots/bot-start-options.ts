@@ -1,3 +1,4 @@
+import { backgroundLaunchOptions } from '../../shared/agent-launch/choices/background-launch-options'
 // The model and options a bot's new conversation starts on.
 import type { Bot } from '../../shared/bot-types'
 import {
@@ -29,6 +30,9 @@ export function botStartOptions(
   background: boolean
 ): Record<string, string> {
   const own = botLaunchSeedOptions(bot.launch)
+  if (bot.agent === 'claude' || bot.agent === 'codex') {
+    return backgroundLaunchOptions(bot.agent, settings()?.agentLaunchChoices, own)
+  }
   if (!background || own?.model) {
     return own ?? {}
   }

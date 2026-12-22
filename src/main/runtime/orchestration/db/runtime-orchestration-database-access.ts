@@ -129,6 +129,7 @@ export abstract class RuntimeOrchestrationDatabaseAccess extends OrcaRuntimeWith
       this.ensureOrchestrationFederationRelay()
       this.scheduleRestoredMessageRepoints()
       this.bindWorkerTerminalAutoRelease(db)
+      this.watchWorkerUsage(db)
       // Recover deadlines armed before a restart.
       getWorkerTerminalAutoReleaseScheduler(this).rearm()
       this.continueRestoredWorkerMail(db)
@@ -140,10 +141,7 @@ export abstract class RuntimeOrchestrationDatabaseAccess extends OrcaRuntimeWith
 
   /** The database, opened only if it already exists; a receipt-only DB stays unpromoted until orchestration data exists. */
   getExistingOrchestrationDb(): OrchestrationDb | null {
-    if (this.orchestrationDbClosedForQuit) {
-      return null
-    }
-    if (!this.hasExistingOrchestrationDb()) {
+    if (this.orchestrationDbClosedForQuit || !this.hasExistingOrchestrationDb()) {
       return null
     }
     const db = this.openOrchestrationDbHandle()

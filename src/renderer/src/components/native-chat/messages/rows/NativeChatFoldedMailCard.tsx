@@ -1,3 +1,4 @@
+import { MailReceipt } from './MailReceipt'
 import { Fragment, memo, useContext, useState } from 'react'
 import { ChevronRight, ListTodo } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
@@ -277,11 +278,8 @@ function FoldedMailMessageRow({
   fallback,
   isItemMail,
   itemLabel
-}: {
-  from: AgentMessageSource
+}: Pick<FoldedMailCardProps, 'from' | 'worktreeId' | 'target'> & {
   item: FoldedMailItem
-  worktreeId: string | null
-  target?: RuntimeClientTarget
   fallback: string
   isItemMail: boolean
   itemLabel: string
@@ -364,6 +362,7 @@ function FoldedMailMessageRow({
             {label}
           </span>
         )}
+        <MailReceipt from={from} target={target} id={item.messageId} />
         {item.typeLabel ? (
           <span
             className={cn(

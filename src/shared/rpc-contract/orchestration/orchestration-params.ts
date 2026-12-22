@@ -113,6 +113,7 @@ export const ReplyParams = lazyZodSchema(() =>
 export const InboxParams = lazyZodSchema(() =>
   z
     .object({
+      receiptId: z.string().min(1).max(512).optional(),
       limit: OptionalFiniteNumber,
       // Filter inbox by handle to agree with check --all.
       terminal: OptionalString,

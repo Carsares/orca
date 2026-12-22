@@ -1,3 +1,4 @@
+import { observedReceipt } from './observed-receipts'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../../../shared/schema/lazy-zod-schema'
 import {
@@ -142,7 +143,8 @@ export function readInboxHistoryPage(
   let bytes = Buffer.byteLength(JSON.stringify(page), 'utf8') + encodeCursor(cursor).length + 128
   for (const value of rows) {
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: SELECT * returns the messages schema.
-    const message = publicMessage(value as MessageRow)
+    const row = value as MessageRow
+    const message = { ...publicMessage(row), ...observedReceipt(db, row) }
     const size = Buffer.byteLength(JSON.stringify(message), 'utf8') + 1
     if (page.messages.length === request.size || bytes + size > INBOX_HISTORY_PAGE_MAX_BYTES) {
       if (page.messages.length === 0) {

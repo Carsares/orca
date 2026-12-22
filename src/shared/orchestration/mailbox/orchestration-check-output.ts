@@ -8,6 +8,7 @@ import { ORCHESTRATION_LEGACY_RUN_ID } from '../orchestration-rpc-contract'
 import { escapeTerminalControlCharacters } from '../../terminal/output/terminal-control-character-escape'
 
 export type OrchestrationMessageSummary = {
+  receipt?: { state: string; seenAt?: string; workingAt?: string; doneAt?: string | null }
   id: string
   run_id?: string
   delivery_contract?: 'legacy_direct' | 'current_delivery' | 'audit_only'

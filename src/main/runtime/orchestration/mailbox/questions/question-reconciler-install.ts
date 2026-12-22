@@ -1,3 +1,4 @@
+import { observeWorking } from '../../db/messages/observed-receipts'
 // Starts the agent-question reconciler when the orchestration database opens: it follows each
 // installed chat host's status observations and every terminal agent's phase changes.
 import type { OrchestrationDb } from '../../db/orchestration-db'
@@ -50,14 +51,29 @@ export function installQuestionReconciler(
     },
     terminalParty: (ptyId) => terminalParty(install.terminalOfPty(ptyId))
   })
+  const runningChats = new Set<string>()
   const followChats = () => {
     readChat = null
+    runningChats.clear()
     return getStructuredAgentSessionHost()?.subscribeTurnCompletions({
       id: 'agent-question-reconciler',
       emit: () => undefined,
       readsState: (read) => (readChat = read),
-      onObserved: (sessionId, running) => reconciler.chatObserved(sessionId, running),
-      onClosed: (sessionId) => reconciler.chatObserved(sessionId, false)
+      onObserved: (sessionId, running) => {
+        if (running && !runningChats.has(sessionId)) {
+          observeWorking(db, install.sessionParty(sessionId))
+        }
+        if (running) {
+          runningChats.add(sessionId)
+        } else {
+          runningChats.delete(sessionId)
+        }
+        reconciler.chatObserved(sessionId, running)
+      },
+      onClosed: (sessionId) => {
+        runningChats.delete(sessionId)
+        reconciler.chatObserved(sessionId, false)
+      }
     })
   }
   let stopChats = followChats()
@@ -70,6 +86,12 @@ export function installQuestionReconciler(
   const stopPtys = install.subscribePtys((ptyId) => reconciler.ptyChanged(ptyId))
   const stopPanes = install.subscribePanes((change) => {
     const phase = change.kind === 'moved' ? change.to : change.phase
+    if (change.kind === 'moved' && phase === 'working') {
+      const party = terminalParty(install.terminalOfPane(change.paneKey))
+      if (party) {
+        observeWorking(db, party, change.at)
+      }
+    }
     if (reconciler.watching()) {
       const party = terminalParty(install.terminalOfPane(change.paneKey))
       reconciler.terminalChanged(party, phase === 'working')

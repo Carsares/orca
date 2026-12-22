@@ -51,6 +51,8 @@ CREATE TABLE IF NOT EXISTS messages (
 CREATE UNIQUE INDEX IF NOT EXISTS idx_messages_id ON messages(id);
 CREATE INDEX IF NOT EXISTS idx_inbox ON messages(to_handle, read);
 CREATE INDEX IF NOT EXISTS idx_thread ON messages(thread_id);
+CREATE TABLE IF NOT EXISTS mail_receipts (message_id TEXT PRIMARY KEY, party TEXT NOT NULL, seen_at INTEGER NOT NULL, working_at INTEGER);
+CREATE INDEX IF NOT EXISTS pending_mail_receipts ON mail_receipts(party,seen_at) WHERE working_at IS NULL;
 CREATE TABLE IF NOT EXISTS run_coordinator_handles (
   run_id          TEXT NOT NULL,
   terminal_handle TEXT NOT NULL,

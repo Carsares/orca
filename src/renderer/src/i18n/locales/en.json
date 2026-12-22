@@ -8267,7 +8267,8 @@
           "85457c02fe": "Claude",
           "b2cf4310ce": "Overview",
           "grokUsageTab": "Grok",
-          "trackingSince": "Tracking since {{value0}}"
+          "trackingSince": "Tracking since {{value0}}",
+          "promptCacheTab": "Prompt cache"
         },
         "UsageOverviewPane": {
           "33f7b043d2": "Providers",
@@ -8403,6 +8404,48 @@
           "remoteCaption": "Stats and usage recorded on {{value0}}. Enable and Refresh act on {{value0}}.",
           "tooOldTitle": "{{value0}} can't report usage yet",
           "tooOldBody": "It runs an older version of Orca. Update Orca on {{value0}} to see its token usage here."
+        },
+        "PromptCacheStatsSection": {
+          "workers": "Workers",
+          "bots": "Bots",
+          "automations": "Automations",
+          "noRuns": "No runs yet",
+          "loading": "Loading…",
+          "unavailable": "This host can’t report prompt cache numbers.",
+          "provider": "Provider",
+          "unknownColumn": "Unknown",
+          "cacheReadColumn": "Cache read",
+          "cacheWriteColumn": "Cache write",
+          "description": "Share of prompt tokens served from the provider cache. Runs under {{floor}} prompt tokens are left out of the rates and tokens saved; cache read and write count every measured run."
+        },
+        "promptCache": {
+          "botRow": "{{name}} (bot)",
+          "workersRow": "{{agent}} workers",
+          "name": "Name",
+          "first": "First runs",
+          "resumed": "Resumed",
+          "savedColumn": "Tokens saved",
+          "total": "Total",
+          "shortDetail_one": "{{count}} short run: {{rate}} from cache, left out above.",
+          "shortDetail_other": "{{count}} short runs: {{rate}} from cache, left out above.",
+          "unmeasuredDetail_one": "{{count}} run from an agent without usage data is not shown.",
+          "unmeasuredDetail_other": "{{count}} runs from agents without usage data are not shown.",
+          "recording": "Still recording worker usage; these numbers may be incomplete."
+        },
+        "PromptCacheItemsTable": {
+          "shortColumn": "Short runs"
+        },
+        "PromptCacheOverviewCard": {
+          "noRuns": "No runs",
+          "shortOnly": "Short runs only",
+          "unknown": "Unknown",
+          "title": "Prompt cache",
+          "window": "Each automation's kept runs, a bot's automations included, and the last 30 days of workers; runs under {{floor}} prompt tokens left out.",
+          "viewBreakdown": "View breakdown",
+          "firstRate": "First-run hit rate",
+          "resumedRate": "Resumed hit rate",
+          "saved": "Tokens saved",
+          "unknownRuns": "Unknown runs"
         }
       },
       "sparse": {
@@ -15161,6 +15204,7 @@
             "workspaceCreate": "Create workspaces (new Git branches and worktrees) in your projects, local and SSH; a project's setup script runs as its settings say",
             "automationRead": "Read your automations: their names, prompts, agents, projects, workspaces and schedules",
             "automationWrite": "Create automations that start agents in your projects on a schedule, even when the plugin is not running, and change or delete them (Orca asks you first for ones the plugin did not create, and before it changes what one with extra agent settings runs)",
+            "queueRead": "Read queued messages and their timestamps in your open chats on this host. See which queue changes and when, even for hidden items.",
             "historyRead": "Read the list of your past agent sessions on this computer, from the history files of the coding agents Orca supports, including running WSL distributions on Windows (not SSH or other machines, Antigravity IDE conversations or subagent transcripts): each session's title, which is often the start of its first message, agent, workspace, branch, times, and message and token counts; never the conversation itself"
           },
           "decisionFailed": "Could not save the permission decision. Try again.",
@@ -16652,6 +16696,7 @@
           "agentStatusChanged": "When an agent’s status changes",
           "detail": "Background code runs",
           "workspaceChanged": "When you switch workspace or its terminals change",
+          "chatQueueChanged": "When a chat’s message queue changes",
           "editorTypographyChanged": "When the editor font or zoom changes"
         },
         "pluginInstallAction": {

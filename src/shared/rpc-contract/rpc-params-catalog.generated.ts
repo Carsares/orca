@@ -797,11 +797,16 @@ import {
 } from './orca-account-params'
 import { ApprovalAnswerParams } from './orchestration/orchestration-approval-answer-params'
 import {
+  CapacitySetParams,
+  CapacityShowParams
+} from './orchestration/orchestration-capacity-params'
+import {
   FederationDispatchParams,
   FederationFleetSnapshotParams,
   FederationOutputReadParams,
   FederationReadParams,
-  FederationReleaseParams
+  FederationReleaseParams,
+  FederationWorkerUsageParams
 } from './orchestration/orchestration-federation-control-params'
 import {
   FederationAckParams,
@@ -1482,6 +1487,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'automation.create': AutomationCreate,
   'automation.delete': AutomationId,
   'automation.list': AutomationList,
+  'automation.promptCacheStats': null,
   'automation.runNow': AutomationRunNow,
   'automation.runs': AutomationRuns,
   'automation.show': AutomationId,
@@ -2281,6 +2287,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'orchestration.ask': AskParams,
   'orchestration.brief': BriefParams,
   'orchestration.callerShow': null,
+  'orchestration.capacitySet': CapacitySetParams,
+  'orchestration.capacityShow': CapacityShowParams,
   'orchestration.check': CheckParams,
   'orchestration.dispatch': DispatchParams,
   'orchestration.dispatchShow': DispatchShowParams,
@@ -2295,6 +2303,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'orchestration.federationRetain': FederationDispatchParams,
   'orchestration.federationShow': FederationDispatchParams,
   'orchestration.federationStop': FederationDispatchParams,
+  'orchestration.federationWorkerUsage': FederationWorkerUsageParams,
   'orchestration.gateCreate': GateCreateParams,
   'orchestration.gateList': GateListParams,
   'orchestration.gateResolve': GateResolveParams,
