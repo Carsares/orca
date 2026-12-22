@@ -71,9 +71,13 @@ function modelOption(value: unknown): AgentSessionModelOption | null {
         .filter((choice): choice is AgentSessionOptionChoice => choice !== null)
     : []
   const serviceTiers = readCodexServiceTiers(row)
+  const supportsAudio = [row.inputModalities, row.input_modalities].some(
+    (modalities) => Array.isArray(modalities) && modalities.includes('audio')
+  )
   return {
     id,
     label,
+    ...(supportsAudio ? { supportsAudio: true } : {}),
     ...(description ? { description } : {}),
     isDefault: row.isDefault === true,
     ...(defaultEffort ? { defaultEffort } : {}),
@@ -135,8 +139,7 @@ export async function listCodexModelPages(
         complete = false
       }
       if (parsed && !seen.has(parsed.id)) {
-        const modalities = record(row)?.inputModalities
-        if (Array.isArray(modalities) && modalities.includes('audio')) {
+        if (parsed.supportsAudio) {
           audioModels.add(parsed.id)
         }
         seen.add(parsed.id)

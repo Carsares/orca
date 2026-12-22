@@ -13,6 +13,7 @@ import {
   toolWebSearchResults
 } from '../../../../shared/native-chat/tools/native-chat-tool-identity'
 import type { AgentJournalItemBody } from '../../../../shared/agent-session/journal/agent-session-journal-types'
+import { audioPlaceholder } from '../../../../shared/native-chat/media/native-chat-audio'
 import type { NativeChatBlock } from '../../../../shared/native-chat/native-chat-types'
 import { CODEX_ASYNC_QUESTION_TOOL } from '../../../../shared/native-chat/input/questions/codex-async-question-input'
 import { journalPayload } from '../../../native-chat/agent-session-journal/item-lifecycle/journal-payload-bounds'
@@ -43,20 +44,19 @@ export function codexMessageBlocks(item: CodexThreadItem): NativeChatBlock[] {
   }
   const blocks: NativeChatBlock[] = []
   for (const part of content) {
-    if (typeof part !== 'object' || part === null) {
+    const record = readRecord(part)
+    if (record.type === 'audio' || record.type === 'Audio' || record.type === 'input_audio') {
+      blocks.push(audioPlaceholder())
       continue
     }
-    const partText = readString(part as Record<string, unknown>, 'text')
+    const partText = readString(record, 'text')
     if (partText !== null) {
       blocks.push({ type: 'text', text: partText })
       continue
     }
-    const record = part as Record<string, unknown>
     if (record.type === 'localAudio' && typeof record.path === 'string') {
       const audioPath = record.path
       blocks.push({ type: 'text', text: formatNativeChatFileReference(audioPath), audioPath })
-    } else if (record.type === 'audio' || record.type === 'input_audio') {
-      blocks.push({ type: 'text', text: '[Audio]' })
     } else if (record.type === 'image' && typeof record.url === 'string') {
       blocks.push({ type: 'image-ref', url: record.url })
     } else if (record.type === 'localImage' && typeof record.path === 'string') {

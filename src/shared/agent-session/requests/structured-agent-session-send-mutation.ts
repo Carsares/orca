@@ -156,7 +156,8 @@ export function structuredAgentSessionSendBody(
   text: string,
   attachments: readonly StructuredAgentSessionAttachment[],
   skills: readonly AgentJournalSkillRef[] = [],
-  audioRefs: readonly ChatAttachmentSpan[] = []
+  audioRefs: readonly ChatAttachmentSpan[] = [],
+  audioDataUrl?: string
 ): z.infer<typeof SendBody> {
   const picked = pickedSkillsInText(text, skills)
   if (picked.length > MAX_SKILL_REFS) {
@@ -196,7 +197,8 @@ export function structuredAgentSessionSendBody(
             ...(part.path ? { audioPath: part.path } : {})
           }))
         : []),
-      ...attachments.map((attachment) => ({ type: 'image-ref' as const, path: attachment.path }))
+      ...attachments.map((attachment) => ({ type: 'image-ref' as const, path: attachment.path })),
+      ...(audioDataUrl === undefined ? [] : [{ type: 'audio' as const, dataUrl: audioDataUrl }])
     ],
     ...(picked.length > 0 ? { skills: picked } : {})
   }

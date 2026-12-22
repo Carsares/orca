@@ -1,3 +1,5 @@
+import { refuseLiveInput } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-dispatch-input'
+import { SendAudioBlock } from '../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-message-params'
 import { readRecord } from '../../app-server/codex-item-field-readers'
 import { AGENT_SESSION_ATTACHMENT_MAX_BYTES } from '../../../../shared/agent-session/agent-session-attachments'
 import { isCodexAppServerUnsupportedError } from '../../app-server/codex-app-server-request-error'
@@ -266,6 +268,11 @@ export function turnInputFor(
     } else if (block.type === 'text' && block.text.length > 0) {
       input.push({ type: 'text', text: block.text })
       text += `${block.text}\n`
+    } else if (block.type === 'audio') {
+      if (!SendAudioBlock.safeParse(block).success) {
+        refuseLiveInput()
+      }
+      input.push({ type: 'audio', url: block.dataUrl })
     } else if (block.type === 'image-ref' && block.path) {
       input.push({ type: 'localImage', path: block.path })
     } else if (block.type === 'image-ref' && block.url) {

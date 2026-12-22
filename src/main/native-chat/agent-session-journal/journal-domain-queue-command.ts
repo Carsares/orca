@@ -9,10 +9,7 @@ import type {
 } from '../../../shared/agent-session/requests/agent-session-queued-message-wire'
 import { agentSessionSendBodyFingerprint } from '../../../shared/agent-session/requests/structured-agent-session-send-mutation'
 import { claimAgentSessionAttachmentsInTransaction } from '../agent-session-attachments/agent-session-attachment-claims'
-import {
-  journalDomainEditLeaseDeadline,
-  retireJournalDomainEditHolds
-} from './journal-domain-edit-leases'
+import * as editLeases from './journal-domain-edit-leases'
 import {
   holdJournalDomainQueueRow,
   insertJournalDomainQueueRow,
@@ -28,6 +25,7 @@ import {
   isUnsettledQueuedMessage,
   type QueuedMessageRow
 } from './queued-messages/queued-message-table'
+import { checkQueuedEditCapacity } from './journal-sql-queue-edit-capacity'
 import { queuedMessageUpdateDecision } from './queued-messages/queued-message-update'
 import { invalidateJournalDomainQueue } from './journal-domain-queue-revision'
 import { STOP_WITHDRAWAL } from './journal-domain-control-command'
@@ -162,6 +160,7 @@ export function applyJournalDomainQueueCommand(
         result = { kind: 'queue-update', update: decision }
         break
       }
+      checkQueuedEditCapacity(db, target, input.messageId, decision.body)
       referencedUploads = claim(decision.body, true, decision.previous)
       changes = [
         { prior, card: { ...prior!.card, body: decision.body, fingerprint: decision.fingerprint } }
@@ -300,10 +299,10 @@ function retireHolds(
   commit: JournalDomainQueueCommit,
   now: number
 ): void {
-  if (retireJournalDomainEditHolds(db, target, messageIds)) {
+  if (editLeases.retireJournalDomainEditHolds(db, target, messageIds)) {
     invalidateJournalDomainQueue(db, target)
     commit.inputChanged = true
-    commit.editDeadline = journalDomainEditLeaseDeadline(db, target, now)
+    commit.editDeadline = editLeases.journalDomainEditLeaseDeadline(db, target, now)
   }
 }
 

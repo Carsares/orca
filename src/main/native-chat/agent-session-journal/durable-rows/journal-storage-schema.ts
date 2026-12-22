@@ -1,9 +1,6 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../../shared/schema/lazy-zod-schema'
-import {
-  AgentJournalKnownSchemas,
-  AgentJournalRenderItemSchema
-} from '../../../../shared/agent-session/journal/agent-session-journal-schemas'
+import * as journal from '../../../../shared/agent-session/journal/agent-session-journal-schemas'
 import { AgentJournalSubmissionSchema } from '../../../../shared/agent-session/journal/agent-session-journal-submission-schema'
 import { AgentSessionFailureFactSchema } from '../../../../shared/agent-session/failures/agent-session-failure-fact-schema'
 import type { AgentSessionFailureFact } from '../../../../shared/agent-session/failures/agent-session-failure'
@@ -29,11 +26,12 @@ const [
   textBlock,
   toolCallBlock,
   toolResultBlock,
+  audioBlock,
   imageRefBlock,
   subagentGroupBlock,
   subagentBlock,
   backgroundTaskBlock
-] = AgentJournalKnownSchemas.blocks
+] = journal.AgentJournalKnownSchemas.blocks
 const [
   messageBody,
   agentStartBody,
@@ -49,7 +47,7 @@ const [
   waitEndedBody,
   automationRunNotStartedBody,
   botItemNoteBody
-] = AgentJournalKnownSchemas.bodies
+] = journal.AgentJournalKnownSchemas.bodies
 
 const text = lazyZodSchema(() => z.string().optional())
 const count = lazyZodSchema(() => z.number().optional())
@@ -192,6 +190,7 @@ const block = lazyZodSchema(() =>
         .optional(),
       fullOutputItemId: text
     }),
+    audioBlock,
     imageRefBlock,
     subagentGroupBlock,
     subagentBlock,
@@ -287,7 +286,7 @@ export const storedProviderHandle = lazyZodSchema(() =>
 )
 
 export const storedItem = lazyZodSchema(() =>
-  AgentJournalRenderItemSchema.extend({ body: storedItemBody })
+  journal.AgentJournalRenderItemSchema.extend({ body: storedItemBody })
 )
 
 export const storedSubmission = lazyZodSchema(() =>

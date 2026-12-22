@@ -60,6 +60,7 @@ const Block = openDiscriminatedUnion(
       output: z.string(),
       isError: z.boolean().optional()
     }),
+    z.object({ type: z.literal('audio'), dataUrl: z.string() }),
     z.object({
       type: z.literal('image-ref'),
       path: z.string().optional(),
