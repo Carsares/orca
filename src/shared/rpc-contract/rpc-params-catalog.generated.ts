@@ -797,6 +797,10 @@ import {
 } from './orca-account-params'
 import { ApprovalAnswerParams } from './orchestration/orchestration-approval-answer-params'
 import {
+  CapacitySetParams,
+  CapacityShowParams
+} from './orchestration/orchestration-capacity-params'
+import {
   FederationDispatchParams,
   FederationFleetSnapshotParams,
   FederationOutputReadParams,
@@ -2282,6 +2286,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'orchestration.ask': AskParams,
   'orchestration.brief': BriefParams,
   'orchestration.callerShow': null,
+  'orchestration.capacitySet': CapacitySetParams,
+  'orchestration.capacityShow': CapacityShowParams,
   'orchestration.check': CheckParams,
   'orchestration.dispatch': DispatchParams,
   'orchestration.dispatchShow': DispatchShowParams,
