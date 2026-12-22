@@ -21790,9 +21790,14 @@
           "result": "Result"
         },
         "listGroups": {
+          "byProject": "Group by project",
+          "byStatus": "Group by status",
           "attention": "Needs attention",
           "active": "Active",
-          "paused": "Paused"
+          "paused": "Paused",
+          "expandAll": "Expand all projects",
+          "collapseAll": "Collapse all projects",
+          "ungrouped": "Ungrouped"
         }
       },
       "agent": {

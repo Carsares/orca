@@ -164,8 +164,9 @@ export function AutomationsListPanel(props: AutomationsListPanelProps): React.JS
   const pendingKeyboardScrollRef = useRef(false)
   const [sentinel, scrolledUnder] = useScrolledUnder()
   const [byProject, setByProject] = React.useState(false)
-  const { groups, showHost, rowKeys, visibleItems } = useAutomationListGroups({
+  const { groups, groupFolds, showHost, rowKeys, visibleItems } = useAutomationListGroups({
     byProject,
+    desktopAliasEnvironmentId: hostCatalog.desktopAliasEnvironmentId,
     sortedListItems,
     needsMigration,
     repoForRow,
@@ -305,6 +306,7 @@ export function AutomationsListPanel(props: AutomationsListPanelProps): React.JS
         end={
           <AutomationListToolbar
             byProject={byProject}
+            groupFolds={byProject ? groupFolds : undefined}
             setByProject={setByProject}
             listSearchQuery={listSearchQuery}
             isListSearchQueryTooLarge={isListSearchQueryTooLarge}
@@ -357,7 +359,8 @@ export function AutomationsListPanel(props: AutomationsListPanelProps): React.JS
               />
               {groups.map((group, groupIndex) => (
                 <AutomationListGroupSection
-                  key={group.projectKey ?? group.id}
+                  key={group.id}
+                  groupFolds={groupFolds}
                   group={group}
                   isFirst={groupIndex === 0}
                   renderItem={(item) =>

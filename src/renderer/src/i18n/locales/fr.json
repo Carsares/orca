@@ -21632,9 +21632,14 @@
           "result": "Résultat"
         },
         "listGroups": {
+          "byProject": "Grouper par projet",
+          "byStatus": "Grouper par statut",
           "attention": "Attention requise",
           "active": "Actives",
-          "paused": "En pause"
+          "paused": "En pause",
+          "expandAll": "Développer tous les projets",
+          "collapseAll": "Réduire tous les projets",
+          "ungrouped": "Sans projet"
         }
       },
       "agent": {

@@ -1,3 +1,4 @@
+import { AutomationGroupButtons, type AutomationGroupActions } from './AutomationListGroupSection'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import React from 'react'
@@ -10,6 +11,7 @@ import { AutomationListFilterMenu } from './AutomationListFilterMenu'
 
 type AutomationListToolbarProps = {
   byProject: boolean
+  groupFolds?: AutomationGroupActions
   setByProject: (next: boolean) => void
   listSearchQuery: string
   isListSearchQueryTooLarge: boolean
@@ -23,6 +25,7 @@ type AutomationListToolbarProps = {
 
 export function AutomationListToolbar({
   byProject,
+  groupFolds,
   setByProject,
   listSearchQuery,
   isListSearchQueryTooLarge,
@@ -43,9 +46,10 @@ export function AutomationListToolbar({
         onClick={() => setByProject(!byProject)}
       >
         {byProject
-          ? t('automations.byProject', 'Group by project')
-          : t('automations.byStatus', 'Group by status')}
+          ? t('auto.components.automations.listGroups.byProject', 'Group by project')
+          : t('auto.components.automations.listGroups.byStatus', 'Group by status')}
       </Button>
+      {groupFolds ? <AutomationGroupButtons {...groupFolds} /> : null}
       <AutomationListFilterMenu
         filter={listFilter}
         onChange={onListFilterChange}

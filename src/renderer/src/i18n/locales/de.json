@@ -21744,9 +21744,14 @@
           "result": "Ergebnis"
         },
         "listGroups": {
+          "byProject": "Nach Projekt gruppieren",
+          "byStatus": "Nach Status gruppieren",
           "attention": "Erfordert Aufmerksamkeit",
           "active": "Aktiv",
-          "paused": "Pausiert"
+          "paused": "Pausiert",
+          "expandAll": "Alle Projekte aufklappen",
+          "collapseAll": "Alle Projekte einklappen",
+          "ungrouped": "Ohne Projekt"
         }
       },
       "agent": {

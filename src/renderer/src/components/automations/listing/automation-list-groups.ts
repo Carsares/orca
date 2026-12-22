@@ -5,9 +5,7 @@ import type { AutomationListViewItem } from './automation-list-view'
 export type AutomationListGroupId = 'attention' | 'active' | 'paused'
 
 export type AutomationListGroup = {
-  id: AutomationListGroupId | 'project'
-  projectLabel?: string
-  projectKey?: string
+  id: AutomationListGroupId
   items: AutomationListViewItem[]
 }
 
@@ -65,19 +63,39 @@ export function groupAutomationListItems(
   })
 }
 
-export function groupByProject(
-  items: readonly AutomationListViewItem[],
-  project: (item: AutomationListViewItem) => [string, string]
-): AutomationListGroup[] {
-  const groups = new Map<string, AutomationListGroup>()
+export type AutomationProjectListGroup<T> = {
+  id: string
+  label: string | null
+  items: T[]
+}
+
+/** Preserve the incoming sort within projects. Only unassigned rows use the empty key. */
+export function groupAutomationListItemsByProject<T>(
+  items: readonly T[],
+  projectForItem: (item: T) => { id: string; label?: string } | null
+): AutomationProjectListGroup<T>[] {
+  const groups = new Map<string, AutomationProjectListGroup<T>>()
+  const ungrouped: T[] = []
   for (const item of items) {
-    const [key, label] = project(item)
-    let group = groups.get(key)
-    if (!group) {
-      group = { id: 'project', projectKey: key, projectLabel: label, items: [] }
-      groups.set(key, group)
+    const project = projectForItem(item)
+    if (!project?.id) {
+      ungrouped.push(item)
+      continue
     }
-    group.items.push(item)
+    const { id, label } = project
+    const group = groups.get(id)
+    if (group) {
+      group.items.push(item)
+      if (!group.label && label) {
+        group.label = label
+      }
+    } else {
+      groups.set(id, { id, label: label || null, items: [item] })
+    }
   }
-  return Array.from(groups.values())
+  const result = [...groups.values()]
+  if (ungrouped.length > 0) {
+    result.push({ id: '', label: null, items: ungrouped })
+  }
+  return result
 }

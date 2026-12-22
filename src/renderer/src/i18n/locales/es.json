@@ -20976,9 +20976,14 @@
           "result": "Resultado"
         },
         "listGroups": {
+          "byProject": "Agrupar por proyecto",
+          "byStatus": "Agrupar por estado",
           "attention": "Requiere atención",
           "active": "Activas",
-          "paused": "En pausa"
+          "paused": "En pausa",
+          "expandAll": "Expandir todos los proyectos",
+          "collapseAll": "Contraer todos los proyectos",
+          "ungrouped": "Sin proyecto"
         }
       },
       "agent": {
