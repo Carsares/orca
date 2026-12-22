@@ -1,12 +1,12 @@
 import type { StructuredAgentSessionAtRestCommands } from '../options/structured-agent-session-at-rest-commands'
 import type { AgentChatPermissionChoice } from '../../../../shared/agent-launch/permissions/agent-chat-permission-mode'
-import type { AgentSessionJournalIdentity } from '../../../../shared/agent-session/journal/agent-session-journal-identity'
+import type { AgentSessionJournalIdentity as Identity } from '../../../../shared/agent-session/journal/agent-session-journal-identity'
 import type { AgentSessionExecutionLocation } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import type { StructuredAgentSessionAdapter as Adapter } from './structured-agent-session-adapter'
 import type { StructuredAgentSessionAcquisitionReceipt } from '../startup/structured-agent-session-startup-attempt-contract'
 import type {
-  StructuredAgentRegistration,
-  StructuredAgentRegistry
+  StructuredAgentRegistration as Registration,
+  StructuredAgentRegistry as Registry
 } from './structured-agent-registry'
 
 import {
@@ -27,7 +27,7 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
   private closePromise: Promise<void> | null = null
 
   constructor(
-    private readonly agents: StructuredAgentRegistry,
+    private readonly agents: Registry,
     private readonly closeAdapters: () => Promise<void>
   ) {}
 
@@ -200,8 +200,9 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
   dismissPrompt: NonNullable<Adapter['dismissPrompt']> = async (input) =>
     this.owner(input.sessionId).dismissPrompt?.(input)
 
-  readCommands: NonNullable<Adapter['readCommands']> = (sessionId) =>
-    this.liveOwnerOrNull(sessionId)?.readCommands?.(sessionId)
+  readCommands = (id: string) => this.liveOwnerOrNull(id)?.readCommands?.(id)
+  commandsPending = (id: string, includeRecovery?: boolean) =>
+    this.liveOwnerOrNull(id)?.commandsPending?.(id, includeRecovery)
   refreshCommands = async (id: string) => this.liveOwnerOrNull(id)?.refreshCommands?.(id)
 
   atRestCommands: StructuredAgentSessionAtRestCommands = {
@@ -347,7 +348,7 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
     return adapter
   }
 
-  private capabilityOwner(sessionId: string, agent?: string): StructuredAgentRegistration | null {
+  private capabilityOwner(sessionId: string, agent?: string): Registration | null {
     const route = this.routes.get(sessionId)
     const live = route?.state === 'live' ? route.registration : null
     return live ?? (agent ? this.agents.registration(agent) : null)
@@ -358,9 +359,7 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
     return route?.state === 'live' ? route.registration.adapter : null
   }
 
-  private requireAgent(
-    identity: Pick<AgentSessionJournalIdentity, 'agent'>
-  ): StructuredAgentRegistration {
+  private requireAgent(identity: Pick<Identity, 'agent'>): Registration {
     const registration = this.agents.registration(identity.agent)
     if (!registration) {
       throw new Error(`structured sessions do not support ${identity.agent}`)
