@@ -7,9 +7,9 @@ import {
 } from '../../../../shared/native-chat/input/queued-messages/queued-message-edit'
 import { withRideAlong } from '../../../native-chat/agent-session-wire/structured-agent-session-automation-results'
 import { withStoppedHistory } from '../../../../shared/agent-session/lifecycle/stopping/agent-session-stopped-history'
-import { open, mkdtemp, rm, writeFile, truncate } from 'node:fs/promises'
+import { open, mkdtemp, rm, writeFile, truncate, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { expect, it } from 'vitest'
 import { AgentSessionAttachmentStore } from '../../../native-chat/agent-session-attachments/agent-session-attachment-store'
 import { SendBody } from '../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-message-params'
@@ -36,6 +36,10 @@ it('only promotes explicit MP3 uploads owned by this chat, including after resta
     })
     await store.appendBytes({ ...upload, callerKey }, 0, bytes)
     const { path } = await store.commitUpload({ ...upload, callerKey })
+    if (process.platform !== 'win32') {
+      expect((await stat(dirname(path))).mode & 0o077).toBe(0)
+      expect((await stat(path)).mode & 0o177).toBe(0)
+    }
     const token = formatNativeChatFileReference(path)
     const body = SendBody.parse(
       structuredAgentSessionSendBody(

@@ -14,6 +14,7 @@ import { randomUUID } from 'node:crypto'
 import { appendFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
+  CODEX_AUDIO_FILE,
   sanitizeAgentSessionAttachmentName,
   type AgentSessionAttachmentUploadCommitResult
 } from '../../../shared/agent-session/agent-session-attachments'
@@ -21,6 +22,7 @@ import type { RuntimeFilePreviewResult } from '../../../shared/file-content/runt
 import { renameFileWithWindowsRetryAsync } from '../../../shared/file-write/windows-retry-file-operations'
 import {
   createUploadFolder,
+  prepareUploadPart,
   removeOwnedUpload,
   writeContent
 } from './agent-session-attachment-folder-ownership'
@@ -91,11 +93,7 @@ export class AgentSessionAttachmentStore {
       createInFlightUpload({ ...args, name, uploadDir: join(this.rootDir, id) })
     )
     try {
-      await createUploadFolder(this.rootDir, upload.uploadDir)
-      upload.owned = true
-      const partPath = join(upload.uploadDir, AGENT_SESSION_ATTACHMENT_PART_FILE)
-      await writeFile(partPath, '', { flag: 'wx' })
-      upload.part = true
+      await prepareUploadPart(this.rootDir, upload)
     } catch (error) {
       await this.settleFailed(uploadId, upload, error)
     }
@@ -150,7 +148,9 @@ export class AgentSessionAttachmentStore {
         return
       }
       try {
-        await appendFile(join(upload.uploadDir, AGENT_SESSION_ATTACHMENT_PART_FILE), bytes)
+        await appendFile(join(upload.uploadDir, AGENT_SESSION_ATTACHMENT_PART_FILE), bytes, {
+          mode: CODEX_AUDIO_FILE.test(upload.name) ? 0o600 : undefined
+        })
         upload.receivedLength += bytes.byteLength
         settledBytes = upload.receivedLength
       } catch (error) {

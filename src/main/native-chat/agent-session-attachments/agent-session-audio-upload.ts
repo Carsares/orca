@@ -27,7 +27,7 @@ export async function markAudioUpload(upload: {
     return undefined
   }
   const owner = audioOwnerMarker(upload.uploadDir, upload.sessionId, upload.name)
-  await writeFile(owner, '', { flag: 'wx' })
+  await writeFile(owner, '', { flag: 'wx', mode: 0o600 })
   return owner
 }
 
