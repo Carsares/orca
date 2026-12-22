@@ -27,7 +27,7 @@ import { getServeUpdateHandoffFailure } from '../serve-update-handoff'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
 import { UpdaterDownloadInstall } from './updater-download-install'
 import { sameTeamUpdateRestartScope } from './team-update-restart-record'
-import { macUpdatesBlocked } from '../mac-update-policy'
+import { MacUpdatePolicy } from '../mac-update-policy'
 import { configureMacShipItScheduling } from '../mac-install/macos-shipit-scheduling'
 import { handleElectronUpdaterProxyLogin } from './electron-updater-proxy-session'
 import { resolveWindowsUpdateInstallDirectory } from './windows-update-install-directory'
@@ -38,29 +38,28 @@ import type { UpdaterSetupOptions } from './updater-types'
 export type { UpdaterSetupOptions } from './updater-types'
 
 export class UpdaterSetup extends UpdaterDownloadInstall {
+  private readonly macPolicy = new MacUpdatePolicy()
+
   checkForUpdates(): void {
-    if (macUpdatesBlocked()) {
-      return
-    }
-    this.checkForUpdatesInBackground()
+    this.macPolicy.whenAllowed(() => this.checkForUpdatesInBackground())
   }
 
   checkForUpdatesFromMenu(options?: UpdateCheckOptions): void {
-    if (macUpdatesBlocked()) {
-      return this.sendStatus({ state: 'not-available', userInitiated: true })
-    }
-    super.checkForUpdatesFromMenu(options)
+    this.macPolicy.whenAllowed(
+      () => super.checkForUpdatesFromMenu(options),
+      () => this.sendStatus({ state: 'not-available', userInitiated: true })
+    )
   }
 
   downloadUpdate(automatic = false): void {
-    if (macUpdatesBlocked()) {
+    if (this.macPolicy.blocked) {
       return
     }
     super.downloadUpdate(automatic)
   }
 
   applyAutomaticUpdatesSetting(): void {
-    if (macUpdatesBlocked()) {
+    if (this.macPolicy.blocked) {
       return
     }
     if (!this.areBackgroundUpdateChecksEnabled()) {
@@ -85,7 +84,7 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
     trigger: UpdateInstallTrigger,
     isCurrentTeamRestart?: () => boolean
   ): QuitAndInstallAdmission {
-    if (macUpdatesBlocked()) {
+    if (this.macPolicy.blocked) {
       return { accepted: false, reason: 'unsupported-install' }
     }
     return super.quitAndInstall(trigger, isCurrentTeamRestart)
@@ -141,7 +140,7 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
     channel: ReleaseChannel,
     options?: ReleaseBuildListOptions
   ): Promise<ReleaseBuild[]> {
-    if (macUpdatesBlocked()) {
+    if (!(await this.macPolicy.allowed())) {
       return []
     }
     return super.listAvailableReleaseBuilds(channel, options)
@@ -156,11 +155,12 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
   }
 
   setupAutoUpdater(mainWindow: BrowserWindow | null, opts?: UpdaterSetupOptions): void {
-    if (macUpdatesBlocked()) {
-      return
-    }
     // Keep direct-window callers compatible; desktop composition supplies the lifecycle getter.
     this.getMainWindow = opts?.getMainWindow ?? (mainWindow ? () => mainWindow : this.getMainWindow)
+    this.macPolicy.whenAllowed(() => this.initializeUpdater(opts))
+  }
+
+  private initializeUpdater(opts?: UpdaterSetupOptions): void {
     this.onBeforeQuitCleanup = opts?.onBeforeQuit ?? null
     this.onBeforeQuitFailure = opts?.onBeforeQuitFailure ?? 'continue'
     this.persistLastUpdateCheckAt = opts?.setLastUpdateCheckAt ?? null
