@@ -1,4 +1,5 @@
-import { useMemo, useRef } from 'react'
+import { useMemo, useRef, useState } from 'react'
+import { useSessionBookmarks } from '../session-list/SessionBookmark'
 import { useShallow } from '@/store/shallow'
 import { useAppStore } from '@/store/index'
 import { useAllWorktrees } from '@/store/slices/worktrees/listing/use-worktree-catalog'
@@ -234,7 +235,9 @@ export default function AiVaultPanel({
     sessionLimit
   })
 
-  const { filteredSessions, groups } = useAiVaultPanelSessions(sessions, listMode, group, {
+  const [bookmarksOnly, setBookmarksOnly] = useState(false)
+  const listedSessions = useSessionBookmarks(sessions, bookmarksOnly && !searching)
+  const { filteredSessions, groups } = useAiVaultPanelSessions(listedSessions, listMode, group, {
     query,
     agents,
     scope,
@@ -335,6 +338,8 @@ export default function AiVaultPanel({
             )
           : sessions.length > 0 && (
               <AiVaultSessionListBar
+                bookmarksOnly={bookmarksOnly}
+                onToggleBookmarks={() => setBookmarksOnly((value) => !value)}
                 label={aiVaultSessionCountLabel(filteredSessions.length, sessions.length, t)}
                 value={sort}
                 menu={aiVaultBrowseSortMenu(t)}

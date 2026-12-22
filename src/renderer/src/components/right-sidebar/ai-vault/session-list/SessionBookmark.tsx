@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { Bookmark } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -54,5 +54,14 @@ export function SessionBookmark({ session }: { session: AiVaultSession }) {
     >
       <Bookmark className={note === null ? 'size-3.5' : 'size-3.5 fill-current'} />
     </Button>
+  )
+}
+
+export function useSessionBookmarks(rows: readonly AiVaultSession[], active: boolean) {
+  const [version, refresh] = useState(0)
+  useEffect(() => (active ? subscribe(() => refresh((v) => v + 1)) : undefined), [active])
+  return useMemo(
+    () => (active ? rows.filter((s) => bookmark(s) !== null) : rows),
+    [rows, active, version]
   )
 }
