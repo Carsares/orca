@@ -73,6 +73,9 @@ export function NativeChatStructuredPaneMenuItems({
           ) : null}
         </>
       ) : null}
+      <DropdownMenuItem onSelect={actions.onCloseIdle}>
+        Close other idle chats in group
+      </DropdownMenuItem>
       {actions.canClosePane ? (
         <>
           <DropdownMenuSeparator />
