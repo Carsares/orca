@@ -85,7 +85,7 @@ export function readPersistedStateJson(path = dataFile(), profileId = 'persisten
 }
 
 export function createStore(
-  options: Pick<StoreRuntimeOptions, 'paneShellPath' | 'storageAuthority'> = {}
+  options: Pick<StoreRuntimeOptions, 'paneShellPath' | 'storageAuthority' | 'settingsOverlay'> = {}
 ): Store {
   installFakeAppEnvironment({ getPath: () => testState.dir })
   initDataPath()

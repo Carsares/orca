@@ -1,3 +1,4 @@
+import type { SettingsOverlay } from './profile-preferences/settings-overlay'
 import { randomUUID } from 'node:crypto'
 import type { WorkspaceSessionPartitionId } from '../../../shared/workspace-session/teammate-homes-session-partition'
 import { removeStaleDurableWriteTempFiles } from '../../filesystem/durable-file-write'
@@ -118,6 +119,7 @@ export type RunDurableMutationFn = {
 }
 
 export type StoreRuntimeOptions = {
+  settingsOverlay?: SettingsOverlay
   dataFile?: string
   storageAuthority?: AutomationStorageAuthority
   profileStateAuthority?: ProfileStatePersistenceAuthority
@@ -127,6 +129,7 @@ export type StoreRuntimeOptions = {
 
 export class StoreRuntimeState {
   state!: PersistedState
+  readonly settingsOverlay: SettingsOverlay
   readonly dataFile: string
   readonly storageAuthority: AutomationStorageAuthority
   profileStateAuthority: ProfileStatePersistenceAuthority | undefined
@@ -210,6 +213,7 @@ export class StoreRuntimeState {
   projectHostSetupOperations: ProjectHostSetupPersistenceOperations | null = null
 
   constructor(options: StoreRuntimeOptions = {}) {
+    this.settingsOverlay = options.settingsOverlay
     this.dataFile = options.dataFile ?? getDataFile()
     this.storageAuthority = options.storageAuthority ?? 'desktop'
     this.profileStateAuthority = options.profileStateAuthority

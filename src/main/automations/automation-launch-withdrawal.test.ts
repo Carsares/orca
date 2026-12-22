@@ -328,6 +328,7 @@ describe('a launch step that timed out is withdrawn', () => {
     const signals: (AbortSignal | undefined)[] = []
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: an existing-workspace launch reads only these before its agent starts
     const runtime = {
+      requireStore: () => store,
       resolveManagedTerminalWorkspaceTarget: async () => ({
         scope: {},
         managedWorktree: { hostId: 'local', displayName: 'wt1' }
@@ -488,8 +489,9 @@ describe('a launch step that timed out is withdrawn', () => {
     const setupHost = OrcaRuntimeWithGroupFolderSetup.prototype
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the ports are protected; built here exactly as a create builds them
     const portsOf = (setupHost as unknown as TerminalPorts).localWorktreeTerminalPorts
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a new-workspace launch reads only createManagedWorktree here
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a new-workspace launch reads the store and createManagedWorktree here
     const runtime = {
+      requireStore: () => store,
       createManagedWorktree: async (args: { signal?: AbortSignal }) => {
         createSignals.push(args.signal)
         await created.held

@@ -11,22 +11,33 @@ import {
   parsePortableSettings
 } from '../../../../../shared/settings/portable-settings'
 
+function downloadPreferences(settings: GlobalSettings): void {
+  const blob = new Blob([serializePortableSettings(settings)], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  try {
+    const a = document.createElement('a')
+    a.download = 'orca-settings.json'
+    a.href = url
+    a.click()
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 30000)
+  }
+}
+
+async function readPreferences(file: File) {
+  if (file.size > 65536) {
+    throw new Error('Oversized file')
+  }
+  return parsePortableSettings(await file.text())
+}
+
 export function PortableSettingsGroup({ settings }: { settings: GlobalSettings }) {
   const input = useRef<HTMLInputElement>(null)
   const t = useTranslate()
   const confirm = useConfirmationDialog()
   const save = () => {
     try {
-      const blob = new Blob([serializePortableSettings(settings)], { type: 'application/json' })
-      const url = URL.createObjectURL(blob)
-      try {
-        const a = document.createElement('a')
-        a.download = 'orca-settings.json'
-        a.href = url
-        a.click()
-      } finally {
-        setTimeout(() => URL.revokeObjectURL(url), 30000)
-      }
+      downloadPreferences(settings)
     } catch {
       toast.error(t('settings.portable.saveError', 'Could not export preferences.'))
     }
@@ -34,10 +45,7 @@ export function PortableSettingsGroup({ settings }: { settings: GlobalSettings }
   const load = async (file: File) => {
     let updates
     try {
-      if (file.size > 65536) {
-        throw new Error('Oversized file')
-      }
-      updates = parsePortableSettings(await file.text())
+      updates = await readPreferences(file)
     } catch {
       toast.error(t('settings.portable.invalid', 'Choose a valid Orca preferences JSON file.'))
       return

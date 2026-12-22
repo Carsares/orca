@@ -2,6 +2,7 @@ import type { OnboardingAgentSurfaceCohort } from '../../../../shared/telemetry/
 import { ProtectedSecretPersistence } from '../../../credentials/protected-secret-persistence'
 import { hydrateProfileSecretsForLoad } from '../../loading-store/profile-loading/hydrate-profile-secrets'
 import { createInitialHomeProject } from '../../loading-store/profile-loading/initial-home-workspace'
+import { loadSettingsOverlay } from '../../loading-store/profile-preferences/settings-overlay'
 import { Store } from '../../loading-store/store'
 import { ensureProfileStatePreMigrationBackup } from '../backup/profile-state-pre-migration-backup'
 import { runProfileStateBackupWorker } from '../backup/profile-state-backup-worker'
@@ -77,11 +78,10 @@ export async function createLiveProfileStateStore(
       console.error('[persistence] Skipping layout repairs at load until the profile copy succeeds')
     }
     const protectedSecrets = new ProtectedSecretPersistence()
-    const hydratedParsed = await hydrateProfileSecretsForLoad(
-      protectedSecrets,
-      parsed,
-      serializedState
-    )
+    const [settingsOverlay, hydratedParsed] = await Promise.all([
+      loadSettingsOverlay(),
+      hydrateProfileSecretsForLoad(protectedSecrets, parsed, serializedState)
+    ])
     const initialAuthorityState =
       initial.takeParsedState || hydratedParsed !== undefined
         ? { authority, takeParsedState: () => hydratedParsed }
@@ -89,6 +89,7 @@ export async function createLiveProfileStateStore(
     return {
       ...prepared,
       store: new Store({
+        settingsOverlay,
         dataFile: options.dataFile,
         storageAuthority: options.storageAuthority,
         initialHomeProject:

@@ -47,14 +47,15 @@ export function NativeChatModelPresets({
       return
     }
     setApplying(true)
+    let applied = false
     try {
-      if (await session.apply(preset)) {
-        return
-      }
+      applied = await session.apply(preset)
     } catch {
       // A previous option may already have been accepted.
-    } finally {
-      setApplying(false)
+    }
+    setApplying(false)
+    if (applied) {
+      return
     }
     toast.error(
       t(

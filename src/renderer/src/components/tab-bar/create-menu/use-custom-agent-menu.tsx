@@ -62,7 +62,7 @@ export function useCustomAgentMenu(
     kind: 'custom-agent',
     label: a.label,
     id: a.id,
-    keywords: ['agent', firstExecutableToken(a.command)]
+    keywords: [t('agents.custom.keyword', 'agent'), firstExecutableToken(a.command)]
   }))
   const launch = (id: string) => {
     const agent = agents.find((a) => a.id === id)

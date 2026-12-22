@@ -105,9 +105,8 @@ export default function ArchivedWorktreeChatPreviewDialog(): React.JSX.Element |
         notice: 'source-unavailable',
         error: error instanceof Error ? error.message : String(error)
       })
-    } finally {
-      setLoading(false)
     }
+    setLoading(false)
   }, [entry])
 
   useEffect(() => {
@@ -129,13 +128,9 @@ export default function ArchivedWorktreeChatPreviewDialog(): React.JSX.Element |
         return
       }
       setResuming(true)
-      try {
-        await continueArchivedWorktreeChat(entry, mode, {
-          preloadedMessages: transcript?.messages
-        })
-      } finally {
-        setResuming(false)
-      }
+      await continueArchivedWorktreeChat(entry, mode, {
+        preloadedMessages: transcript?.messages
+      }).finally(() => setResuming(false))
     },
     [entry, resuming, transcript?.messages]
   )

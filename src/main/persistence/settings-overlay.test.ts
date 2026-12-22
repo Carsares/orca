@@ -2,6 +2,7 @@ import { it, expect, vi } from 'vitest'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync, unlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { loadSettingsOverlay } from './loading-store/profile-preferences/settings-overlay'
 import { closeTestStores, createStore, testState, writeDataFile } from './persistence-test-harness'
 
 it('keeps dotfile overrides out of SQLite across a full settings write and restart', async () => {
@@ -24,7 +25,7 @@ it('keeps dotfile overrides out of SQLite across a full settings write and resta
         githubToken: 'unsafe'
       })
     )
-    const store = createStore()
+    const store = createStore({ settingsOverlay: await loadSettingsOverlay() })
     expect(store.getSettings()).toMatchObject({ theme: 'dark', terminalFontSize: 17 })
     expect(JSON.stringify(store.getSettings())).not.toContain('unsafe')
     const next = await store.updateSettingsAndFlush({
@@ -34,7 +35,9 @@ it('keeps dotfile overrides out of SQLite across a full settings write and resta
     expect(next.theme).toBe('dark')
     await closeTestStores()
     unlinkSync(path)
-    expect(createStore().getSettings()).toMatchObject({ theme: 'light', terminalFontSize: 19 })
+    expect(
+      createStore({ settingsOverlay: await loadSettingsOverlay() }).getSettings()
+    ).toMatchObject({ theme: 'light', terminalFontSize: 19 })
   } finally {
     vi.unstubAllEnvs()
     await closeTestStores()

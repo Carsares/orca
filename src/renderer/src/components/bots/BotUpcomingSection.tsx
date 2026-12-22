@@ -119,29 +119,32 @@ export function BotUpcomingSection({
   const [dialogId, setDialogId] = useState(0)
   const [target, setTarget] = useState<DeleteTarget | null>(null)
   const [dontAskAgain, setDontAskAgain] = useState(false)
-  const savedByRow = useRef(new Map<string, AutomationEnabledOverride>())
+  const [savedByRow, setSavedByRow] = useState(() => new Map<string, AutomationEnabledOverride>())
   const [startingRows, setStartingRows] = useState<ReadonlySet<string>>(new Set())
   useLayoutEffect(() => {
     const currentKeys = new Set(rows.map((row) => row.key))
-    for (const key of savedByRow.current.keys()) {
-      if (!currentKeys.has(key)) {
-        savedByRow.current.delete(key)
-      }
-    }
-  }, [rows])
-  useLayoutEffect(() => {
-    const currentKeys = new Set(rows.map((row) => row.key))
+    setSavedByRow((current) => {
+      const next = new Map([...current].filter(([key]) => currentKeys.has(key)))
+      return next.size === current.size ? current : next
+    })
     setStartingRows((current) => {
       const next = new Set([...current].filter((key) => currentKeys.has(key)))
       return next.size === current.size ? current : next
     })
   }, [rows])
   const commitSaved = useCallback((rowKey: string, saved: AutomationEnabledOverride | null) => {
-    if (saved) {
-      savedByRow.current.set(rowKey, saved)
-    } else {
-      savedByRow.current.delete(rowKey)
-    }
+    setSavedByRow((current) => {
+      if ((current.get(rowKey) ?? null) === saved) {
+        return current
+      }
+      const next = new Map(current)
+      if (saved) {
+        next.set(rowKey, saved)
+      } else {
+        next.delete(rowKey)
+      }
+      return next
+    })
   }, [])
   const membership = useBotAutomationMembership(bot, hasConnectorNeed)
   const membershipAtCommit = useRef(membership)
@@ -182,7 +185,7 @@ export function BotUpcomingSection({
     }
     // The route's authority is the current read's, so this is the owner its row shows saves for.
     const owner = overrideOwner(route)
-    const saved = ownedOverride(savedByRow.current.get(route.rowKey) ?? null, owner)
+    const saved = ownedOverride(savedByRow.get(route.rowKey) ?? null, owner)
     const intent: BotAutomationFocusIntent = {
       ...route,
       saved,
@@ -267,7 +270,7 @@ export function BotUpcomingSection({
         deletion.authority.kind === 'environment-unavailable',
       request: () => request(row),
       owner,
-      saved: owner ? ownedOverride(savedByRow.current.get(row.key) ?? null, owner) : null,
+      saved: owner ? ownedOverride(savedByRow.get(row.key) ?? null, owner) : null,
       starting: startingRows.has(row.key),
       setStarting: (starting) => {
         setStartingRows((current) => {

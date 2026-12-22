@@ -3524,6 +3524,19 @@
     "openIn": {
       "labelRequired": "Enter a menu label to save this app.",
       "commandRequired": "Enter a terminal command to save this app."
+    },
+    "portable": {
+      "apply": "Apply",
+      "export": "Export",
+      "help": "Transfer appearance, editor and terminal preferences as JSON. Accounts, credentials and commands stay on this device.",
+      "import": "Import",
+      "invalid": "Choose a valid Orca preferences JSON file.",
+      "merge": "Only the preferences listed below will change.",
+      "review": "Apply these preferences?",
+      "saveError": "Could not export preferences.",
+      "saveFailed": "Could not save preferences.",
+      "success": "Preferences imported.",
+      "title": "Portable preferences"
     }
   },
   "menu": {
@@ -28180,7 +28193,10 @@
     "delete": "Delete",
     "close": "Close",
     "save": "Save",
-    "undo": "Undo"
+    "undo": "Undo",
+    "edit": "Edit",
+    "name": "Name",
+    "remove": "Remove"
   },
   "terminal": {
     "codexRestart": {
@@ -36515,5 +36531,31 @@
       "readOnlyFooter": "Read-only archive preview. Continuing keeps this archive entry.",
       "messageCount": "{{count}} message(s)"
     }
+  },
+  "agents": {
+    "custom": {
+      "add": "Add terminal agent",
+      "command": "Launch command",
+      "group": "Custom terminal agents",
+      "help": "Enter a trusted shell command to run on the workspace host. Enter prompts in the agent after it starts.",
+      "invalid": "Use a unique name, a single-line command and an optional executable name without a path.",
+      "notDetected": "Not detected",
+      "probe": "Executable to detect (optional)",
+      "remove": "Remove custom agent?",
+      "shortcut": "New Agent shortcut",
+      "title": "Custom terminal agent",
+      "keyword": "agent"
+    }
+  },
+  "mail": {
+    "receipt": {
+      "done": "Done",
+      "seen": "Seen",
+      "working": "Working"
+    }
+  },
+  "quickCommands": {
+    "copyProject": "Copy to my commands",
+    "projectLabel": "orca.yaml · {{label}}"
   }
 }

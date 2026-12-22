@@ -1,4 +1,3 @@
-import { loadSettingsOverlay } from './settings-overlay'
 import type { OnboardingProgress } from '../../../../shared/orca-profiles/persisted-ui-state-types'
 import { normalizeFeatureTipIds } from '../../../../shared/feature-education/feature-tips'
 import { DEFAULT_STATUS_BAR_ITEMS } from '../../../../shared/status-bar/status-bar-defaults'
@@ -38,7 +37,6 @@ type ProfilePreferencesContext = {
   runtime: ProfilePreferencesRuntime
   scheduling: WriteSchedulingOperations
   switchWrites: SwitchWrites
-  overlay: ReturnType<typeof loadSettingsOverlay>
 }
 
 export class ProfilePreferences {
@@ -48,14 +46,13 @@ export class ProfilePreferences {
     this[profilePreferencesContext] = {
       runtime,
       scheduling,
-      overlay: loadSettingsOverlay(),
       switchWrites: {}
     }
   }
 
   getSettings(): GlobalSettings {
-    const { runtime, overlay } = this[profilePreferencesContext]
-    return overlay?.apply(runtime.state.settings) ?? runtime.state.settings
+    const { runtime } = this[profilePreferencesContext]
+    return runtime.settingsOverlay?.apply(runtime.state.settings) ?? runtime.state.settings
   }
 
   onSettingsChanged(
@@ -80,9 +77,9 @@ export class ProfilePreferences {
     updates: Partial<GlobalSettings>,
     options: { notifyListeners?: boolean; originWebContentsId?: number } = {}
   ): GlobalSettings {
-    const { runtime, scheduling, switchWrites, overlay } = this[profilePreferencesContext]
+    const { runtime, scheduling, switchWrites } = this[profilePreferencesContext]
     const ui = runtime.state.ui
-    updates = overlay?.writable(updates) ?? updates
+    updates = runtime.settingsOverlay?.writable(updates) ?? updates
     updateSettingsOperation(
       {
         state: runtime.state,
@@ -109,8 +106,8 @@ export class ProfilePreferences {
       shouldUpdate?: (current: GlobalSettings) => boolean
     } = {}
   ): Promise<GlobalSettings> {
-    const { runtime, switchWrites, overlay } = this[profilePreferencesContext]
-    updates = overlay?.writable(updates) ?? updates
+    const { runtime, switchWrites } = this[profilePreferencesContext]
+    updates = runtime.settingsOverlay?.writable(updates) ?? updates
     let changed: [string, unknown][] = []
     const enablingRail =
       updates.experimentalAppRail === true && updates.experimentalActivityCenter === true

@@ -15,6 +15,7 @@ export type ProfilePreferencesRuntime = Pick<
   | 'writesFrozen'
   | 'protectedSecrets'
   | 'runDurableMutation'
+  | 'settingsOverlay'
   | 'settingsChangeListeners'
   | 'state'
   | 'uiChangeListeners'

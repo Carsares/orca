@@ -381,6 +381,7 @@ describe('a launch counts as taken once its agent has the prompt', () => {
     let lookingUp = false
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a new-workspace launch and its setup lookup read only these
     const runtime = {
+      requireStore: () => store,
       createManagedWorktree: async (args: {
         onStartupPromptCarry?: (carried: boolean) => void
       }) => {

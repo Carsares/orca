@@ -1,3 +1,4 @@
+import { useTranslate } from '@/i18n/use-translate'
 import { useCallback, useEffect, useState } from 'react'
 import { confirmScriptContent } from '@/runtime/repo-hooks/hook-script-confirmation'
 import {
@@ -49,6 +50,7 @@ export function useProjectQuickCommands(
   repoId: string | null,
   worktreeId?: string
 ) {
+  const t = useTranslate()
   const repo = useAppStoreKey('repos', (repos) =>
     repos.find((r) => r.id === repoId && getRepoExecutionHostId(r) === host && !isFolderRepo(r))
   )
@@ -84,7 +86,9 @@ export function useProjectQuickCommands(
           const base = {
             id: `orca-yaml:${index}-${encodeURIComponent(row.label).slice(0, 48)}`,
             scope,
-            label: `orca.yaml · ${row.label.slice(0, 60)}`
+            label: t('quickCommands.projectLabel', 'orca.yaml · {{label}}', {
+              label: row.label.slice(0, 60)
+            })
           }
           let command: Shared
           if (row.action === 'agent-prompt') {
@@ -146,7 +150,7 @@ export function useProjectQuickCommands(
     return () => {
       active = false
     }
-  }, [repo, host, worktreeId, revision])
+  }, [repo, host, worktreeId, revision, t])
   return {
     commands:
       repo && snapshot?.repo === repo && snapshot.worktreeId === worktreeId

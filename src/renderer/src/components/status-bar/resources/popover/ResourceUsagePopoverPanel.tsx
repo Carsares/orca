@@ -1,3 +1,4 @@
+// @protected-copy scope=file
 import { HeavyCommandPanel } from '../../../host-workloads/HeavyCommandPanel'
 import { LOCAL_SETTINGS_HOST_SCOPE } from '../../../settings/host-scope/settings-host-scope'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'

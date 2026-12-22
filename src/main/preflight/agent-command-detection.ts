@@ -9,7 +9,7 @@ import {
 import { findCommandsOnLocalPath } from '../ipc/command-path/command-path-resolver'
 import { buildLocalPreflightEnv } from '../ipc/preflight/preflight-local-env'
 import { withWindowsDiscoveryPath } from '../pty/environment/windows-app-path'
-import { readGuestWindowsDriveMounts } from '../wsl/filesystem/wsl-guest-windows-drive-path'
+import { readGuestWindowsDriveMountsAsync } from '../wsl/filesystem/wsl-guest-windows-drive-path'
 import { hasPathSeparatorToken } from '../../shared/agent-launch/installation/managed-agent-command-token'
 
 export async function detectAgentCommandsOnHost(
@@ -33,16 +33,16 @@ export async function detectAgentCommandsOnHost(
     options.useCachedPathOnly && hasCachedPersistedWindowsPath()
       ? { useCachedWindowsPathOnly: true }
       : undefined
+  const guestMounts = await readGuestWindowsDriveMountsAsync()
   // Bounded directory scans avoid repeated probes for missing commands (#34636).
   const onPathCommands = await findCommandsOnLocalPath(commands, {
-    env: withWindowsDiscoveryPath(await buildLocalPreflightEnv(undefined, envOptions))
+    env: withWindowsDiscoveryPath(await buildLocalPreflightEnv(guestMounts, envOptions))
   })
   // A path was already checked directly; the install-dir fallback would count any absolute path as found.
   const missedCommands = commands.filter(
     (cmd) => !onPathCommands.has(cmd) && !hasPathSeparatorToken(cmd)
   )
   // Resolve cold-GUI install dirs once; use the same WSL-filtered PATH while retaining process PATH elsewhere.
-  const guestMounts = readGuestWindowsDriveMounts()
   // The batch includes the fallback's PATH normalization and Windows executable names.
   const installDirCommands = await detectCommandsInInstallDirs(
     missedCommands,
