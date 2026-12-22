@@ -212,7 +212,7 @@ async function parseCompressedCodexUsageFile(
     let corrupt = false
     const raw = createReadStream(filePath)
     // Uncapped like the plain path: line streaming bounds memory, and a cap would drop big rollouts.
-    const decoded = zstdTranscriptStream(raw)
+    const decoded = zstdTranscriptStream(raw, Infinity, 256 * 1024)
     try {
       await visitCompressedUsageLines(decoded, (line) => {
         const parsed = parseCodexUsageRecord(line, context)
