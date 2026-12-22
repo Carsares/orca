@@ -388,6 +388,9 @@ const NOT_LAYOUT_WRITES = new Set([
   'terminal.multiplex',
   'terminal.subscribeClaudeAgentViews',
   'terminal.viewClaudeAgent',
+  // A pane's prompt queue lives beside the layout and never changes it.
+  'terminal.subscribePromptQueues',
+  'terminal.updatePromptQueue',
   // Pane processes, input and viewport: the layout holds the pane either way; frames show starts.
   'layout.reopenHeldPanes',
   'layout.startWslHeldPanes',
@@ -407,6 +410,7 @@ const NOT_LAYOUT_WRITES = new Set([
   'terminal.setViewerColors',
   // Chat conversation reads, messages, approvals and options: no tab placement.
   'agentSession.accountUsage',
+  'agentSession.compactionRecap',
   'agentSession.acknowledgeAttention',
   'agentSession.agents',
   'agentSession.approveAutoReviewDenial',
@@ -465,6 +469,7 @@ const NOT_LAYOUT_WRITES = new Set([
   'agentSession.skipAsyncQuestions',
   'agentSession.threadGoal',
   'agentSession.toolCaller',
+  'agentSession.turnDiffBounds',
   'agentSession.unsubscribe'
 ])
 

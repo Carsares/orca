@@ -310,6 +310,19 @@
       "existingWhy": "{{distro}} already runs as a host, so Git, files and terminals run natively in Linux instead of across the Windows file share.",
       "existingAccept": "Add on host"
     },
+    "importedChats": {
+      "import": "Import local chats",
+      "title": "Imported chats",
+      "hint": "Show local Codex, Claude Code and Antigravity conversations by project. Click a chat to resume it.",
+      "refresh": "Refresh imported chats",
+      "loading": "Looking for local chats…",
+      "empty": "No local Codex, Claude Code or Antigravity chats found.",
+      "moreChats": "Show more chats",
+      "moreProjects": "Show more projects",
+      "scanAll": "Scan all local chats",
+      "newCli": "New CLI",
+      "unavailable": "The original workspace is unavailable. Open it in Orca to resume this chat."
+    },
     "hiddenProjects": {
       "hidden": "{{name}} hidden",
       "hiddenDescription": "Its terminals and agents keep running. Show it again from Hidden projects below the list.",
@@ -10526,6 +10539,10 @@
           "environment": "Couldn’t start the naming agent",
           "emptyName": "The agent returned no usable name",
           "unknown": "The naming agent hit an error"
+        },
+        "ProviderAppChatRow": {
+          "transcriptMissing": "Orca could not find this chat’s transcript on disk.",
+          "noWorkspace": "Add a workspace for this project before opening its chats."
         }
       },
       "shared": {
@@ -18318,12 +18335,15 @@
             "agent": "Agent",
             "resetView": "Reset view",
             "hideEmptySessions": "Hide empty sessions",
+            "hideAutomationAndArchived": "Hide automation & archived",
             "workspaceScope": "Workspace",
             "projectScope": "Project",
             "currentProjectLower": "current project",
             "project": "Project",
             "hostScopeAriaLabel": "Session History host: {{value0}}",
-            "host": "Host"
+            "host": "Host",
+            "bookmarksScope": "Bookmarks",
+            "bookmarkedSessionsLower": "bookmarked sessions"
           },
           "AiVaultSessionDetails": {
             "latestTurns": "Latest turns",
@@ -20587,6 +20607,8 @@
           "stagedDiff": "{{name}} (staged diff)",
           "branchDiff": "{{name}} (branch diff)",
           "commitDiff": "{{name}} (commit diff)",
+          "turnDiff": "{{name}} (turn diff)",
+          "sinceTurnDiff": "{{name}} (since turn)",
           "diff": "{{name}} (diff)",
           "preview": "{{name}} (preview)",
           "allChanges": "All Changes",
@@ -23493,6 +23515,8 @@
         "hide": "Hide",
         "hidden": "Orca won't show turn diffs anymore",
         "showDiff": "Show diff: {{path}}",
+        "openTurnDiff": "Open turn diff",
+        "openTurnDiffCopy": "This turn's diff, or the current version when that diff is unavailable",
         "deleted": "Deleted"
       },
       "receipt": {
@@ -23564,6 +23588,12 @@
         "changedFromCli": "Changed from the command line · {{when}}",
         "changedInChat": "Changed in this chat · {{when}}",
         "changedAt": "Changed · {{when}}",
+        "recapFailed": "Recap failed. Retrying uses another request and may incur charges.",
+        "recapTitle": "Codex reconstruction",
+        "recapLoading": "Codex is reconstructing the context…",
+        "recapRetry": "Try again",
+        "askCodexRecap": "See what Codex remembers",
+        "recapHint": "Uses one additional model request that may incur charges. Includes later messages.",
         "compactionTokens": "{{before}} → {{after}} tokens",
         "compactionTokensBefore": "from {{before}} tokens",
         "compactionTokensAfter": "now {{after}} tokens"
@@ -28072,6 +28102,43 @@
     },
     "errors": {
       "runtimeHostsUnavailable": "Runtime hosts are unavailable."
+    },
+    "bookmarks": {
+      "removed": "Bookmark removed",
+      "undo": "Undo",
+      "remove": "Remove Bookmark",
+      "add": "Add Bookmark",
+      "emptyTitle": "No bookmarked sessions",
+      "emptyDescription": "Hover a session and click its bookmark to keep it here.",
+      "notFoundTitle": "Bookmarked sessions not found",
+      "notFoundDescription": "They may be on a host that is offline or filtered out, or deleted.",
+      "bookmarked": "Bookmarked",
+      "addFailed": "Couldn't bookmark this session.",
+      "removeFailed": "Couldn't remove this bookmark.",
+      "limitReached": "You have reached the bookmark limit. Remove a bookmark to add another.",
+      "loadFailedTitle": "Couldn't load bookmarks",
+      "loadFailedDescription": "Check the connection to this host, then try again.",
+      "retry": "Try again",
+      "unavailableTitle": "Bookmarks need a newer host",
+      "unavailableDescription": "Update Orca on the computer this client is paired with to bookmark sessions.",
+      "paletteTitle": "Toggle Bookmark for This Chat",
+      "paletteDescription": "Keep the active chat in Session History’s Bookmarks, or remove it.",
+      "noSavedConversation": "This chat has no saved conversation in Session History yet.",
+      "addNote": "Add Note…",
+      "editNote": "Edit Note…",
+      "noteTitle": "Bookmark note",
+      "noteLabel": "Note",
+      "notePlaceholder": "Why you kept this session",
+      "noteCancel": "Cancel",
+      "noteSave": "Save",
+      "noteFailed": "Couldn't save the note.",
+      "noteNeedsNewerHost": "Update Orca on the computer this client is paired with to add notes.",
+      "verbs": {
+        "bookmark": "bookmark",
+        "bookmarkChat": "bookmark chat",
+        "unbookmark": "remove bookmark",
+        "save": "save chat"
+      }
     }
   },
   "common": {
@@ -28248,6 +28315,60 @@
       "failedDescription": "Turn it on in Settings."
     },
     "inputAriaLabel": "Terminal input",
+    "promptQueue": {
+      "refused": {
+        "failed": "The queue did not answer. Try again.",
+        "noAgent": "Start Claude Code or Codex in this pane to queue prompts",
+        "unsupportedAgent": "The prompt queue works with Claude Code and Codex",
+        "noTerminal": "This pane has no running terminal",
+        "tooLong": "This prompt is too long to queue",
+        "full": "The queue holds up to 50 prompts",
+        "locked": "That prompt is already being sent or needs a check first",
+        "notFound": "That prompt is no longer in the queue",
+        "emptyText": "Type a prompt or command first"
+      },
+      "title": "Prompt queue",
+      "draftKept": "draft kept",
+      "resume": "Resume",
+      "pause": "Pause",
+      "inputLabel": "Add to prompt queue",
+      "placeholder": "Prompt or /command · Enter to queue · Shift+Enter for a new line",
+      "add": "Add",
+      "editLabel": "Edit queued prompt",
+      "cancelEdit": "Cancel",
+      "saveEdit": "Save",
+      "sending": "Sending",
+      "running": "Sent · running",
+      "resolveSent": "Sent, remove",
+      "resolveNotSent": "Not sent, requeue",
+      "copy": "Copy",
+      "delete": "Delete",
+      "edit": "Edit",
+      "moveToFront": "Move to front",
+      "status": {
+        "unsavedEdit": "You have an unsaved edit",
+        "paused": "Paused. You can still add and edit.",
+        "stopped": "The turn was stopped. Check the terminal, then resume.",
+        "uncertain": "Check whether the first prompt was sent",
+        "bindingLost": "The agent session ended. Its prompts can be copied or deleted.",
+        "commandNeedsInput": "The command is waiting for you in the terminal. Resume when done.",
+        "disconnected": "The terminal disconnected. Check it, then resume.",
+        "agentBusy": "Waiting for the current turn to finish",
+        "approval": "Waiting for you to respond in the terminal",
+        "draft": "The terminal has unsent text",
+        "editing": "Save or cancel the edit to continue",
+        "notReady": "Waiting for the agent to be ready",
+        "agentUnrecognized": "Waiting to recognize the agent",
+        "queued": "Queued",
+        "idle": "Prompts run one at a time, each after the last one finishes"
+      },
+      "uncertain": {
+        "submitWithheld": "The text is in the agent’s input, but Enter was held back",
+        "stillInComposer": "The text stayed in the agent’s input after Enter",
+        "noResponse": "Nothing changed on screen after Enter",
+        "unknown": "The terminal may or may not have received it"
+      }
+    },
     "close": {
       "queuedTitle": "Stop work in these tabs?",
       "stopAll": "Stop all {{total}} tabs",
@@ -30085,7 +30206,8 @@
       "pageSearch": "Search this page",
       "editorNavigateBack": "Navigate back",
       "editorNavigateForward": "Navigate forward",
-      "editorGoToSymbolInWorkspace": "Go to symbol in workspace"
+      "editorGoToSymbolInWorkspace": "Go to symbol in workspace",
+      "terminalTogglePromptQueue": "Show / hide prompt queue"
     },
     "group": {
       "global": "Global",
@@ -36316,6 +36438,54 @@
       "workers": "workers",
       "heavy": "heavy",
       "concurrency": "concurrency"
+    }
+  },
+  "archivedWorktreeChats": {
+    "deleteDialog": {
+      "keepCheckbox": "Keep {{count}} native chat(s) in project archive"
+    },
+    "sidebar": {
+      "groupTitle": "Archived chats",
+      "resumedBadge": "Resumed",
+      "resumedBadgeTitle": "Continued before"
+    },
+    "menu": {
+      "viewHistory": "View history",
+      "continueChat": "Continue chat",
+      "removeFromArchive": "Remove from archive"
+    },
+    "resume": {
+      "inNewWorktreeDefault": "In new worktree (default)",
+      "inPrimaryWorkspace": "In primary workspace",
+      "inCurrentWorktree": "In current worktree",
+      "currentDisabledNoActive": "No active worktree selected",
+      "currentDisabledHostMismatch": "Active worktree is on a different host",
+      "currentDisabledProjectMismatch": "Active worktree belongs to another project",
+      "primaryDisabledMissing": "Primary workspace is unavailable on this host",
+      "primaryUnavailable": "Primary workspace is not available on this host.",
+      "currentUnavailable": "Select an active worktree in the same project and host first.",
+      "createWorktreeFailed": "Could not create a new worktree for continuing this chat.",
+      "fallbackDraftApplied": "Direct resume is unavailable for this archived session. History context has been placed in the new chat composer.",
+      "fallbackLaunchFailed": "Could not open a new chat tab in the target workspace."
+    },
+    "preview": {
+      "roleUser": "You",
+      "roleAssistant": "Assistant",
+      "roleSystem": "System",
+      "thinkingLabel": "Reasoning",
+      "toolCallsCount": "{{count}} tool call(s)",
+      "archivedAt": "Archived {{time}}",
+      "continueChat": "Continue chat",
+      "continueOptions": "Choose continue destination",
+      "enterWide": "Expand width",
+      "exitWide": "Default width",
+      "loading": "Loading conversation history…",
+      "remoteFallbackNotice": "Full history lives on the remote host. Showing saved summary preview.",
+      "localFallbackNotice": "Original conversation file is unavailable. Showing saved summary preview.",
+      "retry": "Retry",
+      "empty": "No archived messages could be loaded for this conversation.",
+      "readOnlyFooter": "Read-only archive preview. Continuing keeps this archive entry.",
+      "messageCount": "{{count}} message(s)"
     }
   }
 }

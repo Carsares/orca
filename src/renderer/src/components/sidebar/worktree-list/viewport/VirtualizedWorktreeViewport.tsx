@@ -10,7 +10,7 @@ import { useWorktreeListScrollToTop } from './use-scroll-to-top'
 import { WorktreeListScrollToTopButton } from './WorktreeListScrollToTopButton'
 import { renderWorktreeSidebarDropIndicators } from './drop-indicators'
 import { getActiveDescendantOptionId } from '../navigation/active-descendant-option'
-import { useDraggedSubtreeRanges, useLineageRowProjection } from '../listing/lineage-row-projection'
+import { useDraggedSubtreeRanges } from '../listing/lineage-row-projection'
 import { useFolderWorkspacePathStatusRows } from '../listing/use-folder-path-statuses'
 import { useGroupToggleWithScrollAnchor } from './use-group-toggle'
 import { usePrimaryActiveWorktreeRow } from '../navigation/use-active-row'
@@ -22,7 +22,6 @@ import { useWorktreeDragRuntime } from '../drag/use-runtime'
 import { useWorktreeDragSession } from '../drag/use-session'
 import { useWorktreeDocumentDrop } from '../drag/use-document-drop'
 import { useWorktreeLineageDropCommit } from '../drag/use-lineage-drop-commit'
-import { withKeyboardPreview } from '../navigation/use-keyboard'
 import type { SidebarKeyboardPreview } from '../navigation/sidebar-keyboard-cycle-state'
 import { useWorktreeRowGeometry } from './use-row-geometry'
 import { useWorktreeListVirtualizer, type WorktreeListVirtualizer } from './use-virtualizer'
@@ -37,6 +36,7 @@ import { useRepoHeaderProjectActions } from './use-repo-header-project-actions'
 import { renderWorktreeVirtualRows } from '../rows/virtual-row-dispatch'
 import { selectDrawnWorktreeCardStyle } from '@/store/appearance/worktree-card-style'
 import { useWindowOwnershipIndex } from '@/lib/workspace/ownership/window-ownership-index'
+import { useWorktreeRowsWithArchivedChats } from '@/features/archived-worktree-chats/use-worktree-rows-with-archived-chats'
 
 const EMPTY_HOST_OPTIONS: NonNullable<VirtualizedWorktreeViewportProps['hostOptions']> = []
 
@@ -96,17 +96,8 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
   const { markDirectScrollInput } = scrollSuppression
   const programmaticScrollMarks = useMemo(() => createProgrammaticScrollMarks(), [])
 
-  const rowProps = useMemo(
-    () => withKeyboardPreview(props, keyboardPreview),
-    [keyboardPreview, props]
-  )
-
-  const renderRows = rows
-  const { projection, activeFamilyRoots, firstHeaderIndex } = useLineageRowProjection({
-    ...rowProps,
-    newCardStyle,
-    newCardStyleV2
-  })
+  const { rowProps, renderRows, projection, activeFamilyRoots, firstHeaderIndex } =
+    useWorktreeRowsWithArchivedChats(props, keyboardPreview, newCardStyle, newCardStyleV2)
 
   const headerDrag = useWorktreeSidebarHeaderDrag({
     rows,
@@ -131,9 +122,13 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
     scrollOffsetRef,
     programmaticScrollMarks
   })
-  const rowGeometry = useWorktreeRowGeometry({ rows, projection, virtualization, scrollRef })
-
-  const session = useWorktreeDragSession({ rows, scrollRef, geometry: rowGeometry })
+  const rowGeometry = useWorktreeRowGeometry({
+    rows: renderRows,
+    projection,
+    virtualization,
+    scrollRef
+  })
+  const session = useWorktreeDragSession({ rows: renderRows, scrollRef, geometry: rowGeometry })
   const lineageDrop = useWorktreeLineageDropCommit({
     repoMap,
     worktreeMap,

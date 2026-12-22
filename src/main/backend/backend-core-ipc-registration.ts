@@ -1,3 +1,4 @@
+import type { AiVaultLocalSessionChange } from '../../shared/ai-vault/contracts/ai-vault-session-deletion'
 import {
   BACKEND_CORE_IPC_INVOKE_CHANNELS,
   type BackendCoreIpcHostSendChannel
@@ -28,6 +29,7 @@ import type { Store } from '../persistence/loading-store/store'
 import { bindAgentAwakeToHookStatus } from '../power/agent-awake-hook-status-binding'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { registerLazyBackendIpcGroup } from './backend-core-ipc-host'
+import { registerProviderAppChatsHandler } from '../ipc/ai-vault/provider-app-chats-handler'
 import type { BackendExposedCoreServices } from './core-runtime'
 import type { BackendServiceCleanup } from './service-composition'
 
@@ -210,7 +212,12 @@ export function registerBackendCoreIpcHandlers(opts: RegisterBackendCoreIpcOptio
     getAdditionalCodexHomePaths: services.getAdditionalCodexHomePaths,
     getFolderWorkspacePathsById
   })
-  configureRemoteAiVaultSessionDelete({ removePath })
+  const onLocalSessionDeleted: AiVaultLocalSessionChange = (reason) => {
+    if (hasLiveDesktopRenderer()) {
+      hostSend(null, 'aiVault:localSessionDeleted', reason ? [reason] : [])
+    }
+  }
+  configureRemoteAiVaultSessionDelete({ removePath, onLocalSessionDeleted })
   registerLazyBackendIpcGroup(registrar, channelsByPrefix('aiVault:'), async (ipc) => {
     const [vault, search, del, scanner, searchCall] = await Promise.all([
       import('../ipc/ai-vault/ai-vault'),
@@ -231,6 +238,7 @@ export function registerBackendCoreIpcHandlers(opts: RegisterBackendCoreIpcOptio
       {
         getUserDataPath: () => userDataPath,
         removePath,
+        onLocalSessionDeleted,
         broadcastScanProgress: (update) => {
           if (hasLiveDesktopRenderer()) {
             hostSend(null, 'aiVault:scanProgress', [update])
@@ -256,6 +264,7 @@ export function registerBackendCoreIpcHandlers(opts: RegisterBackendCoreIpcOptio
       },
       ipc
     )
+    registerProviderAppChatsHandler(ipc)
     del.configureRuntimeAiVaultSessionDelete((envId, args) =>
       scanner.deleteRuntimeAiVaultSession(userDataPath, envId, args)
     )

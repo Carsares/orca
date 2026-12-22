@@ -19399,6 +19399,8 @@
           "stagedDiff": "{{name}}（已暂存的差异）",
           "branchDiff": "{{name}}（分支差异）",
           "commitDiff": "{{name}}（提交差异）",
+          "turnDiff": "{{name}}（本轮差异）",
+          "sinceTurnDiff": "{{name}}（本轮以来）",
           "diff": "{{name}}（差异）",
           "preview": "{{name}}（预览）",
           "allChanges": "所有更改",
@@ -22709,6 +22711,8 @@
         "showMoreFiles": "再显示 {{count}} 个文件",
         "deleted": "已删除",
         "showDiff": "显示差异：{{path}}",
+        "openTurnDiff": "打开本轮差异",
+        "openTurnDiffCopy": "本轮的差异；该差异不可用时打开当前版本",
         "changedFiles_one": "{{count}} 个已更改的文件"
       },
       "receipt": {
@@ -26980,6 +26984,19 @@
       "existingWhy": "{{distro}} 已作为主机运行，因此 Git、文件和终端将在 Linux 中原生运行，而不是通过 Windows 文件共享",
       "existingAccept": "添加到主机"
     },
+    "importedChats": {
+      "import": "导入本机对话",
+      "title": "已导入的对话",
+      "hint": "按项目显示本机 Codex、Claude Code 和 Antigravity 的对话。点击对话即可继续。",
+      "refresh": "刷新已导入的对话",
+      "loading": "正在查找本机对话…",
+      "empty": "未找到本机 Codex、Claude Code 或 Antigravity 对话。",
+      "moreChats": "显示更多对话",
+      "moreProjects": "显示更多项目",
+      "scanAll": "扫描全部本地对话",
+      "newCli": "新 CLI 对话",
+      "unavailable": "原工作区不可用。请先在 Orca 中打开原工作区，再继续此对话。"
+    },
     "hiddenProjects": {
       "hidden": "已隐藏 {{name}}",
       "hiddenDescription": "其终端和智能体会继续运行，可在列表下方的“已隐藏的项目”中重新显示",
@@ -28511,6 +28528,60 @@
       "gotIt": "知道了"
     },
     "inputAriaLabel": "终端输入",
+    "promptQueue": {
+      "refused": {
+        "failed": "队列没有响应，请重试。",
+        "noAgent": "在此窗格中启动 Claude Code 或 Codex 后才能排队",
+        "unsupportedAgent": "Prompt 队列支持 Claude Code 和 Codex",
+        "noTerminal": "此窗格没有正在运行的终端",
+        "tooLong": "这条内容太长，无法加入队列",
+        "full": "队列最多容纳 50 条",
+        "locked": "这一条正在发送，或需要先核对",
+        "notFound": "这一条已不在队列中",
+        "emptyText": "先输入 Prompt 或命令"
+      },
+      "title": "Prompt 队列",
+      "draftKept": "已保留草稿",
+      "resume": "恢复",
+      "pause": "暂停",
+      "inputLabel": "加入 Prompt 队列",
+      "placeholder": "Prompt 或 /命令 · Enter 入队 · Shift+Enter 换行",
+      "add": "加入",
+      "editLabel": "编辑待发项",
+      "cancelEdit": "取消",
+      "saveEdit": "保存",
+      "sending": "正在发送",
+      "running": "已发送 · 执行中",
+      "resolveSent": "已发送，移除",
+      "resolveNotSent": "确认未发，重新排队",
+      "copy": "复制",
+      "delete": "删除",
+      "edit": "编辑",
+      "moveToFront": "移到首条",
+      "status": {
+        "unsavedEdit": "有未完成的编辑",
+        "paused": "已暂停，仍可添加和编辑",
+        "stopped": "本轮已停止，请核对终端后恢复",
+        "uncertain": "请核对首条是否已发送",
+        "bindingLost": "原 Agent 会话已结束，其中的条目可复制或删除",
+        "commandNeedsInput": "命令正在终端里等你处理，完成后恢复队列",
+        "disconnected": "终端已断开，请核对后恢复",
+        "agentBusy": "等待当前轮结束",
+        "approval": "等待你在终端中处理",
+        "draft": "终端里有未发内容",
+        "editing": "保存或取消编辑后继续",
+        "notReady": "等待 Agent 就绪",
+        "agentUnrecognized": "正在识别 Agent",
+        "queued": "排队中",
+        "idle": "逐条执行，每条在上一条结束后发送"
+      },
+      "uncertain": {
+        "submitWithheld": "文本已在 Agent 输入行，但回车被扣下",
+        "stillInComposer": "回车后文本仍留在 Agent 输入行",
+        "noResponse": "回车后画面没有任何变化",
+        "unknown": "无法确定终端是否收到"
+      }
+    },
     "close": {
       "queuedTitle": "要停止这些标签页中的工作吗？",
       "stopAll": "停止全部 {{total}} 个标签页",
@@ -29627,7 +29698,8 @@
       "pageSearch": "在此页面中搜索",
       "editorNavigateBack": "后退导航",
       "editorNavigateForward": "前进导航",
-      "editorGoToSymbolInWorkspace": "转到工作区中的符号"
+      "editorGoToSymbolInWorkspace": "转到工作区中的符号",
+      "terminalTogglePromptQueue": "显示/隐藏 Prompt 队列"
     },
     "group": {
       "global": "全局",
@@ -36091,5 +36163,53 @@
   "repoBaseRefPicker": {
     "wslDistroStopped": "WSL 发行版“{{distro}}”未运行。",
     "startAndRetry": "启动并重试"
+  },
+  "archivedWorktreeChats": {
+    "deleteDialog": {
+      "keepCheckbox": "保留 {{count}} 个会话到项目归档"
+    },
+    "sidebar": {
+      "groupTitle": "已归档会话",
+      "resumedBadge": "已续聊",
+      "resumedBadgeTitle": "此前已继续对话"
+    },
+    "menu": {
+      "viewHistory": "查看历史",
+      "continueChat": "继续对话",
+      "removeFromArchive": "从归档移除"
+    },
+    "resume": {
+      "inNewWorktreeDefault": "在新建 Worktree 中继续（默认）",
+      "inPrimaryWorkspace": "在项目主仓中继续",
+      "inCurrentWorktree": "在当前 Worktree 中继续",
+      "currentDisabledNoActive": "当前未选中活跃 Worktree",
+      "currentDisabledHostMismatch": "当前 Worktree 位于不同主机",
+      "currentDisabledProjectMismatch": "当前 Worktree 属于其他项目",
+      "primaryDisabledMissing": "该主机上无可用项目主仓",
+      "primaryUnavailable": "该主机上暂无可用的项目主仓。",
+      "currentUnavailable": "请先选中同一项目与同一主机的活跃 Worktree。",
+      "createWorktreeFailed": "无法创建新 Worktree 以继续此对话。",
+      "fallbackDraftApplied": "该归档会话暂不支持直接续聊，已将历史上下文预填至新对话输入框。",
+      "fallbackLaunchFailed": "无法在目标工作区中打开新的对话标签页。"
+    },
+    "preview": {
+      "roleUser": "你",
+      "roleAssistant": "助手",
+      "roleSystem": "系统",
+      "thinkingLabel": "思考过程",
+      "toolCallsCount": "{{count}} 次工具调用",
+      "archivedAt": "归档于 {{time}}",
+      "continueChat": "继续对话",
+      "continueOptions": "选择继续对话的目标目录",
+      "enterWide": "展开宽屏",
+      "exitWide": "恢复默认宽度",
+      "loading": "正在加载历史对话…",
+      "remoteFallbackNotice": "完整记录位于远程主机，当前展示已保存的摘要预览。",
+      "localFallbackNotice": "原会话文件已不可用，当前展示已保存的摘要预览。",
+      "retry": "重试",
+      "empty": "未能加载该归档会话的历史消息。",
+      "readOnlyFooter": "只读归档预览；继续对话后将保留此归档条目。",
+      "messageCount": "共 {{count}} 条消息"
+    }
   }
 }

@@ -29,7 +29,8 @@ import type { LineageToggleHandler } from '../../workspace-card/identity/worktre
 import {
   renderImportedWorktreesVirtualRow,
   renderNewExternalWorktreesInboxVirtualRow,
-  renderPendingCreationVirtualRow
+  renderPendingCreationVirtualRow,
+  renderProviderAppChatVirtualRow
 } from './notice-rows'
 import { renderWorktreeItemRow, type WorktreeItemRowContext } from './item-row'
 import { LineageGuides } from './lineage-guides'
@@ -37,6 +38,7 @@ import { renderProjectWindowMarkerVirtualRow } from './ProjectWindowMarkerRow'
 import { renderWorktreeSectionHeaderRow } from './SectionHeader'
 import { getCollapsibleSectionHeaderKeys } from './header-event-guards'
 import type { SectionHeaderRowContext } from './section-header-row-context'
+import { renderArchivedChatVirtualRow } from '@/features/archived-worktree-chats/ArchivedChatsSidebarRows'
 import type { WorktreeRowDragState } from '../drag/row-state'
 import type { Translate } from '@/i18n/use-translate'
 
@@ -185,8 +187,24 @@ export function renderWorktreeVirtualRow(
     })
   }
 
+  if (row.type === 'provider-app-chat') {
+    return renderProviderAppChatVirtualRow({
+      row,
+      vItem,
+      measureVirtualRowElement: ctx.measureVirtualRowElement
+    })
+  }
+
   if (row.type === 'project-window-marker') {
     return renderProjectWindowMarkerVirtualRow({
+      row,
+      vItem,
+      measureVirtualRowElement: ctx.measureVirtualRowElement
+    })
+  }
+
+  if (row.type === 'archived-chats-toggle' || row.type === 'archived-chat-item') {
+    return renderArchivedChatVirtualRow({
       row,
       vItem,
       measureVirtualRowElement: ctx.measureVirtualRowElement

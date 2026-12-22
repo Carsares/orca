@@ -1,10 +1,6 @@
 import { normalizeJiraQuickFilterState } from '../../../../../shared/jira/jira-quick-filters'
 import { JiraQuickFilterStateParam } from '../../../../../shared/rpc-contract/jira/jira-quick-filter-params'
-import {
-  normalizeJiraSavedFilterState,
-  mutateJiraSavedFilterState
-} from '../../../../../shared/jira/jira-saved-filters'
-import { JiraSavedFilterMutationParam } from '../../../../../shared/rpc-contract/jira/jira-saved-filter-params'
+import { SAVED_LIST_METHODS } from './client-ui-saved-lists'
 import {
   omitPairingLocalUiFields,
   type PairedUiState
@@ -87,25 +83,7 @@ export const CLIENT_UI_METHODS = [
       return state
     }
   }),
-  defineMethod({
-    name: 'ui.getJiraSavedFilters',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: null,
-    handler: (_params, { runtime }) =>
-      normalizeJiraSavedFilterState(runtime.getUIState().jiraSavedFilterState)
-  }),
-  defineMethod({
-    name: 'ui.mutateJiraSavedFilters',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: JiraSavedFilterMutationParam,
-    handler: (params, { runtime }) => {
-      const state = mutateJiraSavedFilterState(runtime.getUIState().jiraSavedFilterState, params)
-      runtime.updateUIState({ jiraSavedFilterState: state })
-      return state
-    }
-  }),
+  ...SAVED_LIST_METHODS,
   defineMethod({
     name: 'settings.getAgentLaunch',
     permission: 'workspace',

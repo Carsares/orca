@@ -5,12 +5,9 @@ import { MobileNativeChatPermissionNextMessageRow } from './MobileNativeChatPerm
 import { useContext, useId, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { AlertCircle, AlertTriangle, CircleCheck, Info } from 'lucide-react-native'
+import { MobileCompactionRecap } from './MobileCompactionRecap'
 import { MobileNativeChatInterruptedContinueButton } from './MobileNativeChatInterruptedContinueButton'
-import {
-  nativeChatNoticeBlock,
-  nativeChatNoticeLook,
-  type NativeChatNoticeTone
-} from '../../../../../../src/shared/native-chat/transcript/notices/native-chat-notice'
+import * as Notice from '../../../../../../src/shared/native-chat/transcript/notices/native-chat-notice'
 import type { NativeChatBlock } from '../../../../../../src/shared/native-chat/native-chat-types'
 import { readWholeAgentSessionFailureFact } from '../../../../../../src/shared/agent-session/failures/agent-session-failure'
 import { isAgentSessionSetupFailureKind } from '../../../../../../src/shared/agent-session/failures/agent-session-visible-failures'
@@ -60,7 +57,7 @@ import { MobileNativeChatNoticeDisclosure } from './MobileNativeChatNoticeDisclo
 import { sheetPrimaryButtonStylesSheet } from '../../../../components/sheets/SheetPrimaryButton'
 import { NATIVE_CHAT_GOAL_CHECK_SUMMARY } from '../../../../../../src/shared/native-chat/transcript/turns/native-chat-thread-goal-rows'
 
-function toneColor(colors: MobilePalette, tone: NativeChatNoticeTone): string {
+function toneColor(colors: MobilePalette, tone: Notice.NativeChatNoticeTone): string {
   return { warning: colors.statusAmber, error: colors.statusRed, notice: colors.textMuted }[tone]
 }
 
@@ -90,7 +87,7 @@ export function MobileNativeChatNoticeRow({
   const copy = nativeChatNoticeCopy(t)
   const names = useContext(MobileNativeChatNoticeContext)
   const openForkSource = useContext(MobileNativeChatForkedFromContext)
-  const notice = nativeChatNoticeBlock(blocks)
+  const notice = Notice.nativeChatNoticeBlock(blocks)
   const quiet = { fontScale, onLongPress, disclosureKey: cardId && `notice:${cardId}` }
   if (notice?.presentation === NATIVE_CHAT_GOAL_CHECK_SUMMARY) {
     return (
@@ -126,7 +123,7 @@ export function MobileNativeChatNoticeRow({
   if (botCard) {
     return botCard
   }
-  const look = nativeChatNoticeLook(notice, cardId)
+  const look = Notice.nativeChatNoticeLook(notice, cardId)
   const lineText = noticeLineText(notice, names, t)
   const failure = readWholeAgentSessionFailureFact(notice.failure)
   const failureDetail = agentSessionFailureDetailText(failure)
@@ -196,8 +193,16 @@ export function MobileNativeChatNoticeRow({
     }
     case 'divider':
       return <MobileNativeChatDivider label={copy[look.label]} fontScale={fontScale} />
-    case 'compaction':
-      return <MobileNativeChatCompactionDivider {...{ look, fontScale }} failureText={lineText} />
+    case 'compaction': {
+      const divider = (
+        <MobileNativeChatCompactionDivider {...{ look, fontScale }} failureText={lineText} />
+      )
+      return look.failure ? (
+        divider
+      ) : (
+        <MobileCompactionRecap messageId={cardId}>{divider}</MobileCompactionRecap>
+      )
+    }
     case 'harness-switched':
       return <MobileNativeChatHarnessSwitchedDivider look={look} fontScale={fontScale} />
     case 'automatic-switch':

@@ -37,10 +37,7 @@ import type * as pendingRepair from '../delivery/structured-agent-session-pendin
 /** `unknown` (no timely, correlated answer) skips this idle stop and asks again later. */
 export type AgentSessionIdleConfirmation = 'idle' | 'busy' | 'unknown'
 
-import type {
-  AgentSessionCommandAdmission,
-  AgentSessionDispatchOutcome
-} from './structured-agent-session-dispatch-outcome'
+import type * as Dispatch from './structured-agent-session-dispatch-outcome'
 import type { AgentSessionExecutionOptions } from '../../../../shared/agent-session/options/protocol/agent-session-execution-options'
 import type { AgentSessionPromptResponse } from '../../../../shared/agent-session/requests/prompts/agent-session-question-answer'
 import type {
@@ -181,6 +178,7 @@ export type StructuredAgentSessionAdapter = AdapterControls & {
   readAccountUsage?(record: AgentSessionRecord, signal: AbortSignal): Promise<CodexAccountUsageRead>
   /** What each context category holds, from the running agent; never starts one. */
   readContextReport?(sessionId: string): Promise<AgentSessionContextReportResult>
+  recapCompaction?(record: AgentSessionRecord, locale: string, signal: AbortSignal): Promise<string>
   /** The `/mcp` panel's read or action on the chat's MCP servers; never enters the mutation queue. */
   manageMcp?(
     record: AgentSessionRecord,
@@ -205,7 +203,9 @@ export type StructuredAgentSessionAdapter = AdapterControls & {
   releaseAcquisition?(input: { sessionId: string }): Promise<boolean>
   hasOwnedAcquisition?(sessionId: string): boolean
   stoppedAcquisition?(sessionId: string): AcquisitionReceipt | undefined
-  dispatch(input: StructuredAgentSessionDispatchInput): Promise<AgentSessionDispatchOutcome>
+  dispatch(
+    input: StructuredAgentSessionDispatchInput
+  ): Promise<Dispatch.AgentSessionDispatchOutcome>
   /** Narrow declared rewind per session; agent supplies the resting-session answer. */
   rewindSupport?(sessionId: string, agent?: string): AgentSessionRewindSupport
   prepareRewind?: PrepareStructuredRewind
@@ -237,7 +237,7 @@ export type StructuredAgentSessionAdapter = AdapterControls & {
     fence: number
     executionOptions?: AgentSessionExecutionOptions
     command: StructuredAgentSessionCommandRun
-  }): Promise<AgentSessionCommandAdmission>
+  }): Promise<Dispatch.AgentSessionCommandAdmission>
   /** Rejection proves refusal (goalsDisabled: the agent's config turns goals off); thrown changes have unknown effects. */
   changeThreadGoal?(input: {
     sessionId: string

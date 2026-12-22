@@ -153,6 +153,7 @@ import {
 } from './agent-conversation-params'
 import { AgentLaunch, AgentLaunchReplay } from './agent-launch/agent-launch-params'
 import { AgentLaunchSettingsMutation } from './agent-launch/agent-launch-settings-params'
+import { AiVaultBookmarkMutationParam } from './ai-vault/ai-vault-bookmark-params'
 import {
   AiVaultDeleteSessionParams,
   AiVaultListSessionsParams,
@@ -1088,6 +1089,7 @@ import { ContinueInterruptedParams } from './structured-agent-session/structured
 import {
   AttachParams,
   CancelParams,
+  ChatCloseParams,
   CreateParams,
   CreateSupportParams,
   OptionsParams,
@@ -1113,6 +1115,7 @@ import {
   AvailabilityParams,
   BackgroundCommandParams,
   CommandsParams,
+  CompactionRecapParams,
   ConversationCommandParams,
   FindParams,
   HandoffStatusParams,
@@ -1130,6 +1133,7 @@ import {
   SubscribeTurnCompletionsParams,
   ThreadGoalParams,
   ToolCallerParams,
+  TurnDiffBoundsParams,
   UnsubscribeParams
 } from './structured-agent-session/structured-agent-session-params'
 import { RespondToQuestionParams } from './structured-agent-session/structured-agent-session-question-params'
@@ -1175,6 +1179,10 @@ import {
 } from './terminal/terminal-handle-params'
 import { TerminalLimitUpdateParams } from './terminal/terminal-limit-params'
 import { TerminalAdoptOrphans } from './terminal/terminal-orphan-params'
+import {
+  TerminalSubscribePromptQueues,
+  TerminalUpdatePromptQueue
+} from './terminal/terminal-prompt-queue-params'
 import { TerminalQuickCommandsUpdate } from './terminal/terminal-quick-command-params'
 import { TerminalSplit } from './terminal/terminal-split-params'
 import {
@@ -1394,8 +1402,9 @@ export const RPC_PARAMS_BY_METHOD = {
   'agentSession.backgroundCommand': BackgroundCommandParams,
   'agentSession.cancel': CancelParams,
   'agentSession.cancelUsageLimitContinue': CancelUsageLimitContinueParams,
-  'agentSession.close': OptionsParams,
+  'agentSession.close': ChatCloseParams,
   'agentSession.commands': CommandsParams,
+  'agentSession.compactionRecap': CompactionRecapParams,
   'agentSession.contextReport': OptionsParams,
   'agentSession.continuationContext': ContinuationContextParams,
   'agentSession.continueInterrupted': ContinueInterruptedParams,
@@ -1456,6 +1465,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'agentSession.subscribeTurnCompletions': SubscribeTurnCompletionsParams,
   'agentSession.threadGoal': ThreadGoalParams,
   'agentSession.toolCaller': ToolCallerParams,
+  'agentSession.turnDiffBounds': TurnDiffBoundsParams,
   'agentSession.unsubscribe': UnsubscribeParams,
   'agentSessionAttachment.read': AttachmentReadParams,
   'agentSessionAttachment.readTextChunk': AttachmentTextReadParams,
@@ -2587,7 +2597,9 @@ export const RPC_PARAMS_BY_METHOD = {
   'terminal.stopExact': TerminalStopExact,
   'terminal.subscribe': TerminalSubscribe,
   'terminal.subscribeClaudeAgentViews': null,
+  'terminal.subscribePromptQueues': TerminalSubscribePromptQueues,
   'terminal.unsubscribe': TerminalUnsubscribe,
+  'terminal.updatePromptQueue': TerminalUpdatePromptQueue,
   'terminal.updateViewport': TerminalUpdateViewport,
   'terminal.viewClaudeAgent': TerminalViewClaudeAgent,
   'terminal.wait': TerminalWait,
@@ -2596,8 +2608,10 @@ export const RPC_PARAMS_BY_METHOD = {
   'terminalDaemon.setLimit': TerminalLimitUpdateParams,
   'terminalDaemon.severedStatus': null,
   'ui.get': null,
+  'ui.getAiVaultBookmarks': null,
   'ui.getJiraQuickFilters': null,
   'ui.getJiraSavedFilters': null,
+  'ui.mutateAiVaultBookmarks': AiVaultBookmarkMutationParam,
   'ui.mutateJiraSavedFilters': JiraSavedFilterMutationParam,
   'ui.mutateOrcaHookTrust': UiMutateOrcaHookTrust,
   'ui.recordFeatureInteraction': FeatureInteractionIdParam,

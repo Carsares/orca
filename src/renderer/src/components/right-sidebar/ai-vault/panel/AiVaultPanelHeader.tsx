@@ -5,9 +5,9 @@ import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type {
   AiVaultAgent,
-  AiVaultGroup,
-  AiVaultScope
+  AiVaultGroup
 } from '../../../../../../shared/ai-vault/contracts/ai-vault-types'
+import type { AiVaultPanelScope } from '../scope/ai-vault-scope-state'
 import type { ExecutionHostScope } from '../../../../../../shared/execution-host/execution-host'
 import { VaultHostScopeMenu, VaultScopeSwitch, VaultViewMenu } from './AiVaultPanelControls'
 import type { AiVaultHostScopeOption } from '../scope/ai-vault-host-scope'
@@ -20,12 +20,13 @@ type AiVaultPanelHeaderProps = {
   hasScanResult: boolean
   activeWorktreePath: string | null
   activeProjectKey: string | null
-  scope: AiVaultScope
+  scope: AiVaultPanelScope
   executionHostScope: ExecutionHostScope
   hostScopeOptions: readonly AiVaultHostScopeOption[]
   agents: readonly AiVaultAgent[]
   group: AiVaultGroup
   hideEmptySessions: boolean
+  hideAutomationAndArchived: boolean
   sessionLimit: AiVaultSessionLimit
   adjustmentCount: number
   searchInputRef?: Ref<HTMLInputElement>
@@ -33,13 +34,14 @@ type AiVaultPanelHeaderProps = {
   /** Sees search keys first; a handled key is default-prevented. */
   onSearchKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void
   onQueryChange: (query: string) => void
-  onScopeChange: (scope: AiVaultScope) => void
+  onScopeChange: (scope: AiVaultPanelScope) => void
   onExecutionHostScopeChange: (scope: ExecutionHostScope) => void
   onAgentEnabledChange: (agent: AiVaultAgent, enabled: boolean) => void
   onAllAgentsEnabledChange: (enabled: boolean) => void
   onGroupChange: (group: AiVaultGroup) => void
   /** Omitted when the list ignores the empty-session setting. */
   onHideEmptySessionsChange?: (hideEmptySessions: boolean) => void
+  onHideAutomationAndArchivedChange: (hide: boolean) => void
   onSessionLimitChange: (limit: AiVaultSessionLimit) => void
   onReset: () => void
   onRefresh: () => void
@@ -58,6 +60,7 @@ export function AiVaultPanelHeader({
   agents,
   group,
   hideEmptySessions,
+  hideAutomationAndArchived,
   sessionLimit,
   adjustmentCount,
   searchInputRef,
@@ -70,6 +73,7 @@ export function AiVaultPanelHeader({
   onAllAgentsEnabledChange,
   onGroupChange,
   onHideEmptySessionsChange,
+  onHideAutomationAndArchivedChange,
   onSessionLimitChange,
   onReset,
   onRefresh
@@ -111,12 +115,14 @@ export function AiVaultPanelHeader({
             agents={agents}
             group={group}
             hideEmptySessions={hideEmptySessions}
+            hideAutomationAndArchived={hideAutomationAndArchived}
             sessionLimit={sessionLimit}
             adjustmentCount={adjustmentCount}
             onAgentEnabledChange={onAgentEnabledChange}
             onAllAgentsEnabledChange={onAllAgentsEnabledChange}
             onGroupChange={onGroupChange}
             onHideEmptySessionsChange={onHideEmptySessionsChange}
+            onHideAutomationAndArchivedChange={onHideAutomationAndArchivedChange}
             onSessionLimitChange={onSessionLimitChange}
             onReset={onReset}
           />

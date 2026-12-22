@@ -46,6 +46,10 @@ const UI_JIRA_FILTER_IPC_CHANNELS = [
 ] as const
 
 export type SecondaryWindowUIStore = Pick<WindowListUIStore, 'get' | 'seed' | 'update'>
+const UI_AI_VAULT_BOOKMARK_IPC_CHANNELS = [
+  'ui:getAiVaultBookmarks',
+  'ui:mutateAiVaultBookmarks'
+] as const
 
 function resolveSecondaryBaseChrome(
   store: Store,
@@ -115,6 +119,10 @@ export function registerUIHandlers(
   registerLazyIpcHandleGroup(UI_JIRA_FILTER_IPC_CHANNELS, async (ipc) => {
     const { registerUiJiraFilterHandlers } = await import('./ui-jira-filters-ipc')
     registerUiJiraFilterHandlers(store, ipc)
+  })
+  registerLazyIpcHandleGroup(UI_AI_VAULT_BOOKMARK_IPC_CHANNELS, async (ipc) => {
+    const { registerUiAiVaultBookmarkHandlers } = await import('./ui-ai-vault-bookmarks-ipc')
+    registerUiAiVaultBookmarkHandlers(store, ipc)
   })
   ipcMain.handle('ui:get', (event) => {
     const sharedUI = withCommittedStoreTrustedOrcaHooks(store, store.getUI())

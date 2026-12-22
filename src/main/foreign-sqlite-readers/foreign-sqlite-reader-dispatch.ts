@@ -7,6 +7,7 @@ import { readCursorProfile } from './readers/cursor-profile'
 import { readOpenCodeBinderSessions } from './readers/opencode-binder-sessions'
 import { readOpenCodePromptFailure } from './readers/opencode-prompt-failure'
 import { readOpenCodeGoStoredCredential } from './readers/opencode-go-credential'
+import { readCodexThreadStates } from './readers/codex-thread-states'
 import { readCodexStateThreadInfo } from './readers/codex-state-thread-info'
 import { readCodexGoneRunRollout } from './readers/codex-gone-run-rollout'
 import { readCodexThreadGoalStatus } from './readers/codex-thread-goal-status'
@@ -91,6 +92,34 @@ export function handleForeignSqliteReaderRequest(
           ok: true,
           value: readBrowserHistorySqlite(request.dbPath, request.format)
         }
+      case 'codexThreadStates':
+        return {
+          id,
+          ok: true,
+          value: readCodexThreadStates({
+            codexHome: request.codexHome,
+            sqliteHomeEnv: request.sqliteHomeEnv,
+            threadIds: request.threadIds,
+            appThreads: request.appThreads === true
+          })
+        }
+      case 'archivedWorktreeJournal':
+        return import('./readers/archived-worktree-journal')
+          .then(({ readArchivedWorktreeJournal }) =>
+            readArchivedWorktreeJournal({
+              dbPath: request.dbPath,
+              orcaSessionId: request.orcaSessionId,
+              limit: request.limit
+            })
+          )
+          .then(
+            (value): ForeignSqliteReaderResponse => ({ id, ok: true, value }),
+            (err: unknown): ForeignSqliteReaderResponse => ({
+              id,
+              ok: false,
+              error: err instanceof Error ? err.message : String(err)
+            })
+          )
     }
     return unknownKind(id, kind)
   } catch (err) {

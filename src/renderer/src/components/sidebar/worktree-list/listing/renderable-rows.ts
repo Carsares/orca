@@ -13,7 +13,7 @@ export function isWorktreeItemRow(row: HostSectionRow): row is WorktreeItemRow {
 
 export type WorkspaceItemRow = WorktreeItemRow | FolderWorkspaceItemRow
 
-export function isWorkspaceItemRow(row: HostSectionRow): row is WorkspaceItemRow {
+export function isWorkspaceItemRow(row: HostSectionRow | RenderRow): row is WorkspaceItemRow {
   return row.type === 'item' || row.type === 'folder-workspace'
 }
 

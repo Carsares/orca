@@ -144,6 +144,7 @@
     "../src/main/runtime/window-ownership/window-view-record-fence.ts",
     "../src/main/runtime/window-ownership/window-view-record-tab-leaf-partition.ts",
     "../src/main/runtime/window-ownership/window-view-save-fence.ts",
+    "../src/main/archived-worktree-chats/archived-worktree-chats-storage.ts",
     "../src/main/runtime/window-ownership/window-view-session-read-projection.ts",
     "../src/main/runtime/window-ownership/window-view-session-scoped-read.ts",
     "../src/main/runtime/window-ownership/window-view-split-fence.ts",

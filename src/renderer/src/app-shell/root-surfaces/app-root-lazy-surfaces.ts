@@ -79,3 +79,7 @@ export const FloatingTerminalPanel = lazy(
 export const PetOverlay = lazy(() => import('../../components/pet/PetOverlay'))
 // Avoid fetching onboarding assets for users past first launch.
 export const OnboardingFlow = lazy(() => import('../../components/onboarding/OnboardingFlow'))
+export const WorkspaceCleanupSetupDialog = lazy(
+  () => import('../../components/settings/workspace-cleanup/WorkspaceCleanupSetupDialog'),
+  { reloadKey: 'workspace-cleanup-setup-dialog' }
+)

@@ -44,7 +44,10 @@ export function runWorktreeDeleteWithToast(
     ...(options.suppressPreservedBranchToast ? { suppressPreservedBranchToast: true } : {}),
     ...(options.snapshotPruneBatchId ? { snapshotPruneBatchId: options.snapshotPruneBatchId } : {}),
     ...(options.confirmedDiscards ? { confirmedDiscards: options.confirmedDiscards } : {}),
-    ...(options.assertBeforeDispatch ? { assertBeforeDispatch: options.assertBeforeDispatch } : {})
+    ...(options.assertBeforeDispatch ? { assertBeforeDispatch: options.assertBeforeDispatch } : {}),
+    ...(options.archiveNativeChats !== undefined
+      ? { archiveNativeChats: options.archiveNativeChats }
+      : {})
   }
   const openOfflineForget = (distro: string | undefined): void => {
     const current = useAppStore.getState()
@@ -206,6 +209,9 @@ export function runWorktreeDeleteWithToast(
       return
     }
     const retryRemoval = useAppStore.getState().removeWorktree(target, retry.force, {
+      ...(options.archiveNativeChats !== undefined
+        ? { archiveNativeChats: options.archiveNativeChats }
+        : {}),
       ...(retry.allowUnverifiedPtyStop ? { allowUnverifiedPtyStop: true } : {}),
       ...(retry.allowFailedArchiveHook ? { allowFailedArchiveHook: true } : {}),
       ...(options.assertBeforeDispatch

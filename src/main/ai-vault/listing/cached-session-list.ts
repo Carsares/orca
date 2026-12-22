@@ -17,6 +17,7 @@ import {
   aiVaultLocalScanScopeKey
 } from '../../../shared/ai-vault/scanning/ai-vault-local-scan-key'
 import { AiVaultScanCoordinator } from '../scan-lifecycle/ai-vault-scan-coordinator'
+import { withProviderAppStates } from '../provider-app-state/provider-app-session-state'
 import {
   resetAiVaultSessionSourcesForTests,
   resolveLocalAiVaultScanRoots
@@ -76,21 +77,26 @@ export async function listAiVaultSessions(
   const depth = requestedAiVaultSessionDepth(args)
   const scanKey = aiVaultLocalScanKey(args)
   const now = Date.now()
-  if (args?.force === true) {
-    clearAiVaultBackgroundRestartCircuit()
+  const transient = args?.transientLocalList === true
+  if (args?.force === true && !(transient && args.background)) {
+    clearAiVaultBackgroundRestartCircuit(transient)
   }
   // A full list for the same paths holds every row a scope-only one would, so All -> Project needs no rescan.
   const fullKey = args?.scopeOnly ? aiVaultLocalScanScopeKey({ ...args, scopeOnly: false }) : key
   const cachedList =
-    args?.force === true ? undefined : servingCachedList([key, fullKey], depth, args, now)
+    transient || args?.force === true
+      ? undefined
+      : servingCachedList([key, fullKey], depth, args, now)
   if (cachedList) {
-    return truncateAiVaultListResult(cachedList.result, depth, args?.scopePaths)
+    return withProviderAppStates(
+      truncateAiVaultListResult(cachedList.result, depth, args?.scopePaths)
+    )
   }
   // Capture before the coordinator's start microtask so intervening invalidation still rejects the result.
   const startGeneration = cacheGeneration
   const startForcedRefresh = forcedRefreshEpoch
   let progress: LocalAiVaultScanProgressHandle | null = null
-  return scanCoordinator.run({
+  const scanned = scanCoordinator.run({
     // Isolate invalidated scans without changing the key used by progress readers.
     key: JSON.stringify({ scanKey, generation: startGeneration }),
     force: args?.force,
@@ -114,6 +120,10 @@ export async function listAiVaultSessions(
       const scanProgressWithAliases: LocalAiVaultScanProgressHandle = {
         ...scanProgress,
         partialSessions: (sessions) => {
+          // A reopened sidebar can subscribe before its new scan takes over this key.
+          if (transient && startGeneration !== cacheGeneration) {
+            return
+          }
           const aliased = attachAiVaultScopeCwdAliases(
             { sessions, issues: [], scannedAt: '' },
             scope
@@ -133,22 +143,21 @@ export async function listAiVaultSessions(
           cursorAcpSessions: cursorChatAcpSessions()
         },
         scanSignal,
-        scanProgressWithAliases
+        scanProgressWithAliases,
+        transient
       )
-      const result = carryOverUnconfirmedWslSessions(
-        key,
-        { ...attachAiVaultScopeCwdAliases(scanned, scope), scanId },
-        wslConfirmed
-      )
-      // Return pre-invalidation results to their caller, but never repopulate the cache with them.
-      const preparingWslReader =
-        result.wslReaderPreparing === true ||
-        result.issues.some((issue) => issue.messageCode === 'openCodeWslReaderPreparing')
-      if (
+      const fresh = { ...attachAiVaultScopeCwdAliases(scanned, scope), scanId }
+      // Superseded scans can still read the WSL fallback, but cannot restore deleted rows.
+      const canPublish =
+        !transient &&
         !scanSignal.aborted &&
         startGeneration === cacheGeneration &&
         startForcedRefresh === forcedRefreshEpoch
-      ) {
+      const result = carryOverUnconfirmedWslSessions(key, fresh, wslConfirmed, !canPublish)
+      const preparingWslReader =
+        result.wslReaderPreparing === true ||
+        result.issues.some((issue) => issue.messageCode === 'openCodeWslReaderPreparing')
+      if (canPublish) {
         const current = cachedLists.get(key)
         if (
           args?.force === true ||
@@ -175,6 +184,7 @@ export async function listAiVaultSessions(
       return result
     }
   })
+  return withProviderAppStates(await scanned)
 }
 
 /** The fresh entry for the first key that serves this depth; a hit becomes the most recent. */

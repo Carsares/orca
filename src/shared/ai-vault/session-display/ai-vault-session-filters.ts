@@ -26,11 +26,17 @@ import {
   isAiVaultSessionResumableContent
 } from '../contracts/ai-vault-types'
 import type { ExecutionHostId } from '../../execution-host/execution-host'
-import { sessionPreviewSearchText } from './ai-vault-session-display'
+import { sessionSearchableText, searchableMatchesTerm } from './session-searchable-text'
+import { aiVaultBookmarkKey } from '../bookmarks/ai-vault-bookmarks'
 
 // Truly empty only: preview-inferred turns and queued/subagent recovery content keep lost conversations visible.
 export function isAiVaultSessionEmpty(session: AiVaultSession): boolean {
   return !isAiVaultSessionResumableContent(session) && !isAiVaultSessionRecoverableEmpty(session)
+}
+
+/** Scheduled or headless runs, and sessions archived in the provider's own app. */
+export function isAiVaultSessionHiddenByProviderApp(session: AiVaultSession): boolean {
+  return session.providerApp?.automation === true || session.providerApp?.archived === true
 }
 
 // Move the plain descriptor type without importing renderer project-attribution runtime.
@@ -53,6 +59,10 @@ export type AiVaultSessionFilterState = {
   sessionProjectById?: ReadonlyMap<string, AiVaultSessionProject>
   projectLabelByKey?: ReadonlyMap<string, string>
   hideEmptySessions: boolean
+  /** Bookmark notes by bookmark key: a note's words find its session like its title's do. */
+  bookmarkNotes?: ReadonlyMap<string, string>
+  /** Hide automation runs and sessions archived in the provider's app; off when omitted. */
+  hideAutomationAndArchived?: boolean
 }
 
 export type AiVaultSessionGroup = {
@@ -95,6 +105,9 @@ export function filterAiVaultSessions(
       return false
     }
     if (filters.hideEmptySessions && isAiVaultSessionEmpty(session)) {
+      return false
+    }
+    if (filters.hideAutomationAndArchived && isAiVaultSessionHiddenByProviderApp(session)) {
       return false
     }
     if (filters.scope === 'workspace') {
@@ -211,13 +224,44 @@ export function matchesAiVaultQueryOperators(
   return true
 }
 
+/**
+ * Whether a bookmarked session belongs in a query's results because of its note: some word is in
+ * the note, and the note with the session's own text holds them all. Full-text search runs on
+ * the host's transcript index, which doesn't know notes, so these join its hits.
+ */
+export function aiVaultBookmarkNoteMatchesQuery(
+  session: AiVaultSession,
+  note: string,
+  query: string
+): boolean {
+  if (isAiVaultSessionFilterQueryTooLarge(query)) {
+    return false
+  }
+  const parsed = parseVaultQuery(query)
+  const noteText = { lower: note.toLowerCase() }
+  if (!parsed.terms.some((term) => searchableMatchesTerm(noteText, term))) {
+    return false
+  }
+  const searchable = sessionSearchableText(session)
+  return (
+    parsed.terms.every(
+      (term) => searchableMatchesTerm(searchable, term) || searchableMatchesTerm(noteText, term)
+    ) && matchesAiVaultQueryOperators({ cwd: session.cwd, filePath: session.filePath }, parsed)
+  )
+}
+
 function matchesQuery(
   session: AiVaultSession,
   parsed: ParsedQuery,
-  filters: Pick<AiVaultSessionFilterState, 'sessionProjectById' | 'projectLabelByKey'>
+  filters: Pick<
+    AiVaultSessionFilterState,
+    'sessionProjectById' | 'projectLabelByKey' | 'bookmarkNotes'
+  >
 ): boolean {
   if (parsed.terms.length > 0) {
-    const searchable = sessionSearchableText(session)
+    const note = filters.bookmarkNotes?.get(aiVaultBookmarkKey(session))
+    const text = sessionSearchableText(session)
+    const searchable = note ? { lower: `${text.lower} ${note.toLowerCase()}` } : text
     if (parsed.terms.some((term) => !searchableMatchesTerm(searchable, term))) {
       return false
     }
@@ -234,49 +278,6 @@ function matchesQuery(
     },
     parsed
   )
-}
-
-type SearchableSessionText = { readonly lower: string; composed?: string }
-
-// Session objects are replaced, never mutated, so the folded text can live as long as the object.
-// Building it costs a few KB per session; rebuilding it per keystroke over thousands of sessions janks typing.
-const searchableTextBySession = new WeakMap<AiVaultSession, SearchableSessionText>()
-
-function sessionSearchableText(session: AiVaultSession): SearchableSessionText {
-  let searchable = searchableTextBySession.get(session)
-  if (searchable === undefined) {
-    const lower = [
-      session.title,
-      session.sessionId,
-      session.agent,
-      session.branch,
-      session.model,
-      session.cwd,
-      session.filePath,
-      sessionPreviewSearchText(session)
-    ]
-      .filter(Boolean)
-      .join(' ')
-      .toLowerCase()
-    searchable = { lower }
-    searchableTextBySession.set(session, searchable)
-  }
-  return searchable
-}
-
-// Composes lazily so ASCII queries and plain hits never pay for NFC; the result is cached with the folded text.
-function searchableMatchesTerm(text: SearchableSessionText, term: ComposedSearchQuery): boolean {
-  if (text.lower.includes(term.lower)) {
-    return true
-  }
-  if (term.composed === null) {
-    return false
-  }
-  text.composed ??= text.lower.normalize('NFC')
-  if (text.composed === text.lower && term.composed === term.lower) {
-    return false
-  }
-  return text.composed.includes(term.composed)
 }
 
 function sessionSortTime(session: AiVaultSession, sort: AiVaultSort): number {

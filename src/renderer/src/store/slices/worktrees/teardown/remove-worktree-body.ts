@@ -32,6 +32,7 @@ import { dispatchWorktreeRemoval } from './dispatch-worktree-removal'
 import { tearDownRemovedWorktreeRendererState } from './removed-worktree-renderer-teardown'
 import {
   captureWorktreeStateBeforeRemoval,
+  removeWithCapturedChats,
   retireWorktreeDraftOwners
 } from './worktree-state-before-removal'
 import type { resolveWorktreeRemovalPreference } from './worktree-removal-preference'
@@ -82,12 +83,19 @@ export function createCompleteWorktreeRemoval(
       removalRoute?.runtimeEnvironmentId
     )
 
-    const worktreeBeforeRemoval = findWorktreeOnConfirmedHost(
-      get,
+    const targetHostId = requiredExecutionHostId ?? hostId
+    const worktreeBeforeRemoval = findWorktreeOnConfirmedHost(get, worktreeId, targetHostId ?? null)
+    const archiveRequested = options?.archiveNativeChats === true && !policy.forgetLocalOnly
+    if (archiveRequested && !worktreeBeforeRemoval) {
+      throw new Error('Could not verify the workspace for chat archival')
+    }
+    const beforeRemoval = captureWorktreeStateBeforeRemoval(
+      get(),
       worktreeId,
-      requiredExecutionHostId
+      targetHostId,
+      archiveRequested ? worktreeBeforeRemoval : undefined,
+      sameIdSurvivingHostId !== null
     )
-    let beforeRemoval = captureWorktreeStateBeforeRemoval(get(), worktreeId, hostId)
     if (!policy.forgetLocalOnly) {
       removalGenerationGuard?.assertCurrent()
     }
@@ -99,63 +107,74 @@ export function createCompleteWorktreeRemoval(
     if (unprovableRemoteRouting) {
       throw new Error(unprovableRemoteRouting)
     }
-    let removalResult: RemoveWorktreeResult
     let snapshotPruneHandledByLocalMain = policy.forgetLocalOnly || target.kind === 'local'
-    try {
-      removalResult = await dispatchWorktreeRemoval({
-        worktreeId,
-        hostId,
-        force: policy.force,
-        skipArchive: archiveHook.skipArchive,
-        get,
-        target,
-        options: policy.options,
-        assertCurrent: () => removalGenerationGuard?.assertCurrent()
-      })
-    } catch (error) {
-      if (
-        !policy.forgetLocalOnly &&
-        target.kind !== 'local' &&
-        (isRuntimeRepoNotFoundError(error) || isRuntimeSelectorNotFoundError(error))
-      ) {
-        // Missing means stale mirror; ambiguous or changed ownership must fail closed.
-        const currentResolution = requiredExecutionHostId
-          ? resolveWorktreeOperationRouteResultForHost(get(), worktreeId, requiredExecutionHostId)
-          : resolveWorktreeOperationRouteResult(get(), worktreeId)
-        if (currentResolution.kind === 'ambiguous') {
-          throw error
-        }
-        if (currentResolution.kind === 'resolved') {
-          removalGenerationGuard?.assertCurrent()
-        }
+    const removalResult = await removeWithCapturedChats(
+      beforeRemoval,
+      () => {
+        removalGenerationGuard?.assertCurrent()
+        policy.options?.assertBeforeDispatch?.()
+      },
+      async (): Promise<RemoveWorktreeResult> => {
         try {
-          removalResult = await window.api.worktrees.forgetLocal({
+          return await dispatchWorktreeRemoval({
             worktreeId,
             hostId,
-            ...(options?.snapshotPruneBatchId
-              ? { snapshotPruneBatchId: options.snapshotPruneBatchId }
-              : {})
+            force: policy.force,
+            skipArchive: archiveHook.skipArchive,
+            get,
+            target,
+            options: policy.options,
+            assertCurrent: () => removalGenerationGuard?.assertCurrent()
           })
-          snapshotPruneHandledByLocalMain = true
-        } catch (fallbackError) {
-          // Preserve the remote verdict as fallback failure context.
-          throw new Error(
-            fallbackError instanceof Error ? fallbackError.message : String(fallbackError),
-            { cause: error }
-          )
+        } catch (error) {
+          if (
+            !policy.forgetLocalOnly &&
+            target.kind !== 'local' &&
+            (isRuntimeRepoNotFoundError(error) || isRuntimeSelectorNotFoundError(error))
+          ) {
+            // Missing means stale mirror; ambiguous or changed ownership must fail closed.
+            const currentResolution = requiredExecutionHostId
+              ? resolveWorktreeOperationRouteResultForHost(
+                  get(),
+                  worktreeId,
+                  requiredExecutionHostId
+                )
+              : resolveWorktreeOperationRouteResult(get(), worktreeId)
+            if (currentResolution.kind === 'ambiguous') {
+              throw error
+            }
+            if (currentResolution.kind === 'resolved') {
+              removalGenerationGuard?.assertCurrent()
+            }
+            try {
+              const forgotten = await window.api.worktrees.forgetLocal({
+                worktreeId,
+                hostId,
+                ...(options?.snapshotPruneBatchId
+                  ? { snapshotPruneBatchId: options.snapshotPruneBatchId }
+                  : {})
+              })
+              snapshotPruneHandledByLocalMain = true
+              return forgotten
+            } catch (fallbackError) {
+              // Preserve the remote verdict as fallback failure context.
+              throw new Error(
+                fallbackError instanceof Error ? fallbackError.message : String(fallbackError),
+                { cause: error }
+              )
+            }
+          } else {
+            throw error
+          }
         }
-      } else {
-        throw error
       }
-    }
-
+    )
     if (removalResult?.replacementCheckoutAtPath) {
       return keepReplaced(set, deleteStateKey, removalResult)
     }
 
-    const targetHostId = requiredExecutionHostId ?? hostId
     retireRemovedWorktreeCommitDrafts(worktreeId, targetHostId)
-    beforeRemoval = retireWorktreeDraftOwners(beforeRemoval)
+    retireWorktreeDraftOwners(beforeRemoval)
 
     if (!snapshotPruneHandledByLocalMain) {
       await recordRemovedWorktreeSnapshotPrune({

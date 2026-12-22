@@ -103,6 +103,10 @@ export const ItemParams = lazyZodSchema(() =>
   OptionsParams.extend({ itemId: z.string().min(1) }).strict()
 )
 
+export const CompactionRecapParams = lazyZodSchema(() =>
+  ItemParams.extend({ locale: z.string().min(1).max(64) }).strict()
+)
+
 /** One listed background command's exact invocation; the host returns its command or null. */
 export const BackgroundCommandParams = lazyZodSchema(() =>
   OptionsParams.extend({
@@ -282,6 +286,17 @@ export const RewindCheckpointParams = lazyZodSchema(() =>
     .object({
       sessionId: SessionId,
       itemId: Identifier('Invalid item id', 4096)
+    })
+    .strict()
+)
+
+export const TurnDiffBoundsParams = lazyZodSchema(() =>
+  z
+    .object({
+      sessionId: SessionId,
+      itemId: Identifier('Invalid item id', 4096),
+      // The diff's file; a path the checkpoints never held yields no bounds.
+      filePath: Identifier('Invalid file path', 4096).optional()
     })
     .strict()
 )
