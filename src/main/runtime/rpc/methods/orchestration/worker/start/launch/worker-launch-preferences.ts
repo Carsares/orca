@@ -21,6 +21,9 @@ export type OrchestrationWorkerLaunchSelection = {
 }
 
 export type OrchestrationWorkerLaunchReceipt = {
+  source?: 'probe' | 'catalog' | 'session' | 'unverified'
+  reason?: string
+  effortSource?: 'probe' | 'catalog'
   requested: OrchestrationWorkerLaunchSelection
   effective: OrchestrationWorkerLaunchSelection | null
 }
@@ -45,6 +48,7 @@ export function structuredWorkerLaunchReceipt(
 ): OrchestrationWorkerLaunchReceipt {
   return {
     ...receipt,
+    source: 'session',
     effective: {
       ...(receipt.effective ?? receipt.requested),
       model: options?.model ?? null,
@@ -72,19 +76,10 @@ export function reusedWorkerLaunchReceipt(
     : receipt
 }
 
-export function createPendingWorkerLaunchReceipt(args: {
-  agent: TuiAgent | null
-  model?: string
-  effort?: string
-}): OrchestrationWorkerLaunchReceipt {
-  return {
-    requested: {
-      agent: args.agent,
-      model: args.model ?? null,
-      effort: args.effort ?? null
-    },
-    effective: null
-  }
+export function createPendingWorkerLaunchReceipt(
+  args: Parameters<typeof createWorkerLaunchReceipt>[0]
+): OrchestrationWorkerLaunchReceipt {
+  return { ...createWorkerLaunchReceipt(args), effective: null }
 }
 
 export function formatDroppedInheritedLaunchWarning(
@@ -264,9 +259,12 @@ export function resolveFederatedWorkerLaunchReceipt(
   if (remote) {
     return remote
   }
-  return remoteReady
-    ? { requested: requested.requested, effective: { ...requested.requested } }
-    : requested
+  return {
+    requested: requested.requested,
+    effective: null,
+    source: 'unverified',
+    reason: remoteReady ? 'Remote host omitted its launch receipt.' : 'Remote start pending.'
+  }
 }
 
 const RecordedStartOptions = lazyZodSchema(() =>

@@ -1,3 +1,4 @@
+import { verifyWorkerLaunch } from './worker-launch-verification'
 import type { TuiAgent } from '../../../../../../../../shared/agent-launch/catalog/tui-agent'
 import { isTuiAgent } from '../../../../../../../../shared/agent-launch/catalog/tui-agent-config'
 import type { AgentLaunchModeReceipt as WorkerStartModeReceipt } from '../../../../../../../../shared/agent-launch/contracts/agent-launch-intent'
@@ -61,7 +62,19 @@ export async function preflightWorkerLaunchMode(
     args.resolvedLaunch.launch,
     args.resolvedLaunch.warning
   )
-  return { mode, launch: settled.launch, warning: joinWorkerStartWarnings(settled.warning) }
+  const receipt =
+    mode.mode === 'terminal' && !args.params.terminal
+      ? await verifyWorkerLaunch(
+          args.runtime,
+          args.resolvedWorktree?.repoId ?? args.creationTarget?.repoSelector,
+          settled.launch.receipt
+        )
+      : settled.launch.receipt
+  return {
+    mode,
+    launch: { ...settled.launch, receipt },
+    warning: joinWorkerStartWarnings(settled.warning, receipt.reason)
+  }
 }
 
 /** A paired server's not-installed refusal, naming the server as this Orca calls it. */
