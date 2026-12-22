@@ -66,6 +66,11 @@ if (runtime === 'node') {
   ensureElectronRuntime()
   // Packaging excludes out/native and builds both addons directly into the app's Resources.
   if (process.platform === 'darwin' && process.env.ORCA_REUSE_PREPARED_NATIVE_RUNTIME !== '1') {
+    ensureMacNativeAddon(
+      'keyboard-layout-macos',
+      ['keyboard-layout.c', 'keyboard-layout-translate.h'],
+      'orca_keyboard_layout.node'
+    )
     ensureMacNativeAddon('macos-menu-dead-key', 'menu-dead-key.m', 'orca_menu_dead_key.node')
     ensureMacNativeAddon('macos-history-swipe', 'history-swipe-lift.m', 'orca_history_swipe.node')
   }
@@ -83,7 +88,7 @@ function ensureMacNativeAddon(nativeDir, source, addonName) {
   const addon = resolve(projectDir, 'out/native', addonName)
   const expectedArch = process.arch === 'x64' ? 'x86_64' : process.arch
   const sourcesChangedAt = Math.max(
-    ...['binding.gyp', source].map((file) => statSync(resolve(sourceDir, file)).mtimeMs)
+    ...['binding.gyp', source].flat().map((file) => statSync(resolve(sourceDir, file)).mtimeMs)
   )
   const current =
     existsSync(addon) &&

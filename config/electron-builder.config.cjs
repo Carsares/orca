@@ -663,6 +663,19 @@ module.exports = {
       const architecture = macSliceArch(context.arch, 'local-build compatibility')
       const schedulingAddon = buildMacShipItScheduling(resourcesDir, architecture)
       await signMacStandaloneHelper(schedulingAddon, 'ShipIt scheduling', context.packager)
+      const keyboardAddon = 'orca_keyboard_layout.node'
+      try {
+        const reader = buildMacNativeAddon(
+          resourcesDir,
+          architecture,
+          'keyboard-layout-macos',
+          keyboardAddon
+        )
+        await signMacStandaloneHelper(reader, 'Keyboard layout', context.packager)
+      } catch (error) {
+        rmSync(join(resourcesDir, keyboardAddon), { force: true })
+        console.warn('[keyboard-layout] Using the Swift helper:', error)
+      }
       const menuDeadKeyAddon = buildMacNativeAddon(
         resourcesDir,
         architecture,

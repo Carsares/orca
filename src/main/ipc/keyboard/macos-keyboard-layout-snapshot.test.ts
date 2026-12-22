@@ -14,6 +14,12 @@ vi.mock('node:fs/promises', async (importOriginal) => {
   return { ...actual, access: accessMock }
 })
 
+vi.mock('electron', () => ({ app: { isPackaged: true } }))
+const { load } = vi.hoisted(() => ({ load: vi.fn() }))
+vi.mock('node:module', async (original) => ({
+  ...(await original<Record<string, unknown>>()),
+  createRequire: () => load
+}))
 describe('readMacKeyboardLayoutSnapshot', () => {
   const originalPlatform = process.platform
   const helperStdout = (inputSourceId: string): string =>
@@ -28,6 +34,8 @@ describe('readMacKeyboardLayoutSnapshot', () => {
 
   beforeEach(async () => {
     vi.resetModules()
+    load.mockReset()
+    vi.stubGlobal('process', Object.create(process, { resourcesPath: { value: '/fixture' } }))
     execFileMock.mockReset()
     accessMock.mockReset().mockResolvedValue(undefined)
     Object.defineProperty(process, 'platform', { value: 'darwin', configurable: true })
@@ -36,21 +44,44 @@ describe('readMacKeyboardLayoutSnapshot', () => {
   })
 
   afterEach(() => {
+    vi.unstubAllGlobals()
     Object.defineProperty(process, 'platform', { value: originalPlatform, configurable: true })
   })
 
-  it('spawns the helper once and serves repeated reads from the cache', async () => {
-    execFileMock.mockImplementation(
-      (_file: string, _args: string[], _options: unknown, callback: HelperCallback) =>
-        callback(null, helperStdout('input.us'))
-    )
-
-    const first = await snapshotModule.readMacKeyboardLayoutSnapshot()
-    const second = await snapshotModule.readMacKeyboardLayoutSnapshot()
-
-    expect(execFileMock).toHaveBeenCalledTimes(1)
-    expect(first?.inputSourceId).toBe('input.us')
-    expect(second).toEqual(first)
+  it('retries the addon and caches only complete reads for the same keyboard type and subscription', async () => {
+    accessMock.mockRejectedValue(new Error('missing'))
+    load.mockImplementationOnce(() => {
+      throw new Error('missing')
+    })
+    expect(await snapshotModule.readMacKeyboardLayoutSnapshot()).toBeNull()
+    let type = 40
+    let id = 'us'
+    let complete = false
+    load.mockReturnValue({
+      keyboardType: () => type,
+      read: () => ({
+        keyboardType: type,
+        complete,
+        snapshot: { inputSourceId: id, keyCharacters: {} }
+      })
+    })
+    const read = async () => (await snapshotModule.readMacKeyboardLayoutSnapshot())?.inputSourceId
+    expect(await read()).toBe('us')
+    id = 'jp'
+    complete = true
+    expect(await read()).toBe('jp')
+    id = 'fr'
+    expect(await read()).toBe('jp')
+    type++
+    expect(await read()).toBe('fr')
+    id = 'de'
+    snapshotModule.invalidateMacKeyboardLayoutSnapshot()
+    expect(await read()).toBe('de')
+    snapshotModule.setMacKeyboardLayoutSnapshotInvalidationSubscribed(false)
+    id = 'us'
+    expect(await read()).toBe('us')
+    id = 'jp'
+    expect(await read()).toBe('jp')
   })
 
   it('does not cache snapshots while invalidation is unsubscribed', async () => {
@@ -112,7 +143,7 @@ describe('readMacKeyboardLayoutSnapshot', () => {
     await vi.waitFor(() => expect(execFileMock).toHaveBeenCalledTimes(1))
     snapshotModule.invalidateMacKeyboardLayoutSnapshot()
     finishHelper(null, helperStdout('input.stale'))
-    await pending
+    expect(await pending).toBeNull()
 
     execFileMock.mockImplementation(
       (_file: string, _args: string[], _options: unknown, callback: HelperCallback) =>
