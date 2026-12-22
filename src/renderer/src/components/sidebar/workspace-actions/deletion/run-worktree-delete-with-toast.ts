@@ -208,6 +208,9 @@ export function runWorktreeDeleteWithToast(
       return
     }
     const retryRemoval = useAppStore.getState().removeWorktree(target, retry.force, {
+      ...(options.archiveNativeChats !== undefined
+        ? { archiveNativeChats: options.archiveNativeChats }
+        : {}),
       ...(retry.allowUnverifiedPtyStop ? { allowUnverifiedPtyStop: true } : {}),
       ...(retry.allowFailedArchiveHook ? { allowFailedArchiveHook: true } : {}),
       ...(options.assertBeforeDispatch

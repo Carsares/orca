@@ -48,32 +48,85 @@ function getArchivedWorktreeChatsBridge() {
 }
 
 let hydratePromise: Promise<void> | null = null
-let pendingSaveTimer: ReturnType<typeof setTimeout> | null = null
 let saveQueue: Promise<void> = Promise.resolve()
 
-function schedulePersist(getEntries: () => ArchivedWorktreeChatEntry[]): void {
-  const bridge = getArchivedWorktreeChatsBridge()
-  if (!bridge) {
-    return
+function enqueueSave<T>(operation: () => Promise<T>): Promise<T> {
+  const result = saveQueue.then(operation)
+  saveQueue = result.then(
+    () => undefined,
+    () => undefined
+  )
+  return result
+}
+
+function persistEntries(): void {
+  void enqueueSave(async () => {
+    const bridge = getArchivedWorktreeChatsBridge()
+    const state = useArchivedWorktreeChatsStore.getState()
+    if (bridge && state.hydrated) {
+      await bridge.save(state.entries)
+    }
+  }).catch((error: unknown) => {
+    console.warn('[archived-worktree-chats] failed to persist entries:', error)
+  })
+}
+
+export function withPersistedArchive<T>(
+  incoming: readonly ArchivedWorktreeChatEntry[],
+  assertCurrent: () => void,
+  remove: () => Promise<T>,
+  keepArchive: (result: T) => boolean,
+  uncertainOutcome: (error: unknown) => boolean
+): Promise<T> {
+  if (!incoming.length) {
+    return remove()
   }
-  if (pendingSaveTimer !== null) {
-    clearTimeout(pendingSaveTimer)
-  }
-  pendingSaveTimer = setTimeout(() => {
-    pendingSaveTimer = null
-    saveQueue = saveQueue
-      .then(async () => {
-        const store = useArchivedWorktreeChatsStore.getState()
-        await store.hydrate()
-        if (!useArchivedWorktreeChatsStore.getState().hydrated) {
-          return
-        }
-        await bridge.save(getEntries())
-      })
-      .catch((error: unknown) => {
-        console.warn('[archived-worktree-chats] failed to persist entries:', error)
-      })
-  }, 80)
+  return enqueueSave(async () => {
+    const bridge = getArchivedWorktreeChatsBridge()
+    if (!bridge) {
+      throw new Error('Chat archive storage is unavailable')
+    }
+    const store = useArchivedWorktreeChatsStore
+    await store.getState().hydrate()
+    const { hydrated, entries } = store.getState()
+    if (!hydrated) {
+      throw new Error('Could not load chat archive')
+    }
+    assertCurrent()
+    const next = upsertArchivedWorktreeChatEntries(entries, incoming)
+    const ids = new Set(next.map((entry) => entry.id))
+    if (incoming.some((entry) => !ids.has(entry.id))) {
+      throw new Error('Chat archive capacity exceeded')
+    }
+    const saved = await bridge.save(next)
+    let keep = false
+    try {
+      const persisted = new Map(saved.entries.map((entry) => [entry.id, entry]))
+      if (
+        incoming.some((entry) => persisted.get(entry.id)?.executionHostId !== entry.executionHostId)
+      ) {
+        throw new Error('Chat archive write was not confirmed')
+      }
+      assertCurrent()
+      try {
+        const result = await remove()
+        keep = keepArchive(result)
+        return result
+      } catch (error) {
+        keep = uncertainOutcome(error)
+        throw error
+      }
+    } finally {
+      // Hold subsequent saves until cancellation can no longer restore the old snapshot.
+      if (keep) {
+        store.setState((state) => ({
+          entries: upsertArchivedWorktreeChatEntries(state.entries, incoming)
+        }))
+      } else {
+        await bridge.save(entries)
+      }
+    }
+  })
 }
 
 export type ArchivedWorktreeChatsState = {
@@ -82,7 +135,6 @@ export type ArchivedWorktreeChatsState = {
   expandedGroupKeys: Record<string, boolean>
   previewEntryId: string | null
   hydrate: () => Promise<void>
-  upsertEntries: (incoming: readonly ArchivedWorktreeChatEntry[]) => void
   removeEntry: (id: string) => void
   markResumed: (id: string, timestamp?: number) => void
   toggleGroupExpanded: (groupKey: string) => void
@@ -106,17 +158,12 @@ export const useArchivedWorktreeChatsStore = create<ArchivedWorktreeChatsState>(
     }
     const bridge = getArchivedWorktreeChatsBridge()
     if (!bridge) {
-      set({ hydrated: true })
       return
     }
     hydratePromise = bridge
       .load()
       .then((snapshot) => {
-        set((state) => ({
-          // Merge with any entries captured before initial disk load settled.
-          entries: upsertArchivedWorktreeChatEntries(snapshot.entries, state.entries),
-          hydrated: true
-        }))
+        set({ entries: [...snapshot.entries], hydrated: true })
       })
       .catch((error: unknown) => {
         console.warn('[archived-worktree-chats] failed to load archived chats:', error)
@@ -125,16 +172,6 @@ export const useArchivedWorktreeChatsStore = create<ArchivedWorktreeChatsState>(
         hydratePromise = null
       })
     return hydratePromise
-  },
-
-  upsertEntries: (incoming) => {
-    if (incoming.length === 0) {
-      return
-    }
-    set((state) => ({
-      entries: upsertArchivedWorktreeChatEntries(state.entries, incoming)
-    }))
-    schedulePersist(() => get().entries)
   },
 
   removeEntry: (id) => {
@@ -148,7 +185,7 @@ export const useArchivedWorktreeChatsStore = create<ArchivedWorktreeChatsState>(
         previewEntryId: state.previewEntryId === id ? null : state.previewEntryId
       }
     })
-    schedulePersist(() => get().entries)
+    persistEntries()
   },
 
   markResumed: (id, timestamp = Date.now()) => {
@@ -163,7 +200,7 @@ export const useArchivedWorktreeChatsStore = create<ArchivedWorktreeChatsState>(
       })
       return changed ? { entries: sortArchivedWorktreeChatEntries(next) } : state
     })
-    schedulePersist(() => get().entries)
+    persistEntries()
   },
 
   toggleGroupExpanded: (groupKey) => {
@@ -184,10 +221,6 @@ export const useArchivedWorktreeChatsStore = create<ArchivedWorktreeChatsState>(
   closePreview: () => set({ previewEntryId: null }),
 
   resetForTests: () => {
-    if (pendingSaveTimer !== null) {
-      clearTimeout(pendingSaveTimer)
-      pendingSaveTimer = null
-    }
     hydratePromise = null
     set({
       entries: [],

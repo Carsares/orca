@@ -99,14 +99,6 @@ function buildFallbackPreview(
   }
 }
 
-function matchesHost(tab: Tab, expectedHostId: ExecutionHostId): boolean {
-  if (!tab.executionHostId) {
-    return true
-  }
-  const normalizedTabHost = normalizeExecutionHostId(tab.executionHostId) ?? LOCAL_EXECUTION_HOST_ID
-  return normalizedTabHost === expectedHostId
-}
-
 export function captureWorktreeNativeChatsForArchive(
   state: CaptureState,
   worktree:
@@ -114,19 +106,30 @@ export function captureWorktreeNativeChatsForArchive(
     | null
     | undefined,
   executionHostId: ExecutionHostId | undefined,
-  now = Date.now()
+  now = Date.now(),
+  requireExplicitHost = false
 ): ArchivedWorktreeChatEntry[] {
   if (!worktree) {
     return []
   }
   const resolvedHostId =
     normalizeExecutionHostId(executionHostId ?? worktree.hostId ?? null) ?? LOCAL_EXECUTION_HOST_ID
+  if (worktree.hostId && worktree.hostId !== resolvedHostId) {
+    return []
+  }
   const repoId = worktree.repoId || getRepoIdFromWorktreeId(worktree.id)
   const tabs = state.unifiedTabsByWorktree[worktree.id] ?? []
+  const allowLegacyLocal =
+    !requireExplicitHost &&
+    resolvedHostId === LOCAL_EXECUTION_HOST_ID &&
+    !tabs.some((tab) => tab.executionHostId && tab.executionHostId !== resolvedHostId)
   const captured: ArchivedWorktreeChatEntry[] = []
 
   for (const tab of tabs) {
-    if (tab.contentType !== 'agent-session' || !matchesHost(tab, resolvedHostId)) {
+    if (
+      tab.contentType !== 'agent-session' ||
+      (tab.executionHostId ? tab.executionHostId !== resolvedHostId : !allowLegacyLocal)
+    ) {
       continue
     }
     const status = state.agentStatusByPaneKey.get(chatPaneKey(tab.entityId))
