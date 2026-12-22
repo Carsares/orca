@@ -11,6 +11,7 @@ import {
 import { invalidateBrowserSessionProxyApplication } from '../proxy/browser-session-proxy'
 import { cancelBrowserWebAuthnAccountRequestsForSession } from '../../webauthn/browser-webauthn-account-picker'
 import { detachBrowserExtensionsFromProfileSession } from '../../extensions/profile-sessions/browser-extension-session-loader'
+import { getBrowserBookmarkStore } from '../../bookmarks/browser-bookmark-profile'
 
 const warnProxyReleaseFailed = (partition: string) => (): void => {
   console.warn('[proxy] Failed to release proxy from browser partition', partition)
@@ -81,6 +82,11 @@ export async function retireDeletedBrowserSessionProfile(
   })()
   await Promise.all([
     forgetImportRecord,
+    getBrowserBookmarkStore()
+      .forgetLocalProfile(profile.id)
+      .catch((error: unknown) => {
+        console.warn('[browser-session] Failed to remove bookmarks for deleted profile', error)
+      }),
     routeCleanup,
     clearDeletedBrowserSessionProfile(profile, pendingCookieRestore, fenced)
   ])
