@@ -140,6 +140,7 @@ export function applyJournalDomainQueueCommand(
         returnedRejection: null,
         consumedAs: null,
         queuedAt: cursor,
+        enqueuedAt: savedAt,
         ...(options ? { options } : {}),
         ...(options && input.optionsAgent ? { optionsAgent: input.optionsAgent } : {}),
         ...(input.targetSelection ? { targetSelection: input.targetSelection } : {}),
@@ -312,8 +313,5 @@ function addressed(
   messageIds: readonly string[],
   current: (messageId: string) => JournalDomainQueueRow | null
 ): JournalDomainQueueRow[] {
-  return [...new Set(messageIds)].flatMap((messageId) => {
-    const card = current(messageId)
-    return card ? [card] : []
-  })
+  return [...new Set(messageIds)].flatMap((id) => current(id) ?? [])
 }
