@@ -1,3 +1,4 @@
+import { usePaneQueueOverride } from './pane/actions/pane-follow-up'
 import { useRef } from 'react'
 import type { useNativeChatProvisionalLaunch } from './host-access/use-native-chat-provisional-launch'
 import { useStructuredAgentSession } from './session/structured/use-structured-agent-session'
@@ -28,8 +29,11 @@ export function useNativeChatStructuredSessionController(
   const isBotChat =
     useBotForChat(useNativeChatTabVisualOwner(props.target, props.sessionId, props.tabId)) !== null
   // Chat-wide preference, or the bots' own in a bot's chat; an alternate send flips it for one message.
-  const queueFollowUps = useAppStoreKey('settings', (settings) =>
-    isBotChat ? botQueueFollowUps(settings) : nativeChatQueueFollowUps(settings)
+  const paneQueue = usePaneQueueOverride(props)
+  const queueFollowUps = useAppStoreKey(
+    'settings',
+    (settings) =>
+      paneQueue ?? (isBotChat ? botQueueFollowUps(settings) : nativeChatQueueFollowUps(settings))
   )
   const composerRef = useRef<NativeChatComposerHandle>(null)
   // Paste target while a question card replaces the composer.

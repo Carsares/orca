@@ -1,7 +1,13 @@
+import { usePaneQueueOverride, setPaneFollowUp } from './pane-follow-up'
 import { useAgentStatus } from '@/runtime/agent-status/use-agent-status'
 import { PanelBottomClose, PanelRightClose, X } from 'lucide-react'
 import {
   DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuSeparator,
   DropdownMenuShortcut
 } from '@/components/ui/dropdown-menu'
@@ -28,6 +34,7 @@ export function NativeChatStructuredPaneMenuItems({
   const closeShortcut = useShortcutLabel('tab.close')
   // Why: hashing the key inside the selector would rerun it on every store write.
   const paneKey = chatPaneKey(pane.sessionId)
+  const queue = usePaneQueueOverride(pane)
   const providerSessionId = useAgentStatus(paneKey)?.providerSession?.id
   return (
     <>
@@ -42,6 +49,19 @@ export function NativeChatStructuredPaneMenuItems({
         {t('components.native-chat.splitDown', 'Split Down')}
         <DropdownMenuShortcut>{splitShortcutLabels?.down}</DropdownMenuShortcut>
       </DropdownMenuItem>
+      <DropdownMenuSub>
+        <DropdownMenuSubTrigger>Follow-ups in this pane</DropdownMenuSubTrigger>
+        <DropdownMenuSubContent>
+          <DropdownMenuRadioGroup
+            value={queue === undefined ? 'inherit' : queue ? 'queue' : 'steer'}
+            onValueChange={(value) => setPaneFollowUp(pane, value)}
+          >
+            <DropdownMenuRadioItem value="inherit">Use default</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="queue">Queue</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="steer">Steer</DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuSubContent>
+      </DropdownMenuSub>
       {providerSessionId || resolveOrcaSessionId ? (
         <>
           <DropdownMenuSeparator />
