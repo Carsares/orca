@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import '../../../../../orchestration/db/contract-constants'
 import '../../../../../orchestration/db/messages/mailbox-routing-page'
@@ -131,6 +132,7 @@ function createFollowUpLaunchFixture() {
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: worker start reads only these authority fields.
     return {
       terminalHandle: handle,
+      launchTokenHash: createHash('sha256').update(handle).digest('hex'),
       paneKey,
       processIncarnation,
       hostScope: { kind: 'local', hostId: 'local' }
@@ -227,6 +229,7 @@ function createFollowUpLaunchFixture() {
     db,
     runtime,
     call,
+    activeRunId,
     resumedCommands,
     startFinishedWorker,
     sendFollowUp
@@ -242,8 +245,50 @@ describe('worker follow-up model and effort inheritance (#63365)', () => {
     vi.restoreAllMocks()
   })
 
+  it.each([
+    { model: 'gpt-5.2-codex', isReplay: false, source: 'probe' },
+    { model: 'gpt-5.2-codex', isReplay: true, source: 'unverified' },
+    { model: 'another-model', isReplay: false, source: 'unverified' }
+  ])(
+    'checks fresh terminal evidence without inferring speed ($model, replay $isReplay)',
+    async ({ model, isReplay, source }) => {
+      const { db, runtime, call, activeRunId } = createFollowUpLaunchFixture()
+      activeDb = db
+      vi.spyOn(runtime, 'getAgentStatusRowsForPane').mockImplementation((paneKey) => [
+        {
+          paneKey,
+          launchToken: 'term_worker_1',
+          agentType: 'codex',
+          prompt: '',
+          model,
+          isReplay,
+          state: 'working',
+          connectionId: null,
+          receivedAt: Date.now(),
+          stateStartedAt: Date.now()
+        }
+      ])
+      const task = db.createTask({ spec: 'fresh worker', runId: activeRunId })
+      const result = await call('orchestration.workerStart', {
+        task: task.id,
+        from: 'term_coord',
+        agent: 'codex',
+        model: 'gpt-5.2-codex',
+        speed: 'default'
+      })
+      expect(result).toMatchObject({
+        state: 'ready',
+        launch: {
+          source,
+          requested: { speed: 'default' },
+          effective: source === 'probe' ? { model: 'gpt-5.2-codex', speed: null } : null
+        }
+      })
+    }
+  )
+
   it('inherits Codex model and effort across reopened and chained follow-ups', async () => {
-    const { db, resumedCommands, startFinishedWorker, sendFollowUp, call } =
+    const { db, runtime, resumedCommands, startFinishedWorker, sendFollowUp, call } =
       createFollowUpLaunchFixture()
     activeDb = db
     const first = await startFinishedWorker(
@@ -251,6 +296,19 @@ describe('worker follow-up model and effort inheritance (#63365)', () => {
       { sessionId: 'codex-thread-1' }
     )
 
+    vi.spyOn(runtime, 'getAgentStatusRowsForPane').mockImplementation((paneKey) => [
+      {
+        paneKey,
+        launchToken: 'term_worker_2',
+        prompt: '',
+        agentType: 'codex',
+        model: 'gpt-5.2-codex',
+        state: 'working',
+        connectionId: null,
+        receivedAt: Date.now(),
+        stateStartedAt: Date.now()
+      }
+    ])
     const followUp = await sendFollowUp(first.dispatchId)
     expect(followUp).toMatchObject({
       state: 'ready',
@@ -258,23 +316,26 @@ describe('worker follow-up model and effort inheritance (#63365)', () => {
       followUpOf: first.dispatchId,
       launch: {
         requested: { agent: 'codex', model: 'gpt-5.2-codex', effort: 'high' },
-        effective: null,
-        source: 'unverified'
+        effective: { agent: 'codex', model: 'gpt-5.2-codex', effort: 'high' },
+        effortSource: 'catalog',
+        source: 'probe'
       }
     })
-    expect(followUp).toHaveProperty('warning', expect.any(String))
+    expect(followUp).not.toHaveProperty('launch.reason')
     if (!isStartReceipt(followUp)) {
       throw new Error('expected follow-up receipt')
     }
     const persisted: unknown = JSON.parse(
       db.getWorkerDispatch(followUp.dispatchId)?.start_options ?? '{}'
     )
+    expect(persisted).not.toHaveProperty('launch.reason')
     expect(persisted).toMatchObject({
       agent: 'codex',
       launch: {
         requested: { agent: 'codex', model: 'gpt-5.2-codex', effort: 'high' },
-        effective: null,
-        source: 'unverified'
+        effective: { agent: 'codex', model: 'gpt-5.2-codex', effort: 'high' },
+        effortSource: 'catalog',
+        source: 'probe'
       }
     })
     expect(resumedCommands).toHaveLength(1)

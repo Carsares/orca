@@ -1,3 +1,4 @@
+import { observedTerminalLaunch } from '../launch/worker-launch-verification'
 import { workerSelection } from '../../../../../../../../shared/orchestration/workers/worker-settings'
 import {
   AGENT_PROMPT_EFFECT_TIMEOUT_MS,
@@ -96,10 +97,6 @@ export async function deliverAndSettleWorkerStartReadiness(args: {
         launchedAgent: args.launchedAgent,
         readinessTimeoutMs: Math.max(0, args.readinessDeadline - Date.now())
       })
-  const warning = joinWorkerStartWarnings(
-    args.terminalRevealWarning,
-    await workerPermissionWarning(structuredSession)
-  )
   effects.push({
     kind: 'dispatch_input',
     role: 'agent',
@@ -124,6 +121,14 @@ export async function deliverAndSettleWorkerStartReadiness(args: {
         Math.max(0, ORCHESTRATION_WORKER_START_CLIENT_GRACE_MS - (Date.now() - deliveryStartedAt))
       )
     }))
+  const launch = args.launchedAgent
+    ? observedTerminalLaunch(runtime, db, args.dispatchId, terminalHandle, args.launchReceipt)
+    : args.launchReceipt
+  const warning = joinWorkerStartWarnings(
+    args.terminalRevealWarning,
+    launch.reason,
+    await workerPermissionWarning(structuredSession)
+  )
   const deliveredPrompt = turnStart.prompt ?? promptDelivery
   monitorWorkerSetup({
     runtime,
@@ -155,7 +160,7 @@ export async function deliverAndSettleWorkerStartReadiness(args: {
       state: 'starting',
       stage: worker.stage,
       setup: args.setupReceipt,
-      launch: args.launchReceipt,
+      launch,
       mode: args.mode,
       timeoutMs: args.timeoutMs,
       effects,
@@ -200,7 +205,7 @@ export async function deliverAndSettleWorkerStartReadiness(args: {
       turnStart: turnStart.verdict,
       lastError: reason,
       setup: args.setupReceipt,
-      launch: args.launchReceipt,
+      launch,
       mode: args.mode,
       timeoutMs: args.timeoutMs,
       effects,
@@ -230,7 +235,7 @@ export async function deliverAndSettleWorkerStartReadiness(args: {
     ...(reportedOutcome ? { workerOutcome: reportedOutcome } : {}),
     turnStart: queuedOnOwnWorker ? 'queued' : turnStart.verdict,
     setup: args.setupReceipt,
-    launch: args.launchReceipt,
+    launch,
     mode: args.mode,
     timeoutMs: args.timeoutMs,
     effects,

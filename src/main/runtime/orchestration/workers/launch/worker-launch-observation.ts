@@ -71,6 +71,9 @@ export function mergeWorkerLaunchObservation(json: string, observation: unknown)
   }
   const saved = object.safeParse(options.launch)
   const previous = saved.success ? saved.data : {}
+  if (decoded.data.source === 'probe' || decoded.data.source === 'session') {
+    delete previous.reason
+  }
   const requested = object.safeParse(previous.requested)
   const requestedFields = requested.success ? requested.data : {}
   const requestedAgent = selection.safeParse(requestedFields)

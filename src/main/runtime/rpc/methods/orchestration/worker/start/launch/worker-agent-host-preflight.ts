@@ -8,10 +8,7 @@ import {
   THIS_COMPUTER,
   workerAgentNotInstalledMessage
 } from '../../../../../../orchestration/workers/launch/worker-agent-computer-words'
-import {
-  joinWorkerStartWarnings,
-  settleWorkerLaunchPreferencesForMode
-} from './worker-launch-preferences'
+import { settleWorkerLaunchPreferencesForMode } from './worker-launch-preferences'
 import type { AgentLaunchPreferences } from '../../../../../../../../shared/agent-session/lifecycle/operations/agent-session-host-authority'
 import type { OrchestrationWorkerLaunchReceipt } from './worker-launch-preferences'
 
@@ -81,7 +78,7 @@ export async function preflightWorkerLaunchMode(
   return {
     mode,
     launch: { ...settled.launch, receipt },
-    warning: joinWorkerStartWarnings(settled.warning, receipt.reason)
+    warning: settled.warning
   }
 }
 

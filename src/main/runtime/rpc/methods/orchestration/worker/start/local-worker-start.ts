@@ -132,7 +132,7 @@ export async function startLocalWorker(args: LocalWorkerStartRequest): Promise<u
       setup: placed?.setupReceipt ?? EXISTING_WORKTREE_SETUP,
       launch: placed?.launch ?? launch.receipt,
       mode,
-      warning: joinWorkerStartWarnings(retryLaunchWarning, placed?.warning)
+      warning: joinWorkerStartWarnings(retryLaunchWarning, placed?.warning, placed?.launch.reason)
     })
   const recordOutcome = (outcome: unknown): void => {
     closeFailedSetupOnceRetryReady(runtime, db, params.retryOf, outcome)
@@ -205,7 +205,13 @@ export async function startLocalWorker(args: LocalWorkerStartRequest): Promise<u
     // Fixed now: the hand-over may run later, from the background wait.
     const [placement, handle] = [placed, terminalHandle]
     const warning = joinWorkerStartWarnings(retryLaunchWarning, placement.warning)
-    const awaitingReceipt = { runId: run.id, taskId: task.id, launch: placed.launch, mode, warning }
+    const awaitingReceipt = {
+      runId: run.id,
+      taskId: task.id,
+      launch: placed.launch,
+      mode,
+      warning: joinWorkerStartWarnings(warning, placed.launch.reason)
+    }
     const bindTerminal = createWorkerTerminalBinder({
       runtime,
       setupStage,
