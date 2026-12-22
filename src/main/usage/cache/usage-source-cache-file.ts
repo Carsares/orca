@@ -1,4 +1,4 @@
-import type { Stats } from 'node:fs'
+import { fileStatSignature } from '../../filesystem/file-stat-signature'
 import { lstat, mkdir } from 'node:fs/promises'
 import { dirname, join, parse } from 'node:path'
 import { threadId } from 'node:worker_threads'
@@ -40,21 +40,21 @@ export async function readUsageSourceCache<T>(ref: UsageSourceCacheRef): Promise
 
 type LoadedUsageSourceCache<T> = {
   sources: T[]
-  unchangedGzip?: Stats
+  signature?: string
 }
 
-export async function loadUsageSourceCache<T>(
+async function loadUsageSourceCache<T>(
   ref: UsageSourceCacheRef
 ): Promise<LoadedUsageSourceCache<T>> {
   try {
-    let gzip: Stats | undefined
+    let signature: string | undefined
     const parsed = await parseUsageCacheJson<{
       schemaVersion: number
       worktreeFingerprint: string | null
       sources: T[]
     }>(
       decodedUsageCacheText(ref.path, (info) => {
-        gzip = info
+        signature = fileStatSignature(info)
       })
     )
     if (parsed?.schemaVersion !== ref.schemaVersion || !Array.isArray(parsed.sources)) {
@@ -65,7 +65,7 @@ export async function loadUsageSourceCache<T>(
     if (parsed.worktreeFingerprint === ref.worktreeFingerprint) {
       return {
         sources: valid,
-        unchangedGzip: valid.length === parsed.sources.length ? gzip : undefined
+        signature: valid.length === parsed.sources.length ? signature : undefined
       }
     }
     const sources = await reattributeUsageSourcesForWorktrees(
@@ -79,13 +79,28 @@ export async function loadUsageSourceCache<T>(
   }
 }
 
+export async function scanCachedUsageFiles<T, Result extends { processedFiles: T[] }>(
+  ref: UsageSourceCacheRef,
+  scan: (previous: readonly T[]) => Promise<Result>
+): Promise<{ result: Result; needsWrite: boolean }> {
+  const cache = { ...ref }
+  const previous = await loadUsageSourceCache<T>(cache)
+  const result = await scan(previous.sources)
+  const needsWrite =
+    ref.path !== cache.path ||
+    ref.schemaVersion !== cache.schemaVersion ||
+    ref.worktreeFingerprint !== cache.worktreeFingerprint ||
+    !(await canKeepCodexUsageCache(cache.path, previous, result.processedFiles))
+  return { result, needsWrite }
+}
+
 // The Codex scanner returns the original objects only for unchanged files.
-export async function canKeepCodexUsageCache<T>(
+async function canKeepCodexUsageCache<T>(
   path: string,
   previous: LoadedUsageSourceCache<T>,
   processed: readonly T[]
 ): Promise<boolean> {
-  const original = previous.unchangedGzip
+  const original = previous.signature
   if (
     !original ||
     processed.length !== previous.sources.length ||
@@ -93,16 +108,12 @@ export async function canKeepCodexUsageCache<T>(
   ) {
     return false
   }
-  const current = await lstat(path).catch(() => null)
+  const current = await lstat(path, { bigint: true }).catch(() => null)
   if (
     !current?.isFile() ||
-    current.nlink !== 1 ||
-    (process.platform !== 'win32' && (current.mode & 0o7777) !== 0o600) ||
-    current.dev !== original.dev ||
-    current.ino !== original.ino ||
-    current.ctimeMs !== original.ctimeMs ||
-    current.mtimeMs !== original.mtimeMs ||
-    current.size !== original.size
+    current.nlink !== 1n ||
+    (process.platform !== 'win32' && (current.mode & 0o7777n) !== 0o600n) ||
+    fileStatSignature(current) !== original
   ) {
     return false
   }

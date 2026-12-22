@@ -1,4 +1,4 @@
-import type { Stats } from 'node:fs'
+import type { BigIntStats } from 'node:fs'
 import { open, mkdir, rm, stat } from 'node:fs/promises'
 import { threadId } from 'node:worker_threads'
 import { dirname } from 'node:path'
@@ -41,18 +41,17 @@ async function readExact(
 /** Plain or gzip cache text; keep magic, declared length and body on the same opened generation. */
 export async function* decodedUsageCacheText(
   path: string,
-  onGzip?: (info: Stats) => void
+  onOpened?: (info: BigIntStats) => void
 ): AsyncGenerator<string> {
   const handle = await open(path, 'r')
   try {
     const magic = Buffer.alloc(2)
     const magicRead = await readExact(handle, magic, 0)
     const gzip = magicRead === 2 && magic[0] === 0x1f && magic[1] === 0x8b
-    let info: Stats | undefined
+    const info = onOpened ? await handle.stat({ bigint: true }) : undefined
     let expected = 0
     if (gzip) {
-      info = await handle.stat()
-      const { size } = info
+      const size = info ? Number(info.size) : (await handle.stat()).size
       if (size < 18) {
         throw new Error('Saved usage cache gzip stream is truncated.')
       }
@@ -90,7 +89,7 @@ export async function* decodedUsageCacheText(
         yield remaining
       }
       if (info) {
-        onGzip?.(info)
+        onOpened?.(info)
       }
     } finally {
       input.destroy()

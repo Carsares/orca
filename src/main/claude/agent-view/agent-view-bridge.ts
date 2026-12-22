@@ -1,8 +1,8 @@
-import { randomUUID } from 'node:crypto'
 import type { z } from 'zod'
 import { claudeAgentViewChord, readClaudeAgentViewChord } from './agent-view-keybindings'
 import {
   answerPendingView,
+  createPendingView,
   claudeAgentViewSnapshot,
   clickReadableConfigDir,
   ClaudeAgentViewMessage,
@@ -157,6 +157,7 @@ export class ClaudeAgentViewBridge {
       }
       if (current?.instanceId === message.instanceId && current.sessionId === message.sessionId) {
         current.seenAt = Date.now()
+        current.renewable = message.renewable
         if (current.chord !== chord || current.configDir !== configDir) {
           current.chord = chord
           current.configDir = configDir
@@ -169,6 +170,7 @@ export class ClaudeAgentViewBridge {
           sessionId: message.sessionId,
           instanceId: message.instanceId,
           seenAt: Date.now(),
+          renewable: message.renewable,
           ...(chord ? { chord } : {}),
           ...(configDir ? { configDir } : {})
         })
@@ -181,7 +183,9 @@ export class ClaudeAgentViewBridge {
         this.observe(session, message.view)
       }
       // durable only with a config folder a click can read here; others (WSL, relative) keep checking in.
-      return configDir ? { registered: true, durable: true } : { registered: true }
+      return configDir
+        ? { registered: true, durable: true }
+        : { registered: true, renew: message.renewable }
     }
     if (
       !current ||
@@ -194,9 +198,12 @@ export class ClaudeAgentViewBridge {
       this.forget(message.paneKey)
       return {}
     }
-    if (message.action === 'observe') {
-      this.observe(current, message.view)
-      return { observed: true }
+    if (message.action === 'observe' || message.action === 'renew') {
+      current.seenAt = Date.now()
+      if (message.view) {
+        this.observe(current, message.view)
+      }
+      return message.action === 'observe' ? { observed: true } : { registered: true, renew: true }
     }
     return answerPendingView(current.pending, message)
   }
@@ -233,8 +240,9 @@ export class ClaudeAgentViewBridge {
     if (!session || session.sessionId !== args.sessionId || !shortcut) {
       return { status: 'unsupported' }
     }
-    // A checking-in mod (WSL, Windows, relative config) that went quiet may be stopped: 15 s rule.
-    const fresh = () => session.configDir !== undefined || Date.now() - session.seenAt <= 15_000
+    const fresh = () =>
+      session.configDir !== undefined ||
+      Date.now() - session.seenAt <= (session.renewable ? 150_000 : 15_000)
     if (args.signal?.aborted || !session.view || !fresh()) {
       return { status: 'unavailable' }
     }
@@ -243,17 +251,8 @@ export class ClaudeAgentViewBridge {
     if (session.view.agentId === args.agentId) {
       return { status: 'viewed' }
     }
-    let finish: (result: ClaudeAgentViewResult) => void = () => {}
-    const answer = new Promise<ClaudeAgentViewResult>((resolve) => {
-      finish = resolve
-    })
-    const pending: PendingView = {
-      requestId: randomUUID(),
-      agentId: args.agentId,
-      expiresAt: Date.now() + 1500,
-      taken: false,
-      finish
-    }
+    const { answer, pending } = createPendingView(args.agentId)
+    const { finish } = pending
     session.pending = pending
     const isCurrent = () =>
       !args.signal?.aborted &&

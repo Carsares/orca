@@ -15,9 +15,9 @@ let timerToken = 0
 let attemptedAt = 0
 let announcing
 let announceAgain = false
+let renewable
 
-  async function post($, action, data = {}, session = identity) {
-    if (!session) return {}
+  async function connection($) {
     let port = await $.env.get('ORCA_AGENT_HOOK_PORT')
     let token = await $.env.get('ORCA_AGENT_HOOK_TOKEN')
     const endpoint = await $.env.get('ORCA_AGENT_HOOK_ENDPOINT')
@@ -29,6 +29,14 @@ let announceAgain = false
       } catch {}
     }
     if (!token || !/^[0-9]+$/.test(String(port)) || Number(port) < 1 || Number(port) > 65535) return undefined
+    return { port, token }
+  }
+
+  async function post($, action, data = {}, session = identity, target) {
+    if (!session) return {}
+    const endpoint = target || await connection($)
+    if (!endpoint) return undefined
+    const { port, token } = endpoint
     const response = await $.http.fetch('http://127.0.0.1:' + port + ${JSON.stringify(CLAUDE_AGENT_VIEW_PATH)}, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-orca-agent-hook-token': token },
@@ -90,11 +98,17 @@ let announceAgain = false
       if (identity !== session || endedSessionId === sessionId) return {}
       let result
       try {
-        result = await post($, 'register', {
-          keybindings,
-          configDir,
-          ...(observedView?.sessionId === sessionId ? { view: observedView.view } : {})
-        }, session)
+        const target = await connection($)
+        const view = observedView?.sessionId === sessionId ? { view: observedView.view } : {}
+        if (identity !== session || endedSessionId === sessionId) return {}
+        if (target && renewable?.session === session && renewable.port === target.port &&
+            renewable.token === target.token && renewable.keybindings === keybindings && renewable.configDir === configDir) {
+          result = await post($, 'renew', view, session, target)
+        }
+        if (target && !result?.registered && identity === session && endedSessionId !== sessionId) {
+          result = await post($, 'register', { keybindings, configDir, renewable: true, ...view }, session, target)
+        }
+        renewable = result?.renew && result.registered ? { ...target, session, keybindings, configDir } : undefined
       } catch {}
       if (!result) {
         await retry($)
@@ -109,7 +123,7 @@ let announceAgain = false
       }
       retryDelay = 0
       // An older Orca forgets a pane after 15 s of quiet; keep its 5 s heartbeat.
-      if (!result.durable) schedule($, 5000)
+      if (!result.durable) schedule($, result.renew ? 60000 : 5000)
       else timerToken++
       // A /clear during the post: announce the session that replaced this one.
       if (identity && identity !== session) void announce($)
@@ -192,6 +206,7 @@ export function register(on) {
     void post($, 'end', {}, session).catch(() => {})
     endedSessionId = event.sessionId
     identity = undefined
+    renewable = undefined
     if (event.reason !== 'clear' && event.reason !== 'resume') paneKey = undefined
     // This mod's session.start does not run again for /clear or resume; announce the next session.
     else schedule($, 1000)
