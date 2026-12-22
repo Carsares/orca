@@ -32,7 +32,6 @@ export const AgentJournalHarnessSwitchSchema = lazyZodSchema(() => {
 /** The context sizes a compaction row reports, when its provider reported them. */
 export const AgentJournalCompactionTokensSchema = lazyZodSchema(() =>
   z.object({
-    summary: z.string().max(65536).optional(),
     tokensBefore: z.number().int().positive().optional(),
     tokensAfter: z.number().int().positive().optional(),
     idle: z.literal(true).optional()

@@ -1,5 +1,3 @@
-import { ArchivedChats } from './ArchivedChats'
-import { useProjectCli } from '../session-list/project-cli-sessions'
 import { useMemo, useRef } from 'react'
 import { useShallow } from '@/store/shallow'
 import { useAppStore } from '@/store/index'
@@ -236,16 +234,7 @@ export default function AiVaultPanel({
     sessionLimit
   })
 
-  const showArchive = scope === 'workspace' && !searching && !resumeHere
-  const { listedSessions, picker, bookmarkProps } = useProjectCli(
-    sessions,
-    searching,
-    searching || resumeHere ? null : activeProjectKey,
-    scope,
-    handleScopeChange,
-    refresh
-  )
-  const { filteredSessions, groups } = useAiVaultPanelSessions(listedSessions, listMode, group, {
+  const { filteredSessions, groups } = useAiVaultPanelSessions(sessions, listMode, group, {
     query,
     agents,
     scope,
@@ -321,8 +310,6 @@ export default function AiVaultPanel({
         onRefresh={() => (searching ? search.retry() : void refresh({ force: true }))}
       />
 
-      {showArchive && <ArchivedChats workspace={activeWorktree} />}
-      {picker}
       {stripProgress ? <AiVaultScanProgressStrip {...stripProgress} /> : null}
 
       {!searching && error ? (
@@ -348,7 +335,6 @@ export default function AiVaultPanel({
             )
           : sessions.length > 0 && (
               <AiVaultSessionListBar
-                {...bookmarkProps}
                 label={aiVaultSessionCountLabel(filteredSessions.length, sessions.length, t)}
                 value={sort}
                 menu={aiVaultBrowseSortMenu(t)}

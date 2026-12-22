@@ -1,9 +1,7 @@
-import { SessionBookmark } from './SessionBookmark'
 import { useEffect, useState } from 'react'
 import type React from 'react'
 import {
   ChevronDown,
-  Import,
   LocateFixed,
   MessageSquarePlus,
   MoreHorizontal,
@@ -124,23 +122,8 @@ export function SessionRowTrailingActions({
       onPointerDown={(event) => event.stopPropagation()}
       onDoubleClick={(event) => event.stopPropagation()}
     >
-      <SessionBookmark session={session} />
       {actionsHidden ? null : (
         <div className={HOVER_ACTION_GROUP_CLASS}>
-          {onResumeInNewChat && !session.structuredSession ? (
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              title="Import into a new chat"
-              aria-label="Import into a new chat"
-              onClick={(event) => {
-                event.stopPropagation()
-                onResumeInNewChat()
-              }}
-            >
-              <Import className="size-3.5" />
-            </Button>
-          ) : null}
           {onJumpToOriginalPane ? (
             <Tooltip>
               <TooltipTrigger asChild>

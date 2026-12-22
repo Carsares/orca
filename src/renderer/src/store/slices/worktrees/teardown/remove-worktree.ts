@@ -1,4 +1,3 @@
-import { archiveChatTabs } from '@/lib/agent-session/open/worktree-chat-archive'
 import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
 import { beginHostQualifiedRemoval } from './host-qualified-worktree-removal'
 import {
@@ -57,8 +56,7 @@ export function createRemoveWorktree(
     }))
 
     try {
-      const tabs = get().unifiedTabsByWorktree[worktreeId] ?? []
-      const result = await completeRemoval({
+      return await completeRemoval({
         worktreeId,
         requiredExecutionHostId,
         options,
@@ -69,10 +67,6 @@ export function createRemoveWorktree(
         sameIdSurvivingHostId,
         deleteStateKey
       })
-      if (result.ok && !policy.forgetLocalOnly) {
-        archiveChatTabs(worktreeId, hostId, tabs, sameIdSurvivingHostId != null)
-      }
-      return result
     } catch (err) {
       // Why: git refusing a non-force delete for dirty/untracked files is a handled user decision, not an app error.
       console.warn('Failed to remove worktree:', err)

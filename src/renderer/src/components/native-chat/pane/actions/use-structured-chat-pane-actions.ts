@@ -1,6 +1,3 @@
-import { useAppStateView } from '@/store/retained-views/app-state-view'
-import { idleSiblingChats } from './idle-chat-tabs'
-import { toast } from 'sonner'
 import { useMemo } from 'react'
 import { useAppStoreEntry } from '@/store/use-app-store-keys'
 import { useTabGroupTabCloseCommands } from '../../../tab-group/workspace-model/useTabGroupTabCloseCommands'
@@ -27,7 +24,6 @@ export function canCloseChatPane(
 
 export function useStructuredChatPaneActions(tabId: string, worktreeId: string, groupId: string) {
   const t = useTranslate()
-  const view = useAppStateView()
   const tabs = useAppStoreEntry('unifiedTabsByWorktree', worktreeId, (value) => value ?? EMPTY_TABS)
   const groups = useAppStoreEntry('groupsByWorktree', worktreeId, (value) => value ?? EMPTY_GROUPS)
   const groupTabs = useMemo(() => tabs.filter((tab) => tab.groupId === groupId), [tabs, groupId])
@@ -46,24 +42,6 @@ export function useStructuredChatPaneActions(tabId: string, worktreeId: string, 
       runNativeChatSplitTarget({ kind: 'workspace-tab', unifiedTabId: tabId, groupId }, 'right'),
     onSplitDown: () =>
       runNativeChatSplitTarget({ kind: 'workspace-tab', unifiedTabId: tabId, groupId }, 'down'),
-    onCloseIdle: () => {
-      const state = view.getState()
-      const siblings = state.unifiedTabsByWorktree[worktreeId] ?? []
-      const current = siblings.find((item) => item.id === tabId && item.groupId === groupId)
-      if (!current) {
-        return
-      }
-      const idle = idleSiblingChats(siblings, current, (key) =>
-        state.agentStatusByPaneKey.get(key)
-      ).filter((item) => !isBotHomeTab(item, bot))
-      if (!idle.length) {
-        toast.info('No other idle chats in this group')
-        return
-      }
-      for (const item of idle) {
-        closeItem(item.id)
-      }
-    },
     canClosePane: canCloseChatPane(groups.length, tab, lockedHome),
     closeLabel,
     onClosePane: () => closeItem(tabId)

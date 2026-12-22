@@ -1,5 +1,5 @@
 import type React from 'react'
-import { Bookmark, ChevronDown } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -42,15 +42,11 @@ export function aiVaultSessionCountLabel(
 /** Report the visible count and current sort together, with one sort control. */
 export function AiVaultSessionListBar<Value extends string>({
   label,
-  bookmarksOnly,
-  onToggleBookmarks,
   value,
   menu,
   onChange
 }: {
   label: string
-  bookmarksOnly?: boolean
-  onToggleBookmarks?: () => void
   value: Value
   menu: AiVaultSortMenu<Value>
   onChange: (value: Value) => void
@@ -61,18 +57,6 @@ export function AiVaultSessionListBar<Value extends string>({
       <span className="min-w-0 flex-1 truncate text-xs font-semibold tabular-nums text-foreground">
         {label}
       </span>
-      {onToggleBookmarks ? (
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          aria-label="Show bookmarked sessions"
-          title="Show bookmarked sessions"
-          aria-pressed={bookmarksOnly}
-          onClick={onToggleBookmarks}
-        >
-          <Bookmark className={bookmarksOnly ? 'size-3.5 fill-current' : 'size-3.5'} />
-        </Button>
-      ) : null}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button

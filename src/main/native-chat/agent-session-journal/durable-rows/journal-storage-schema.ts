@@ -167,7 +167,6 @@ const block = lazyZodSchema(() =>
       harnessSwitch: AgentJournalHarnessSwitchSchema.optional(),
       compaction: z
         .object({
-          summary: z.string().max(65536).optional(),
           tokensBefore: z.number().optional(),
           tokensAfter: z.number().optional(),
           idle: z.literal(true).optional()

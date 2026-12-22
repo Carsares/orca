@@ -1,4 +1,3 @@
-import { terminalSessionCommand } from './session-resume'
 import type { RuntimeTerminalCreate } from '../../shared/terminal/runtime/runtime-terminal-create-contract'
 import { readReachableCliStatus } from '../runtime/status/reachable-cli-status'
 import { readCallerPaneKey } from '../../shared/agent-hook-listener/transport/agent-hook-scrub-safe-env'
@@ -167,10 +166,7 @@ export const TERMINAL_HANDLERS: Record<string, CommandHandler> = {
       )
     }
     // An empty --command/--shell from an unset variable must fail: the host would run nothing or its default shell.
-    const command = terminalSessionCommand(
-      getPresentStringFlag(flags, 'command'),
-      getPresentStringFlag(flags, 'resume')
-    )
+    const command = getPresentStringFlag(flags, 'command')
     const useRendererBackedInteractiveTerminal =
       !client.isRemote && shouldUseRendererBackedInteractiveTerminal(command)
     const focus = flags.get('focus') === true

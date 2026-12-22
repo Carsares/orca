@@ -19,7 +19,6 @@ export const AgentJournalMessageCommandSchema = lazyZodSchema(() =>
 
 /** Context sizes a provider reported around one compaction; either may be missing. */
 export type AgentSessionCompactionTokens = {
-  summary?: string
   tokensBefore?: number
   tokensAfter?: number
   /** Orca compacted the chat while it sat idle, not the person or the agent. */
@@ -33,24 +32,17 @@ function tokenCount(value: unknown): number | undefined {
 }
 
 /** The compaction row's body, with whatever sizes the provider reported. */
-export function agentSessionCompactionRow(
-  before?: unknown,
-  after?: unknown,
-  reportedSummary?: unknown
-) {
-  const summary =
-    typeof reportedSummary === 'string' ? reportedSummary.trim().slice(0, 65536) : undefined
+export function agentSessionCompactionRow(before?: unknown, after?: unknown) {
   const tokensBefore = tokenCount(before)
   const tokensAfter = tokenCount(after)
   return {
     kind: 'status' as const,
     text: 'Context compacted',
     presentation: 'compaction' as const,
-    ...(tokensBefore === undefined && tokensAfter === undefined && !summary
+    ...(tokensBefore === undefined && tokensAfter === undefined
       ? {}
       : {
           compaction: {
-            ...(summary ? { summary } : {}),
             ...(tokensBefore === undefined ? {} : { tokensBefore }),
             ...(tokensAfter === undefined ? {} : { tokensAfter })
           }

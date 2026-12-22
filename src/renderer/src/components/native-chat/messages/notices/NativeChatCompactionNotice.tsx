@@ -61,29 +61,16 @@ export function NativeChatCompactionNotice({
       )}
     />
   ) : (
-    <>
-      <NativeChatCompactionRow
-        label={
-          look.idle
-            ? t(
-                'components.native-chat.notices.idleCompaction',
-                NATIVE_CHAT_NOTICE_COPY.idleCompaction
-              )
-            : t('components.native-chat.notices.compaction', NATIVE_CHAT_NOTICE_COPY.compaction)
-        }
-        sizes={compactionSizesText(look, t)}
-      />
-      {look.summary ? (
-        <details className="px-3 text-sm">
-          <summary className="cursor-pointer text-xs text-chat-foreground-faint">
-            View saved context summary
-          </summary>
-          <div className="scrollbar-sleek max-h-80 overflow-auto whitespace-pre-wrap wrap-anywhere">
-            {look.summary}
-            {look.summary.length === 65536 ? '…' : ''}
-          </div>
-        </details>
-      ) : null}
-    </>
+    <NativeChatCompactionRow
+      label={
+        look.idle
+          ? t(
+              'components.native-chat.notices.idleCompaction',
+              NATIVE_CHAT_NOTICE_COPY.idleCompaction
+            )
+          : t('components.native-chat.notices.compaction', NATIVE_CHAT_NOTICE_COPY.compaction)
+      }
+      sizes={compactionSizesText(look, t)}
+    />
   )
 }
