@@ -1,5 +1,5 @@
 import type { StructuredAgentSessionCloseWork } from '../../../native-chat/agent-session-wire/termination/structured-agent-session-close-work'
-import type { StructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-host'
+import type { StructuredAgentSessionHost as ChatHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-host'
 import { getStructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import { prepareClosingBotSideChatHandover } from '../../../bots/bot-side-chat-handover'
@@ -11,14 +11,8 @@ import { isHeldInChatTab } from './structured-agent-session-tab-guard'
 
 export { isHeldInChatTab }
 
-export type StructuredAgentSessionCloseOutcome = {
-  stopped: boolean
-  closeAttempted: boolean
-  reason?: string
-  /** The close cut a start whose acquire had not returned: true once that start has ended and its
-   *  exit is proven, false when it ended without that proof. */
-  whenStartEnds?: Promise<boolean>
-}
+import type { StructuredAgentSessionCloseOutcome } from './structured-session-close-outcome'
+export type { StructuredAgentSessionCloseOutcome }
 
 export type StructuredSessionSurfaceRuntime = Pick<
   OrcaRuntimeService,
@@ -44,6 +38,8 @@ export type StructuredAgentSessionCloseOptions = {
   runtime?: StructuredSessionSurfaceRuntime
   surface?: StructuredSessionSurface | null
   afterClose?: () => void
+  /** Stop is proven, but tab retirement and handover can still fail. `failure`: its own cleanup already did. */
+  onStopped?: (failure?: string) => void
   // Last word in the session lane before Stop.
   admitClose?: (work: StructuredAgentSessionCloseWork) => boolean
   /** With admitClose, an accepted person send after this cut-off keeps the chat open. */
@@ -135,6 +131,7 @@ export async function closeStructuredAgentSessionChild(
         'The structured session is still attached after close.'
     }
   }
+  options.onStopped?.(closeFailure)
   await retireClosedChatTabs(host, sessionId, surface, options.runtime, options.chatGone)
   await handOver?.()
   return {
@@ -151,7 +148,7 @@ export const STARTING_AGENT_STOPPING_REASON =
   'Its agent was still starting; Orca will close it as soon as it comes up.'
 
 async function settleCancelledStart(
-  host: StructuredAgentSessionHost,
+  host: ChatHost,
   sessionId: string,
   surface: StructuredSessionSurface | null,
   runtime: StructuredSessionSurfaceRuntime | undefined,
@@ -178,7 +175,7 @@ async function settleCancelledStart(
 
 /** Capture actual presentation independently: a failed SHOW can leave Retry with no table row. */
 export function captureStructuredSessionSurface(
-  host: StructuredAgentSessionHost,
+  host: ChatHost,
   sessionId: string,
   runtime?: StructuredSessionSurfaceRuntime
 ): StructuredSessionSurface | null {
@@ -200,7 +197,7 @@ export function captureStructuredSessionSurface(
 }
 
 export function structuredSessionSurfaceIsCurrent(
-  host: StructuredAgentSessionHost,
+  host: ChatHost,
   sessionId: string,
   surface: StructuredSessionSurface | null,
   runtime?: StructuredSessionSurfaceRuntime,
@@ -229,7 +226,7 @@ export function structuredSessionSurfaceIsCurrent(
  *  for whom the chat was created, read from its stamp: a teammate's chat in their Home closes in
  *  their own list only, and the host's list and window keep whatever the owner opened. */
 async function retireClosedChatTabs(
-  host: StructuredAgentSessionHost,
+  host: ChatHost,
   sessionId: string,
   surface: StructuredSessionSurface | null,
   runtime: StructuredSessionSurfaceRuntime | undefined,
@@ -252,7 +249,7 @@ async function retireClosedChatTabs(
 /** Bookkeeping cannot invalidate native proof or reach a surface created after admission.
  *  `background`: the chat keeps working with no tab, so it stays open. */
 export async function retireCapturedStructuredSessionSurface(
-  host: StructuredAgentSessionHost,
+  host: ChatHost,
   sessionId: string,
   surface: StructuredSessionSurface | null,
   runtime?: StructuredSessionSurfaceRuntime,
@@ -293,7 +290,7 @@ export async function retireCapturedStructuredSessionSurface(
 }
 
 export function finishCapturedTabRetirement(
-  host: StructuredAgentSessionHost,
+  host: ChatHost,
   sessionId: string,
   surface: StructuredSessionSurface | null,
   runtime: StructuredSessionSurfaceRuntime | undefined,
