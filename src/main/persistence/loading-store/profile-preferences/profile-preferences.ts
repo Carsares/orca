@@ -1,3 +1,4 @@
+import { loadSettingsOverlay } from './settings-overlay'
 import type { OnboardingProgress } from '../../../../shared/orca-profiles/persisted-ui-state-types'
 import { normalizeFeatureTipIds } from '../../../../shared/feature-education/feature-tips'
 import { DEFAULT_STATUS_BAR_ITEMS } from '../../../../shared/status-bar/status-bar-defaults'
@@ -20,7 +21,7 @@ import {
   type FeatureInteractionOperations
 } from '../../applying-settings/feature-interaction-recording'
 
-import type { StoreRuntimeState } from '../store-runtime-state'
+import type { ProfilePreferencesRuntime } from './profile-preferences-runtime'
 import { persistGithubCache } from '../github-cache/github-cache-persistence'
 import type { WriteSchedulingOperations } from '../profile-writing/write-scheduling'
 import { scheduleSave } from '../profile-writing/write-scheduling'
@@ -32,32 +33,12 @@ import {
 } from './settings-flush-rollback'
 import { bumpLocalWorktreeScanGeneration } from '../../../workspaces/catalog/local-worktree-scan-generation'
 
-type ProfilePreferencesRuntime = Pick<
-  StoreRuntimeState,
-  | 'activeViewPreference'
-  | 'dataFile'
-  | 'githubCacheDirty'
-  | 'githubCachePersistedAt'
-  | 'githubCacheLegacyFileHash'
-  | 'githubCachePersistenceDisabled'
-  | 'githubCachePersistTimer'
-  | 'githubCacheRetryDelayMs'
-  | 'githubCacheWriteListeners'
-  | 'profileMaintenancePending'
-  | 'quitFlushStarted'
-  | 'writesFrozen'
-  | 'protectedSecrets'
-  | 'runDurableMutation'
-  | 'settingsChangeListeners'
-  | 'state'
-  | 'uiChangeListeners'
->
-
 const profilePreferencesContext = Symbol('ProfilePreferences')
 type ProfilePreferencesContext = {
   runtime: ProfilePreferencesRuntime
   scheduling: WriteSchedulingOperations
   switchWrites: SwitchWrites
+  overlay: ReturnType<typeof loadSettingsOverlay>
 }
 
 export class ProfilePreferences {
@@ -67,12 +48,14 @@ export class ProfilePreferences {
     this[profilePreferencesContext] = {
       runtime,
       scheduling,
+      overlay: loadSettingsOverlay(),
       switchWrites: {}
     }
   }
 
   getSettings(): GlobalSettings {
-    return this[profilePreferencesContext].runtime.state.settings
+    const { runtime, overlay } = this[profilePreferencesContext]
+    return overlay?.apply(runtime.state.settings) ?? runtime.state.settings
   }
 
   onSettingsChanged(
@@ -97,9 +80,10 @@ export class ProfilePreferences {
     updates: Partial<GlobalSettings>,
     options: { notifyListeners?: boolean; originWebContentsId?: number } = {}
   ): GlobalSettings {
-    const { runtime, scheduling, switchWrites } = this[profilePreferencesContext]
+    const { runtime, scheduling, switchWrites, overlay } = this[profilePreferencesContext]
     const ui = runtime.state.ui
-    return updateSettingsOperation(
+    updates = overlay?.writable(updates) ?? updates
+    updateSettingsOperation(
       {
         state: runtime.state,
         bumpLocalWorktreeScanGeneration,
@@ -114,6 +98,7 @@ export class ProfilePreferences {
       updates,
       options
     )
+    return this.getSettings()
   }
 
   async updateSettingsAndFlush(
@@ -124,7 +109,8 @@ export class ProfilePreferences {
       shouldUpdate?: (current: GlobalSettings) => boolean
     } = {}
   ): Promise<GlobalSettings> {
-    const { runtime, switchWrites } = this[profilePreferencesContext]
+    const { runtime, switchWrites, overlay } = this[profilePreferencesContext]
+    updates = overlay?.writable(updates) ?? updates
     let changed: [string, unknown][] = []
     const enablingRail =
       updates.experimentalAppRail === true && updates.experimentalActivityCenter === true
@@ -139,10 +125,11 @@ export class ProfilePreferences {
     }
     await runtime.runDurableMutation(() => {
       const previous = runtime.state.settings
-      if (options.shouldUpdate && !options.shouldUpdate(previous)) {
+      if (options.shouldUpdate && !options.shouldUpdate(this.getSettings())) {
         return { value: undefined, persist: false }
       }
-      const next = this.updateSettings(updates)
+      this.updateSettings(updates)
+      const next = runtime.state.settings
       const previousEntries = new Map(Object.entries(previous))
       const updateKeys = new Set(Object.keys(updates))
       changed = Object.entries(next).filter(
@@ -292,7 +279,7 @@ export function notifySettingsChanged(
   originWebContentsId?: number
 ): void {
   for (const listener of owner[profilePreferencesContext].runtime.settingsChangeListeners) {
-    listener(updates, owner[profilePreferencesContext].runtime.state.settings, originWebContentsId)
+    listener(updates, owner.getSettings(), originWebContentsId)
   }
 }
 

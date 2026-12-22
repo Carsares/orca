@@ -1,0 +1,21 @@
+import type { StoreRuntimeState } from '../store-runtime-state'
+export type ProfilePreferencesRuntime = Pick<
+  StoreRuntimeState,
+  | 'activeViewPreference'
+  | 'dataFile'
+  | 'githubCacheDirty'
+  | 'githubCachePersistedAt'
+  | 'githubCacheLegacyFileHash'
+  | 'githubCachePersistenceDisabled'
+  | 'githubCachePersistTimer'
+  | 'githubCacheRetryDelayMs'
+  | 'githubCacheWriteListeners'
+  | 'profileMaintenancePending'
+  | 'quitFlushStarted'
+  | 'writesFrozen'
+  | 'protectedSecrets'
+  | 'runDurableMutation'
+  | 'settingsChangeListeners'
+  | 'state'
+  | 'uiChangeListeners'
+>

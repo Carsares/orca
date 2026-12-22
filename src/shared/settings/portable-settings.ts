@@ -42,3 +42,24 @@ export function parsePortableSettings(text: string): Partial<GlobalSettings> {
   }
   return settings
 }
+
+export function parseSettingsOverlay(text: string): Partial<GlobalSettings> {
+  const document = z.record(z.string(), z.unknown()).parse(JSON.parse(text))
+  const values =
+    'version' in document
+      ? z
+          .object({ version: z.literal(1), settings: z.record(z.string(), z.unknown()) })
+          .parse(document).settings
+      : document
+  const valid: Partial<GlobalSettings> = {}
+  for (const [key, schema] of Object.entries(preferences.shape)) {
+    if (!Object.hasOwn(values, key)) {
+      continue
+    }
+    const result = schema.safeParse(values[key])
+    if (result.success) {
+      Object.assign(valid, { [key]: result.data })
+    }
+  }
+  return valid
+}
