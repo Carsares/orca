@@ -16,8 +16,8 @@ import type { AgentPaneThread } from '../threads/activity-thread-types'
 const NO_COLLAPSED_GROUPS: ReadonlySet<string> = new Set()
 const getActivityInboxListRowKey = (row: ActivityInboxListRow): string =>
   row.type === 'header' ? `header:${row.group.key}` : row.entry.key
-// Title, two body lines and the context line; rows measure themselves once mounted.
-const ROW_HEIGHT_ESTIMATE_PX = 96
+// Project, title, two body lines and the context line; rows measure themselves once mounted.
+const ROW_HEIGHT_ESTIMATE_PX = 120
 
 export function useActivityInboxGroups(
   shownEntries: readonly ActivityInboxEntry[],
