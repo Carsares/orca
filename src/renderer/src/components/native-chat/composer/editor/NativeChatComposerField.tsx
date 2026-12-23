@@ -130,27 +130,20 @@ export function NativeChatComposerField({
   const editorSelect = useLatestHandler(onTextareaSelect)
   // An open picker takes Tab first; another mode's hint outranks the suggestion.
   const suggestion = autocomplete.mode === 'none' ? promptSuggestion : undefined
-  const placeholderSuggestion =
-    !launchPrompt && !editSession && !goalMode?.active && placeholderHint == null && !disabled
-      ? suggestion
-      : undefined
+  const plainComposerIdle =
+    !disabled && !launchPrompt && !editSession && !goalMode?.active && placeholderHint == null
+  const placeholderSuggestion = plainComposerIdle ? suggestion : undefined
   // A disabled box already dims to half, so its hint keeps the faint tone.
-  const showsIdleHint =
-    idleHint != null &&
-    !disabled &&
-    !launchPrompt &&
-    !editSession &&
-    !goalMode?.active &&
-    placeholderHint == null &&
-    suggestion == null
+  const showsIdleHint = idleHint != null && plainComposerIdle && suggestion == null
   const editorKeyDownCapture = useLatestHandler((event: React.KeyboardEvent<HTMLDivElement>) => {
     // Tiptap renders pill buttons through React portals alongside the editor content.
-    const target = event.target
-    if (!(target instanceof Element) || !target.closest('[data-native-chat-prompt-editor]')) {
-      return
-    }
     // Let Escape cancel a reply, but keep pill keystrokes away from the saved editor selection.
-    if (target instanceof HTMLButtonElement && event.key !== 'Escape') {
+    const target = event.target
+    if (
+      !(target instanceof Element) ||
+      !target.closest('[data-native-chat-prompt-editor]') ||
+      (target instanceof HTMLButtonElement && event.key !== 'Escape')
+    ) {
       return
     }
     if (

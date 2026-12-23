@@ -21,7 +21,9 @@ export function parseFileDeepLink(value: string): FileDeepLink | null {
   }
   // Reject explicit or percent-encoded `..` segments before `file://` URL normalization collapses them.
   const rawAfterAuthority = value.trim().slice('orca://file'.length)
-  if (/(?:^|[\\/]|%2[fF]|%5[cC])(?:\.|%2[eE]){2}(?:[\\/]|%2[fF]|%5[cC]|$)/.test(rawAfterAuthority)) {
+  if (
+    /(?:^|[\\/]|%2[fF]|%5[cC])(?:\.|%2[eE]){2}(?:[\\/]|%2[fF]|%5[cC]|$)/.test(rawAfterAuthority)
+  ) {
     return null
   }
   // Split before decoding, so an encoded colon stays part of the file name.

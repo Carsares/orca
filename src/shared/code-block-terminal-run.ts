@@ -72,8 +72,9 @@ export function codeBlockRunTooLong(block: CodeBlockScript): boolean {
 // Done, the wrapper holds the terminal until it closes, so nothing typed late reaches the parent shell.
 const WRAPPER = `i=; trap i=1 INT; printf "\\033[3J\\033[H\\033[2J\\033[8m%s_start\\033[0m\\n" "$1"; s=$${CODE_BLOCK_RUN_SCRIPT_ENV}; unset ${CODE_BLOCK_RUN_SCRIPT_ENV}; r=130; [ -n "$i" ] || { "$2" -c "$s"; r=$?; }; printf "\\n%s_done_%s\\n" "$1" "$r"; [ -t 0 ] || exit 0; trap "" INT QUIT TSTP; while :; do sleep 3600; done`
 
-// oxlint-disable-next-line no-control-regex -- Why: raw output carries the wrapper's own screen escapes and control codes.
-const TERMINAL_ESCAPES = /\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b\[[0-9;?]*[A-Za-z]|[\x00-\x08\x0b-\x1f\x7f]/g
+const TERMINAL_ESCAPES =
+  // oxlint-disable-next-line no-control-regex -- Why: raw output carries the wrapper's own screen escapes and control codes.
+  /\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b\[[0-9;?]*[A-Za-z]|[\x00-\x08\x0b-\x1f\x7f]/g
 const CODE_BLOCK_RUN_OUTPUT_MAX_CHARS = 256 * 1024
 
 // Quoted alike by sh, bash, zsh and fish: nothing but plain text sits inside the single quotes.

@@ -25,13 +25,12 @@ function requestedUrl(item: DownloadItem): string {
   return item.getURLChain()[0] ?? item.getURL()
 }
 
+// oxlint-disable-next-line no-control-regex -- Why: control characters must be stripped from download filenames.
 const UNSAFE_FILENAME_CHARS = /[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069/\\:*?"<>|]+/g
 
 /** The caller's name as one path segment, ending in the server's image extension unless it already has one. */
 function saveDialogName(suggested: string, item: DownloadItem): string | null {
-  const name = basename(suggested.replace(UNSAFE_FILENAME_CHARS, '-'))
-    .replace(/^\.+/, '')
-    .trim()
+  const name = basename(suggested.replace(UNSAFE_FILENAME_CHARS, '-')).replace(/^\.+/, '').trim()
   if (!name || name === '.' || name === '..') {
     return null
   }

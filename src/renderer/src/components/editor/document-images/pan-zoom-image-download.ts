@@ -26,6 +26,7 @@ const EXTENSION_BY_TYPE: Record<string, string> = {
   'image/vnd.microsoft.icon': 'ico'
 }
 
+// oxlint-disable-next-line no-control-regex -- Why: control characters must be stripped from download filenames.
 const UNSAFE_FILENAME_CHARS = /[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069/\\:*?"<>|]+/g
 
 function safeBaseName(title: string): string {

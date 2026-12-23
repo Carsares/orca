@@ -144,11 +144,7 @@ function withFileDestinations(
         ...(orcaLinks.sanitizeAttributes.span ?? [])
       ]
     },
-    components: {
-      ...visualExtension?.components,
-      ...mentions?.components,
-      ...orcaLinks.components
-    }
+    components: { ...visualExtension?.components, ...mentions?.components, ...orcaLinks.components }
   }
 }
 
