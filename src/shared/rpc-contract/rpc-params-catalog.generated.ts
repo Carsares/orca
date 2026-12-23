@@ -807,6 +807,7 @@ import {
   CapacitySetParams,
   CapacityShowParams
 } from './orchestration/orchestration-capacity-params'
+import { DispatchRebindParams } from './orchestration/orchestration-dispatch-rebind-params'
 import {
   FederationDispatchParams,
   FederationFleetSnapshotParams,
@@ -2317,6 +2318,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'orchestration.capacityShow': CapacityShowParams,
   'orchestration.check': CheckParams,
   'orchestration.dispatch': DispatchParams,
+  'orchestration.dispatchRebind': DispatchRebindParams,
   'orchestration.dispatchShow': DispatchShowParams,
   'orchestration.federationAck': FederationAckParams,
   'orchestration.federationAttachStart': FederationAttachStartParams,
