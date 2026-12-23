@@ -20005,6 +20005,10 @@
           "copyPng": "Als PNG kopieren",
           "copiedPng": "Als PNG kopiert",
           "copyPngFailed": "Bild konnte nicht kopiert werden",
+          "download": "Herunterladen",
+          "downloadFailed": "Bild konnte nicht heruntergeladen werden",
+          "openImage": "Bild öffnen",
+          "downloadBlocked": "Der Server erlaubt dieser Seite keinen Download des Bildes.",
           "previous": "Vorheriges Bild",
           "next": "Nächstes Bild"
         },
@@ -25584,7 +25588,23 @@
       },
       "groupMember": {
         "sendInRoom": "Sende Nachrichten im Gruppenchat."
-      }
+      },
+      "runInTerminal": "Ausführen",
+      "runRunning": "Läuft…",
+      "runExited": "Exit {{code}}",
+      "runTimedOut": "Nach zu langer Laufzeit gestoppt",
+      "runClosed": "Das Terminal wurde vor dem Ende geschlossen",
+      "runFailed": "Konnte nicht ausgeführt werden",
+      "runWaiting": "Wartet auf Eingabe",
+      "runInteract": "Interagieren",
+      "runShowOutput": "Ausgabe anzeigen",
+      "runHideOutput": "Ausgabe ausblenden",
+      "runReplyLabel": "Dem Befehl antworten",
+      "runReplyPlaceholder": "Antwort eingeben, Enter zum Senden",
+      "runStop": "Stopp",
+      "runReplyRefused": "Das Terminal hat die Antwort nicht angenommen",
+      "runStopRefused": "Das Terminal hat Stopp nicht angenommen",
+      "runTooLong": "Dieser Block ist zu lang, um ihn hier auszuführen; kopiere ihn in ein Terminal"
     },
     "tab": {
       "bar": {

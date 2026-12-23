@@ -6,7 +6,7 @@ import { useAppStoreEntry } from '@/store/use-app-store-keys'
 import { useNativeChatLaunchDraftSignal } from './drafts/use-native-chat-launch-draft-adoption'
 import { useNativeChatRetainedSession } from './session/terminal/read/use-native-chat-retained-session'
 import { selectNativeChatViewState } from './session/status/native-chat-view-state'
-import { NativeChatSubagentTranscripts } from './subagents/NativeChatSubagentTranscripts'
+import { NativeChatForkableTranscripts } from './messages/actions/NativeChatTerminalForkProvider'
 import { NativeChatSubagentSheetLayer } from './subagents/NativeChatSubagentSheetLayer'
 import { NativeChatDock, NativeChatDockTranscript } from './pane/dock/NativeChatDock'
 import {
@@ -53,6 +53,8 @@ import { useRecheckNativeChatFileLinksWhenTurnEnds } from './links/actions/use-n
 import { useNativeChatLocalCommandAnswer } from './session/options/terminal/use-native-chat-local-command-answer'
 import { useNativeChatImageRuntimeContext } from './media/images/native-chat-image-runtime-context'
 import { useNativeChatAgentPresenceStatus } from './session/status/use-native-chat-agent-presence'
+import { NativeChatHostSetupContext } from './host-access/native-chat-host-setup'
+import { useNativeChatTerminalChatSetup } from './host-access/native-chat-terminal-chat-setup'
 import { appStoreActions } from '@/store/actions'
 
 export function NativeChatResolvedView({
@@ -73,6 +75,7 @@ export function NativeChatResolvedView({
   const selectOwner = useMemo(() => createNativeChatRuntimeSelector(terminalTabId), [terminalTabId])
   const runtimeEnvironmentId = useAppStore(selectOwner)
   const imageRuntimeContext = useNativeChatImageRuntimeContext(terminalTabId)
+  const codeBlockSetup = useNativeChatTerminalChatSetup(imageRuntimeContext)
   const session = useNativeChatRetainedSession({
     paneKey,
     agent,
@@ -313,19 +316,28 @@ export function NativeChatResolvedView({
           ) : viewState.kind === 'empty' ? (
             <NativeChatEmptyState kind="empty" agent={agent} />
           ) : (
-            <NativeChatSubagentTranscripts
-              find={surface.find}
-              paneKey={paneKey}
-              ref={messageListRef}
-              session={sessionWithPending}
-              isVisible={isVisible}
-              isWorking={turnActive}
-              expandSignal={false}
-              {...turnTiming}
-              awaitingInput={awaitingInput}
-              deliveryNotices={deliveryNotices}
-              runtimeContext={imageRuntimeContext}
-            />
+            <NativeChatHostSetupContext.Provider value={codeBlockSetup}>
+              <NativeChatForkableTranscripts
+                fork={{
+                  agent,
+                  sessionId,
+                  transcriptPath,
+                  terminalTabId,
+                  messages: session.messages
+                }}
+                find={surface.find}
+                paneKey={paneKey}
+                ref={messageListRef}
+                session={sessionWithPending}
+                isVisible={isVisible}
+                isWorking={turnActive}
+                expandSignal={false}
+                {...turnTiming}
+                awaitingInput={awaitingInput}
+                deliveryNotices={deliveryNotices}
+                runtimeContext={imageRuntimeContext}
+              />
+            </NativeChatHostSetupContext.Provider>
           )}
         </NativeChatDockTranscript>
         <NativeChatDock active={isVisible}>

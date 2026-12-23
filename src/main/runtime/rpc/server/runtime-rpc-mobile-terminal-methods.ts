@@ -1,4 +1,4 @@
-/** Terminals on the host the phone names; spread into the execution-host routes. */
+/** Terminal methods run on the host that owns the PTY; spread into the execution-host routes. */
 export const MOBILE_TERMINAL_RPC_METHODS = [
   'terminal.ackOutput',
   'terminal.adoptOrphans',
@@ -8,6 +8,7 @@ export const MOBILE_TERMINAL_RPC_METHODS = [
   'terminal.close',
   'terminal.closeAll',
   'terminal.closeTab',
+  'terminal.codeBlockRunStarted',
   'terminal.create',
   'terminal.createAgentSession',
   'terminal.ensureAgentSession',
@@ -20,6 +21,7 @@ export const MOBILE_TERMINAL_RPC_METHODS = [
   'terminal.read',
   'terminal.rename',
   'terminal.restartAgent',
+  'terminal.runCodeBlock',
   'terminal.send',
   'terminal.setDisplayMode',
   'terminal.subscribe',

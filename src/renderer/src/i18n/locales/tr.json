@@ -20004,7 +20004,11 @@
           "copiedPng": "PNG olarak kopyalandı",
           "copyPngFailed": "Görsel kopyalanamadı",
           "previous": "Önceki görsel",
-          "next": "Sonraki görsel"
+          "next": "Sonraki görsel",
+          "download": "İndir",
+          "downloadFailed": "Görsel indirilemedi",
+          "openImage": "Görseli aç",
+          "downloadBlocked": "Sunucu bu sayfanın görseli indirmesine izin vermiyor."
         },
         "MermaidBlock": {
           "dcc132e691": "Diyagram hatası:",
@@ -25587,7 +25591,23 @@
       },
       "groupMember": {
         "sendInRoom": "Mesajları grup sohbetinde gönderin."
-      }
+      },
+      "runInTerminal": "Çalıştır",
+      "runRunning": "Çalışıyor…",
+      "runExited": "Çıkış {{code}}",
+      "runTimedOut": "Çok uzun sürdüğü için durduruldu",
+      "runClosed": "Terminal bitmeden kapandı",
+      "runFailed": "Çalıştırılamadı",
+      "runWaiting": "Girdi bekleniyor",
+      "runInteract": "Etkileşim",
+      "runReplyLabel": "Komuta yanıt ver",
+      "runReplyPlaceholder": "Bir yanıt yazın, göndermek için Enter",
+      "runStop": "Durdur",
+      "runReplyRefused": "Terminal yanıtı almadı",
+      "runStopRefused": "Terminal Durdur komutunu almadı",
+      "runTooLong": "Bu blok burada çalıştırmak için çok uzun; bir terminale kopyalayın",
+      "runShowOutput": "Çıktıyı göster",
+      "runHideOutput": "Çıktıyı gizle"
     },
     "tab": {
       "bar": {

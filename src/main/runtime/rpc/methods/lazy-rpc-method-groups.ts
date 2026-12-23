@@ -38,7 +38,13 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
     ]
   }),
   group(['updater.'], async () => (await import('./updater/updater')).UPDATER_METHODS),
-  group(['aiVault.'], async () => (await import('./history/ai-vault')).AI_VAULT_METHODS),
+  group(['aiVault.'], async () => {
+    const [{ AI_VAULT_METHODS }, { AI_VAULT_FORK_TRANSFER_METHODS }] = await Promise.all([
+      import('./history/ai-vault'),
+      import('./history/ai-vault-fork-transfer')
+    ])
+    return [...AI_VAULT_METHODS, ...AI_VAULT_FORK_TRANSFER_METHODS]
+  }),
   group(['preflight.'], async () => (await import('./preflight/preflight')).PREFLIGHT_METHODS),
   group(
     ['workspacePorts.'],
@@ -134,6 +140,11 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
     ])
     return PAIRED_SERVER_ASKS_METHODS
   }),
+  group(
+    ['secretRequests.'],
+    async () => (await import('./secret-requests/secret-request-methods')).SECRET_REQUEST_METHODS,
+    { streamingNames: ['secretRequests.subscribe'] }
+  ),
   group(['reference.'], async () => (await import('./reference/reference')).REFERENCE_METHODS),
   group(
     [],

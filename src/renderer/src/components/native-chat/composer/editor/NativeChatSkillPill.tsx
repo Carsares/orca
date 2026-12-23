@@ -1,7 +1,23 @@
 import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react'
 import { Package } from 'lucide-react'
+import { useContext } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
+import { basename } from '@/lib/path'
+import { isAbsoluteChatPath } from '../../../../../../shared/native-chat/attachments/native-chat-text-attachment-references'
+import { NativeChatAttachmentOpener } from '../../media/text/NativeChatTextAttachments'
 import { NativeChatPromptPill } from './NativeChatPromptPill'
+
+const TRAVERSAL_SEGMENT_RE = /(?:^|[\\/])\.\.(?:[\\/]|$)/
+
+export function isSafeSkillPillFilePath(path: unknown): path is string {
+  return (
+    typeof path === 'string' &&
+    !path.includes('\0') &&
+    !TRAVERSAL_SEGMENT_RE.test(path) &&
+    isAbsoluteChatPath(path) &&
+    basename(path).toLowerCase() === 'skill.md'
+  )
+}
 
 function titleWords(name: string): string {
   return name
@@ -25,17 +41,36 @@ export function NativeChatSkillPill({ node, selected }: NodeViewProps): React.JS
   const t = useTranslate()
   const token = String(node.attrs.token)
   const label = skillLabel(token)
+  const opener = useContext(NativeChatAttachmentOpener)
+  const path = node.attrs.previewPath || node.attrs.path
+  const openSkill =
+    opener && isSafeSkillPillFilePath(path) && opener.canOpen(path) ? () => opener.open(path) : null
+  const pill = (
+    <NativeChatPromptPill
+      icon={Package}
+      label={label}
+      spokenLabel={t('components.native-chat.composer.skillPillLabel', 'Skill: {{name}}', {
+        name: label
+      })}
+      selected={selected}
+      data-native-chat-skill={token}
+    />
+  )
   return (
     <NodeViewWrapper as="span" className="inline" contentEditable={false}>
-      <NativeChatPromptPill
-        icon={Package}
-        label={label}
-        spokenLabel={t('components.native-chat.composer.skillPillLabel', 'Skill: {{name}}', {
-          name: label
-        })}
-        selected={selected}
-        data-native-chat-skill={token}
-      />
+      {openSkill ? (
+        <button
+          type="button"
+          title={path}
+          className="inline max-w-full cursor-pointer rounded-full text-left focus-visible:ring-1 focus-visible:ring-ring"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={openSkill}
+        >
+          {pill}
+        </button>
+      ) : (
+        pill
+      )}
     </NodeViewWrapper>
   )
 }

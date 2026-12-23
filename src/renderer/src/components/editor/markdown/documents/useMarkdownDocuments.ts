@@ -34,7 +34,8 @@ export function useMarkdownDocuments(
   isMarkdown: boolean,
   viewMode: MarkdownViewMode,
   onSave: (content: string) => Promise<boolean>,
-  visible = true
+  visible = true,
+  viewId?: string
 ) {
   const worktreeId = activeFile.worktreeId
   // PTY metadata churn must not wake every document-link controller unless the routing path changed.
@@ -191,7 +192,8 @@ export function useMarkdownDocuments(
     activeFile,
     worktreePath,
     viewMode,
-    refreshMarkdownDocuments
+    refreshMarkdownDocuments,
+    viewId
   )
 
   useEffect(() => {

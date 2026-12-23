@@ -1,3 +1,4 @@
+import { editorViewCacheKey } from './model-lifetime/retention/editor-view-state-cache'
 import { GitGraphTab } from './git-graph/git-graph-tab'
 import { PullRequestTab } from '../right-sidebar/checks-panel/ChecksPanel'
 import type { ActivePluginCustomEditor } from '@/store/plugins/file-editors/plugin-custom-editors'
@@ -113,10 +114,7 @@ export function EditorContent({
   reloadContent: (file: OpenFile, options?: ReloadContentOptions) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const editorViewStateKey =
-    viewStateScopeId === activeFile.id
-      ? activeFile.id
-      : `${activeFile.filePath}::${viewStateScopeId}`
+  const editorViewStateKey = editorViewCacheKey(activeFile, viewStateScopeId)
   const diffViewStateKey = getDiffViewerModelKey(activeFile.id, viewStateScopeId)
   const markdownPreviewViewStateKey =
     viewStateScopeId === activeFile.id
@@ -136,7 +134,8 @@ export function EditorContent({
     isMarkdown,
     mdViewMode,
     handleSave,
-    isVisible
+    isVisible,
+    viewStateScopeId
   )
   const getConflictNavigation = useEditorConflictNavigation()
   const activeConflictEntry =

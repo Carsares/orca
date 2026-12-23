@@ -71,6 +71,8 @@ export const uiStateAndMenuCommandsApi = {
   },
   consumePendingBotLink: (): Promise<BotDeepLinkOutcome | null> =>
     ipcRenderer.invoke('ui:consumePendingBotLink'),
+  resolveBotLink: (url: string): Promise<BotDeepLinkOutcome | null> =>
+    ipcRenderer.invoke('ui:resolveBotLink', url),
   onOpenPluginInstallLink: (callback: (link: string) => void): (() => void) => {
     const listener = (_event: Electron.IpcRendererEvent, link: string): void => callback(link)
     return subscribeToIpc('ui:openPluginInstallLink', listener)
@@ -157,9 +159,14 @@ export const uiStateAndMenuCommandsApi = {
     const listener = (_event: Electron.IpcRendererEvent, index: number) => callback(index)
     return subscribeToIpc('ui:jumpToTabIndex', listener)
   },
-  onWorktreeHistoryNavigate: (callback: (direction: 'back' | 'forward') => void): (() => void) => {
-    const listener = (_event: Electron.IpcRendererEvent, direction: 'back' | 'forward') =>
-      callback(direction)
+  onWorktreeHistoryNavigate: (
+    callback: (direction: 'back' | 'forward', source?: 'swipe') => void
+  ): (() => void) => {
+    const listener = (
+      _event: Electron.IpcRendererEvent,
+      direction: 'back' | 'forward',
+      source?: 'swipe'
+    ) => callback(direction, source)
     return subscribeToIpc('ui:worktreeHistoryNavigate', listener)
   },
   onRequestTabCreate: (callback: (data: BrowserTabCreateRequest) => void): (() => void) => {

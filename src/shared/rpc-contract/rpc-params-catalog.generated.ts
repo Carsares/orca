@@ -158,6 +158,14 @@ import { AgentLaunch, AgentLaunchReplay } from './agent-launch/agent-launch-para
 import { AgentLaunchSettingsMutation } from './agent-launch/agent-launch-settings-params'
 import { AiVaultBookmarkMutationParam } from './ai-vault/ai-vault-bookmark-params'
 import {
+  AiVaultAppendChatForkImportParams,
+  AiVaultBeginChatForkImportParams,
+  AiVaultChatForkImportIdParams,
+  AiVaultExportChatForkParams,
+  AiVaultReadChatForkExportParams,
+  AiVaultReleaseChatForkExportParams
+} from './ai-vault/ai-vault-fork-transfer-params'
+import {
   AiVaultDeleteSessionParams,
   AiVaultListSessionsParams,
   AiVaultPrepareSessionHandoffParams,
@@ -1202,7 +1210,9 @@ import {
   AgentTeamsPrepareLaunch,
   AgentTeamsTmuxCompat,
   TerminalCloseAll,
+  TerminalCodeBlockRunStarted,
   TerminalCreateParams,
+  TerminalRunCodeBlock,
   TerminalSetViewerColors,
   TerminalStopExact
 } from './terminal/terminal-unary-params'
@@ -1296,6 +1306,13 @@ import {
   WorktreeTeardownMissingTerminalsParams
 } from './workspaces/worktree-params'
 import { WorktreeAdoptProvisionedRoot } from './workspaces/worktree-provisioned-root-params'
+import {
+  SecretRequestCancelParams,
+  SecretRequestCreateParams,
+  SecretRequestRespondParams,
+  SecretRequestWaitParams,
+  SecretRequestsSubscribeParams
+} from '../secret-requests/secret-request-contract'
 import { RepoIconDataUrlsParams } from '../sidebar-list/catalog/repo-icon-data-urls-contract'
 import { SidebarInputsReadParams } from '../sidebar-list/feed/sidebar-inputs-feed-contract'
 import {
@@ -1487,11 +1504,18 @@ export const RPC_PARAMS_BY_METHOD = {
   'agentSessionAttachment.uploadStream': AttachmentUploadIdParams,
   'agentTeams.prepareLaunch': AgentTeamsPrepareLaunch,
   'agentTeams.tmuxCompat': AgentTeamsTmuxCompat,
+  'aiVault.appendChatForkImport': AiVaultAppendChatForkImportParams,
+  'aiVault.beginChatForkImport': AiVaultBeginChatForkImportParams,
+  'aiVault.cancelChatForkImport': AiVaultChatForkImportIdParams,
+  'aiVault.commitChatForkImport': AiVaultChatForkImportIdParams,
   'aiVault.deleteSession': AiVaultDeleteSessionParams,
+  'aiVault.exportChatFork': AiVaultExportChatForkParams,
   'aiVault.listSessions': AiVaultListSessionsParams,
   'aiVault.prepareSessionHandoff': AiVaultPrepareSessionHandoffParams,
   'aiVault.prepareSessionHandoffPrompt': AiVaultPrepareSessionHandoffPromptParams,
   'aiVault.prepareSessionResume': AiVaultPrepareSessionResumeParams,
+  'aiVault.readChatForkExport': AiVaultReadChatForkExportParams,
+  'aiVault.releaseChatForkExport': AiVaultReleaseChatForkExportParams,
   'aiVault.resolveSessionTitles': AiVaultSessionTitlesParams,
   'aiVault.searchSessions': AiVaultSearchRequestSchema,
   'aiVault.searchStatus': AiVaultSearchStatusRequestSchema,
@@ -2489,6 +2513,11 @@ export const RPC_PARAMS_BY_METHOD = {
   'runtime.clientEvents.subscribe': ClientEventsSubscribeParams,
   'runtime.clientEvents.unsubscribe': ClientEventsUnsubscribeParams,
   'runtimeEnvironment.wakeRecipeVm': RecipeVmWakeParams,
+  'secretRequests.cancel': SecretRequestCancelParams,
+  'secretRequests.create': SecretRequestCreateParams,
+  'secretRequests.respond': SecretRequestRespondParams,
+  'secretRequests.subscribe': SecretRequestsSubscribeParams,
+  'secretRequests.wait': SecretRequestWaitParams,
   'session.readTerminalScrollback': SessionReadTerminalScrollbackParams,
   'session.tabs.activate': BotLinkActivateTab,
   'session.tabs.close': CloseTab,
@@ -2580,6 +2609,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'terminal.close': TerminalHandle,
   'terminal.closeAll': TerminalCloseAll,
   'terminal.closeTab': TerminalHandle,
+  'terminal.codeBlockRunStarted': TerminalCodeBlockRunStarted,
   'terminal.create': TerminalCreateParams,
   'terminal.createAgentSession': CreateAgentSessionParams,
   'terminal.ensureAgentSession': EnsureAgentSessionParams,
@@ -2604,6 +2634,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'terminal.restartAgent': TerminalRestartAgent,
   'terminal.restoreFit': TerminalHandle,
   'terminal.reveal': TerminalReveal,
+  'terminal.runCodeBlock': TerminalRunCodeBlock,
   'terminal.send': TerminalSend,
   'terminal.setAutoRestoreFit': TerminalSetAutoRestoreFit,
   'terminal.setDisplayMode': TerminalSetDisplayMode,

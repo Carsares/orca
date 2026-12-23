@@ -17410,6 +17410,10 @@
           "copyPng": "Copiar como PNG",
           "copiedPng": "Copiado como PNG",
           "copyPngFailed": "Não foi possível copiar a imagem",
+          "download": "Baixar",
+          "downloadFailed": "Não foi possível baixar a imagem",
+          "openImage": "Abrir imagem",
+          "downloadBlocked": "O servidor não permite que esta página baixe a imagem.",
           "previous": "Imagem anterior",
           "next": "Próxima imagem"
         },
@@ -26890,7 +26894,23 @@
       },
       "groupMember": {
         "sendInRoom": "Envie mensagens no chat em grupo."
-      }
+      },
+      "runInTerminal": "Executar",
+      "runRunning": "Executando…",
+      "runExited": "Saída {{code}}",
+      "runTimedOut": "Interrompido por executar por tempo demais",
+      "runClosed": "O terminal fechou antes de terminar",
+      "runFailed": "Não foi possível executar",
+      "runWaiting": "Aguardando entrada",
+      "runInteract": "Interagir",
+      "runShowOutput": "Mostrar saída",
+      "runHideOutput": "Ocultar saída",
+      "runReplyLabel": "Responder ao comando",
+      "runReplyPlaceholder": "Digite uma resposta, Enter para enviar",
+      "runStop": "Parar",
+      "runReplyRefused": "O terminal não aceitou a resposta",
+      "runStopRefused": "O terminal não aceitou Parar",
+      "runTooLong": "Este bloco é longo demais para ser executado aqui; copie-o para um terminal"
     },
     "tab": {
       "bar": {

@@ -1,4 +1,5 @@
 import { markdownDirectoryExclusions } from '../../../shared/file-listing/markdown-directory-exclusions'
+import type { ReadPreviewRange } from '../../../shared/file-preview/preview-range-read-types'
 import type { PathExistenceResult } from '../../../shared/file-access/path-existence-batch'
 import type { PathStat } from '../../../shared/file-access/path-stat'
 import { ipcRenderer, webUtils } from 'electron'
@@ -81,7 +82,7 @@ export const fsApi = {
     mimeType?: string
     fileIdentity?: string
   }> => ipcRenderer.invoke('fs:readFile', args),
-  readPreviewRange: (args: { url: string; offset: number; length: number }): Promise<Uint8Array> =>
+  readPreviewRange: (args: Parameters<ReadPreviewRange>[0]): ReturnType<ReadPreviewRange> =>
     ipcRenderer.invoke('fs:readPreviewRange', args),
   grantRuntimeFilePreview: (
     args: RemoteFilePreviewAddress

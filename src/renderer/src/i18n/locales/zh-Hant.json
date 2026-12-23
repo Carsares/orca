@@ -20035,7 +20035,11 @@
           "previous": "上一張圖片",
           "next": "下一張圖片",
           "copiedPng": "已複製為 PNG",
-          "copyPngFailed": "無法複製圖片"
+          "copyPngFailed": "無法複製圖片",
+          "download": "下載",
+          "downloadFailed": "無法下載圖片",
+          "openImage": "開啟圖片",
+          "downloadBlocked": "伺服器不允許此頁面下載該圖片。"
         },
         "MermaidBlock": {
           "dcc132e691": "圖表錯誤：",
@@ -25633,7 +25637,23 @@
       },
       "groupMember": {
         "sendInRoom": "請在群組聊天中傳送訊息。"
-      }
+      },
+      "runInTerminal": "執行",
+      "runRunning": "執行中…",
+      "runExited": "結束代碼 {{code}}",
+      "runTimedOut": "執行時間過長，已停止",
+      "runClosed": "終端機在完成前關閉了",
+      "runFailed": "無法執行",
+      "runWaiting": "等待輸入",
+      "runInteract": "互動",
+      "runReplyLabel": "回覆指令",
+      "runReplyPlaceholder": "輸入回覆，按 Enter 傳送",
+      "runStop": "停止",
+      "runReplyRefused": "終端機未接收該回覆",
+      "runStopRefused": "終端機未接收停止",
+      "runTooLong": "此程式碼區塊太長，無法在此執行；請將其複製到終端機",
+      "runShowOutput": "顯示輸出",
+      "runHideOutput": "隱藏輸出"
     },
     "tab": {
       "bar": {

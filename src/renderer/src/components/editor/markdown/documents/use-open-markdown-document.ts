@@ -4,13 +4,16 @@ import type { MarkdownViewMode, OpenFile } from '@/store/slices/editor/types/ope
 import { useAppStore } from '@/store/index'
 import { statRuntimePath } from '@/runtime/files/metadata/runtime-file-metadata-client'
 import { acquireEditorFileOperation } from '@/lib/editor/file-operations/editor-file-operation-owner'
+import { openRichMarkdownLink } from '@/store/slices/editor/markdown/open-rich-markdown-link'
+import { captureRichMarkdownLink } from '../../rich-markdown/viewport/rich-markdown-history'
 import { appStoreActions } from '@/store/actions'
 
 export function useOpenMarkdownDocument(
   activeFile: OpenFile,
   worktreePath: string | null,
   viewMode: MarkdownViewMode,
-  refreshMarkdownDocuments: (requireFresh: boolean) => Promise<void>
+  refreshMarkdownDocuments: (requireFresh: boolean) => Promise<void>,
+  viewId?: string
 ): (document: MarkdownDocument, options?: { anchor?: string | null }) => Promise<void> {
   const worktreeId = activeFile.worktreeId
   const openFile = appStoreActions.openFile
@@ -37,34 +40,34 @@ export function useOpenMarkdownDocument(
         return
       }
 
-      if (options.anchor || activeFile.mode === 'markdown-preview' || viewMode === 'preview') {
-        // Preserve the reading surface; fragments only choose a heading within it.
-        openMarkdownPreview(
-          {
-            filePath: document.filePath,
-            relativePath: document.relativePath,
-            worktreeId,
-            language: 'markdown',
-            runtimeEnvironmentId: acquisition.provenance.generation.route.runtimeEnvironmentId,
-            operationProvenance: acquisition.provenance
-          },
-          { anchor: options.anchor }
-        )
-        return
-      }
-
-      openFile({
+      const file = {
         filePath: document.filePath,
         relativePath: document.relativePath,
         worktreeId,
         language: 'markdown',
         runtimeEnvironmentId: acquisition.provenance.generation.route.runtimeEnvironmentId,
-        operationProvenance: acquisition.provenance,
-        mode: 'edit'
-      })
+        operationProvenance: acquisition.provenance
+      }
+      if (
+        (options.anchor && viewMode !== 'rich') ||
+        activeFile.mode === 'markdown-preview' ||
+        viewMode === 'preview'
+      ) {
+        // Preserve the reading surface; fragments only choose a heading within it.
+        openMarkdownPreview(file, { anchor: options.anchor })
+        return
+      }
+
+      if (viewMode !== 'rich') {
+        await openFile({ ...file, mode: 'edit' })
+        return
+      }
+      const record = captureRichMarkdownLink(activeFile.id, viewId)
+      await openRichMarkdownLink(appStoreActions, { ...file, mode: 'edit' }, options.anchor, record)
     },
     [
       activeFile,
+      viewId,
       openFile,
       openMarkdownPreview,
       refreshMarkdownDocuments,

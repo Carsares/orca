@@ -12,6 +12,7 @@ import {
 } from './terminal-viewport-methods'
 import { TERMINAL_VIEWER_COLORS_METHODS } from './terminal-viewer-colors-method'
 import { TERMINAL_RESTART_AGENT_METHODS } from './terminal-restart-agent-method'
+import { TERMINAL_RUN_CODE_BLOCK_METHODS } from './terminal-run-code-block-method'
 
 // Preserve released manifest order; keep registration composition owned by this public entry point.
 export const TERMINAL_METHODS = [
@@ -26,5 +27,6 @@ export const TERMINAL_METHODS = [
   ...TERMINAL_CLAUDE_AGENT_VIEW_METHODS,
   ...TERMINAL_CODEX_QUESTION_SKIP_METHODS,
   ...TERMINAL_PROMPT_QUEUE_METHODS,
-  ...TERMINAL_RESTART_AGENT_METHODS
+  ...TERMINAL_RESTART_AGENT_METHODS,
+  ...TERMINAL_RUN_CODE_BLOCK_METHODS
 ]

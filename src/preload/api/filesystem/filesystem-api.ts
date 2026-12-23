@@ -1,3 +1,4 @@
+import type { ReadPreviewRange } from '../../../shared/file-preview/preview-range-read-types'
 import type { WatchWorktreeResult } from '../../../shared/file-watch/watch-worktree-result'
 import type { PathExistenceResult } from '../../../shared/file-access/path-existence-batch'
 import type { PathStat } from '../../../shared/file-access/path-stat'
@@ -34,13 +35,7 @@ import type {
   FileWriteResult,
   LocalFileRenameResult
 } from '../../../shared/file-write/file-write-disk-precondition'
-import type {
-  CreateVenvResult,
-  KernelFrameEvent,
-  KernelStartResult,
-  PythonEnvironment,
-  PythonEnvironments
-} from '../../../shared/editor/notebooks/notebook-kernel-types'
+import type { NotebookApi } from './notebook-api'
 import type {
   AgentSessionAttachmentPathUploadResult,
   AgentSessionAttachmentUploadProgressEvent,
@@ -97,8 +92,8 @@ export type FilesystemApi = {
       mimeType?: string
       fileIdentity?: string
     }>
-    /** A PDF preview's bytes, for the renderer that minted its orca-media URL only. */
-    readPreviewRange: (args: { url: string; offset: number; length: number }) => Promise<Uint8Array>
+    /** A PDF or image preview's bytes, for the renderer that minted its orca-media URL only. */
+    readPreviewRange: ReadPreviewRange
     grantRuntimeFilePreview: (args: RemoteFilePreviewAddress) => Promise<{
       content: string
       isBinary: true
@@ -293,25 +288,6 @@ export type FilesystemApi = {
     /** Local watch roots whose auto-reload paused or resumed; main pushes only on change. */
     onWatchPaused: (callback: (payload: FsWatchPausedPayload) => void) => () => void
   }
-  notebook: {
-    listPythonEnvironments: (args: {
-      filePath: string
-      rootPath: string | null
-      /** False until the notebook is trusted: workspace envs are then listed without running them. */
-      runWorkspaceInterpreters: boolean
-    }) => Promise<PythonEnvironments>
-    describePython: (args: { path: string }) => Promise<PythonEnvironment | null>
-    startKernel: (args: { filePath: string; python: string }) => Promise<KernelStartResult>
-    installIpykernel: (args: { python: string }) => Promise<{ ok: boolean; detail: string }>
-    createVenv: (args: {
-      filePath: string
-      rootPath: string | null
-      python: string
-    }) => Promise<CreateVenvResult>
-    execute: (args: { filePath: string; code: string }) => Promise<void>
-    interrupt: (args: { filePath: string }) => Promise<void>
-    shutdownKernel: (args: { filePath: string }) => Promise<void>
-    onKernelFrame: (callback: (event: KernelFrameEvent) => void) => () => void
-  }
+  notebook: NotebookApi
   export: ExportApi
 }

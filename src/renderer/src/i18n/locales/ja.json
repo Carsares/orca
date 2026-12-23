@@ -18910,6 +18910,10 @@
           "copyPng": "PNG としてコピー",
           "copiedPng": "PNG としてコピーしました",
           "copyPngFailed": "画像をコピーできませんでした",
+          "download": "ダウンロード",
+          "downloadFailed": "画像をダウンロードできませんでした",
+          "openImage": "画像を開く",
+          "downloadBlocked": "サーバーがこのページからの画像のダウンロードを許可していません。",
           "previous": "前の画像",
           "next": "次の画像"
         },
@@ -24494,7 +24498,23 @@
       },
       "groupMember": {
         "sendInRoom": "メッセージはグループチャットで送信してください。"
-      }
+      },
+      "runInTerminal": "実行",
+      "runRunning": "実行中…",
+      "runExited": "終了コード {{code}}",
+      "runTimedOut": "実行時間が長すぎたため停止しました",
+      "runClosed": "完了前にターミナルが閉じました",
+      "runFailed": "実行できませんでした",
+      "runWaiting": "入力待ち",
+      "runInteract": "操作",
+      "runShowOutput": "出力を表示",
+      "runHideOutput": "出力を隠す",
+      "runReplyLabel": "コマンドに応答",
+      "runReplyPlaceholder": "応答を入力し、Enter で送信",
+      "runStop": "停止",
+      "runReplyRefused": "ターミナルが応答を受け付けませんでした",
+      "runStopRefused": "ターミナルが停止を受け付けませんでした",
+      "runTooLong": "このブロックは長すぎてここでは実行できません。ターミナルにコピーしてください"
     },
     "tab": {
       "bar": {

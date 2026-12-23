@@ -1,3 +1,4 @@
+import type { BotDeepLink, BotDeepLinkOutcome } from '../../shared/bot-deep-link'
 import { ipcMain } from 'electron'
 import { logStartupMilestone } from './diagnostics/startup-diagnostics'
 import { mainProcessState as state } from './main-process-state'
@@ -99,7 +100,31 @@ export function registerMainProcessIpcHandlers(): void {
     return consumePendingOpenMainView(event.sender.id)
   })
   ipcMain.handle('ui:consumePendingSkillShare', () => state.deepLinks.consumeSkillShare())
+  const resolveBotLink = async (link: BotDeepLink): Promise<BotDeepLinkOutcome> => {
+    const { openBotDeepLink } = await import('../bots/bot-deep-link-open')
+    return openBotDeepLink(state.store!, link, async (sessionId) => {
+      if (!state.core.runtime) {
+        return []
+      }
+      const { readSessionWorkers } =
+        await import('../runtime/rpc/methods/orchestration/worker/session-workers-method')
+      return readSessionWorkers(state.core.runtime, sessionId, { connectorOnly: true })
+    })
+  }
   ipcMain.handle('ui:consumePendingBotLink', async () => {
+    // Main opens the file itself, with bots off too; the renderer only hears of a refusal.
+    const fileLink = state.deepLinks.consumeFileLink()
+    if (fileLink) {
+      try {
+        if (!state.core.runtime) {
+          throw new Error('runtime_unavailable')
+        }
+        await state.core.runtime.openKnownWorkspaceFile(fileLink.path, fileLink.position)
+      } catch (error) {
+        console.warn('[deep-link] Did not open the linked file:', error)
+        return { kind: 'file-not-opened' }
+      }
+    }
     const { areHostBotsEnabled } = await import('../bots/bot-team-policy')
     // Bots off: the link only brings Orca forward.
     if (!areHostBotsEnabled(state.store?.getSettings())) {
@@ -127,15 +152,20 @@ export function registerMainProcessIpcHandlers(): void {
     if (!state.store) {
       return { kind: 'missing' }
     }
-    const { openBotDeepLink } = await import('../bots/bot-deep-link-open')
-    return openBotDeepLink(state.store, link, async (sessionId) => {
-      if (!state.core.runtime) {
-        return []
-      }
-      const { readSessionWorkers } =
-        await import('../runtime/rpc/methods/orchestration/worker/session-workers-method')
-      return readSessionWorkers(state.core.runtime, sessionId, { connectorOnly: true })
-    })
+    return resolveBotLink(link)
+  })
+  // A chat's own `orca://bot` link: where this computer's records say it leads, as from outside.
+  ipcMain.handle('ui:resolveBotLink', async (event, url: unknown) => {
+    // Local chat ids are the main window's to see; other windows fall back to the bot's Home.
+    if (!isFullTrustRendererSender(event.sender)) {
+      return null
+    }
+    const { areHostBotsEnabled } = await import('../bots/bot-team-policy')
+    const { parseBotDeepLink } = await import('../../shared/bot-deep-link')
+    const link = typeof url === 'string' ? parseBotDeepLink(url) : null
+    return link && state.store && areHostBotsEnabled(state.store.getSettings())
+      ? resolveBotLink(link)
+      : null
   })
   ipcMain.handle('ui:consumePendingQuitAndStopAllSessions', (event) =>
     consumeQuitAndStopAllSessionsRequest(event.sender.id)

@@ -1,4 +1,5 @@
 import { NativeChatPromptEditor } from './NativeChatPromptEditor'
+import { NativeChatComposerFormatToolbar } from './markdown/NativeChatComposerFormatToolbar'
 import { notifyNativeChatComposerState } from '../focus/native-chat-composer-mount'
 import type { NativeChatComposerInput } from './native-chat-composer-input'
 import { useCallback, useId, useLayoutEffect, useMemo, useRef } from 'react'
@@ -129,20 +130,22 @@ export function NativeChatComposerField({
   const editorSelect = useLatestHandler(onTextareaSelect)
   // An open picker takes Tab first; another mode's hint outranks the suggestion.
   const suggestion = autocomplete.mode === 'none' ? promptSuggestion : undefined
-  const placeholderSuggestion =
-    !launchPrompt && !editSession && !goalMode?.active && placeholderHint == null && !disabled
-      ? suggestion
-      : undefined
+  const plainComposerIdle =
+    !disabled && !launchPrompt && !editSession && !goalMode?.active && placeholderHint == null
+  const placeholderSuggestion = plainComposerIdle ? suggestion : undefined
   // A disabled box already dims to half, so its hint keeps the faint tone.
-  const showsIdleHint =
-    idleHint != null &&
-    !disabled &&
-    !launchPrompt &&
-    !editSession &&
-    !goalMode?.active &&
-    placeholderHint == null &&
-    suggestion == null
+  const showsIdleHint = idleHint != null && plainComposerIdle && suggestion == null
   const editorKeyDownCapture = useLatestHandler((event: React.KeyboardEvent<HTMLDivElement>) => {
+    // Tiptap renders pill buttons through React portals alongside the editor content.
+    // Let Escape cancel a reply, but keep pill keystrokes away from the saved editor selection.
+    const target = event.target
+    if (
+      !(target instanceof Element) ||
+      !target.closest('[data-native-chat-prompt-editor]') ||
+      (target instanceof HTMLButtonElement && event.key !== 'Escape')
+    ) {
+      return
+    }
     if (
       !imeEnterGesture.ownsKeyDown(event) &&
       !acceptNativeChatPromptSuggestion(
@@ -301,7 +304,13 @@ export function NativeChatComposerField({
                 ))}
               </div>
             ) : null}
-            <div className={cn('group/suggestion relative', launch && 'min-w-0 flex-1')}>
+            {launch ? null : (
+              <NativeChatComposerFormatToolbar inputRef={textareaRef} disabled={disabled} />
+            )}
+            <div
+              className={cn('group/suggestion relative', launch && 'min-w-0 flex-1')}
+              onKeyDownCapture={editorKeyDownCapture}
+            >
               <NativeChatPromptEditor
                 scopeKey={draftScopeKey}
                 positionTarget={positionTarget}
@@ -311,8 +320,8 @@ export function NativeChatComposerField({
                 initialValue={draft}
                 disabled={disabled}
                 sideChat={sideChat}
+                markdownShortcuts={!launch}
                 onChange={editorChange}
-                onKeyDownCapture={editorKeyDownCapture}
                 onBlur={editorBlur}
                 onCompositionStart={editorCompositionStart}
                 onCompositionEnd={editorCompositionEnd}

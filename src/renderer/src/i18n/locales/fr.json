@@ -19863,7 +19863,11 @@
           "previous": "Image précédente",
           "next": "Image suivante",
           "copiedPng": "Copié en PNG",
-          "copyPngFailed": "Impossible de copier l’image"
+          "copyPngFailed": "Impossible de copier l’image",
+          "download": "Télécharger",
+          "downloadFailed": "Impossible de télécharger l’image",
+          "openImage": "Ouvrir l’image",
+          "downloadBlocked": "Le serveur ne permet pas à cette page de télécharger l’image."
         },
         "MermaidBlock": {
           "dcc132e691": "Erreur de diagramme :",
@@ -25467,7 +25471,23 @@
       },
       "groupMember": {
         "sendInRoom": "Envoyez vos messages dans le chat de groupe."
-      }
+      },
+      "runInTerminal": "Exécuter",
+      "runRunning": "Exécution…",
+      "runExited": "Sortie {{code}}",
+      "runTimedOut": "Arrêté après une exécution trop longue",
+      "runClosed": "Le terminal s’est fermé avant la fin",
+      "runFailed": "Impossible de l’exécuter",
+      "runWaiting": "En attente de saisie",
+      "runInteract": "Interagir",
+      "runShowOutput": "Afficher la sortie",
+      "runHideOutput": "Masquer la sortie",
+      "runReplyLabel": "Répondre à la commande",
+      "runReplyPlaceholder": "Tapez une réponse, Entrée pour envoyer",
+      "runStop": "Arrêter",
+      "runReplyRefused": "Le terminal n’a pas pris la réponse",
+      "runStopRefused": "Le terminal n’a pas pris Arrêter",
+      "runTooLong": "Ce bloc est trop long pour être exécuté ici ; copiez-le dans un terminal"
     },
     "tab": {
       "bar": {
