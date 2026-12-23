@@ -143,6 +143,15 @@ export function NativeChatComposerField({
     placeholderHint == null &&
     suggestion == null
   const editorKeyDownCapture = useLatestHandler((event: React.KeyboardEvent<HTMLDivElement>) => {
+    // Tiptap renders pill buttons through React portals alongside the editor content.
+    const target = event.target
+    if (!(target instanceof Element) || !target.closest('[data-native-chat-prompt-editor]')) {
+      return
+    }
+    // Let Escape cancel a reply, but keep pill keystrokes away from the saved editor selection.
+    if (target instanceof HTMLButtonElement && event.key !== 'Escape') {
+      return
+    }
     if (
       !imeEnterGesture.ownsKeyDown(event) &&
       !acceptNativeChatPromptSuggestion(
@@ -301,7 +310,10 @@ export function NativeChatComposerField({
                 ))}
               </div>
             ) : null}
-            <div className={cn('group/suggestion relative', launch && 'min-w-0 flex-1')}>
+            <div
+              className={cn('group/suggestion relative', launch && 'min-w-0 flex-1')}
+              onKeyDownCapture={editorKeyDownCapture}
+            >
               <NativeChatPromptEditor
                 scopeKey={draftScopeKey}
                 positionTarget={positionTarget}
@@ -312,7 +324,6 @@ export function NativeChatComposerField({
                 disabled={disabled}
                 sideChat={sideChat}
                 onChange={editorChange}
-                onKeyDownCapture={editorKeyDownCapture}
                 onBlur={editorBlur}
                 onCompositionStart={editorCompositionStart}
                 onCompositionEnd={editorCompositionEnd}
