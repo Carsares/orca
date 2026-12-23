@@ -9,29 +9,17 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 import { StatCard } from './StatCard'
 import { getRecentUsageDays } from './usage-overview-daily-series'
 import { buildUsageOverview, formatUsageCost } from './usage-overview-model'
-import { formatSharePercent, formatTokens } from './usage-formatters'
+import { formatSharePercent, formatTokens, formatUpdatedAt } from './usage-formatters'
 import { PromptCacheOverviewCard } from './PromptCacheOverviewCard'
 import { DailyIntensityGrid, ProviderUsageRow, TokenMixBar } from './usage-overview-sections'
-import { getIntlLocale, translate } from '@/i18n/i18n'
-import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { appStoreActions } from '@/store/actions'
 
-function formatUpdatedAt(
-  timestamp: number | null,
-  t: Translate = translate,
-  intlLocale: string = getIntlLocale()
-): string {
-  if (!timestamp) {
-    return t('auto.components.stats.usageFormatters.notScannedYet', 'Not scanned yet')
-  }
-  return t('auto.components.stats.usageFormatters.updatedAt', 'Updated {{time}}', {
-    time: new Date(timestamp).toLocaleString(intlLocale)
-  })
-}
-
 export function UsageOverviewPane({
+  supportsAntigravity,
   onViewPromptCache
 }: {
+  supportsAntigravity: boolean
   /** Switches the analytics picker to the Prompt cache view. */
   onViewPromptCache: () => void
 }): React.JSX.Element {
@@ -53,24 +41,32 @@ export function UsageOverviewPane({
   const museScanState = useAppStoreKey('museUsageScanState')
   const museSummary = useAppStoreKey('museUsageSummary')
   const museDaily = useAppStoreKey('museUsageDaily')
+  const antigravityFailure = useAppStoreKey('antigravityUsageFailure')
+  const antigravityScanState = useAppStoreKey('antigravityUsageScanState')
+  const antigravitySummary = useAppStoreKey('antigravityUsageSummary')
+  const antigravityDaily = useAppStoreKey('antigravityUsageDaily')
   const observeClaudeUsage = appStoreActions.observeClaudeUsage
   const observeCodexUsage = appStoreActions.observeCodexUsage
   const observeOpenCodeUsage = appStoreActions.observeOpenCodeUsage
   const observeMuseUsage = appStoreActions.observeMuseUsage
+  const observeAntigravityUsage = appStoreActions.observeAntigravityUsage
   const refreshClaudeUsage = appStoreActions.refreshClaudeUsage
   const refreshCodexUsage = appStoreActions.refreshCodexUsage
   const refreshOpenCodeUsage = appStoreActions.refreshOpenCodeUsage
   const refreshMuseUsage = appStoreActions.refreshMuseUsage
+  const refreshAntigravityUsage = appStoreActions.refreshAntigravityUsage
   const enableClaudeUsage = appStoreActions.enableClaudeUsage
   const enableCodexUsage = appStoreActions.enableCodexUsage
   const enableOpenCodeUsage = appStoreActions.enableOpenCodeUsage
   const enableMuseUsage = appStoreActions.enableMuseUsage
+  const enableAntigravityUsage = appStoreActions.enableAntigravityUsage
   const recordFeatureInteraction = appStoreActions.recordFeatureInteraction
 
   useUsageObservation(observeClaudeUsage)
   useUsageObservation(observeCodexUsage)
   useUsageObservation(observeOpenCodeUsage)
   useUsageObservation(observeMuseUsage)
+  useUsageObservation(observeAntigravityUsage, supportsAntigravity)
 
   const overview = useMemo(
     () =>
@@ -94,7 +90,16 @@ export function UsageOverviewPane({
           scanState: museScanState,
           summary: museSummary,
           daily: museDaily
-        }
+        },
+        ...(supportsAntigravity
+          ? {
+              antigravity: {
+                scanState: antigravityScanState,
+                summary: antigravitySummary,
+                daily: antigravityDaily
+              }
+            }
+          : {})
       }),
     [
       claudeDaily,
@@ -103,6 +108,10 @@ export function UsageOverviewPane({
       codexDaily,
       codexScanState,
       codexSummary,
+      supportsAntigravity,
+      antigravityDaily,
+      antigravitySummary,
+      antigravityScanState,
       museDaily,
       museScanState,
       museSummary,
@@ -114,11 +123,25 @@ export function UsageOverviewPane({
   const recentDays = useMemo(() => getRecentUsageDays(overview), [overview])
   const isScanning = overview.providers.some((provider) => provider.isScanning)
 
+  const unavailable = antigravityScanState?.enabled
+    ? (antigravityScanState.coverage?.unavailable ?? 0)
+    : 0
+  const antigravityWarning =
+    unavailable > 0
+      ? t('usage.antigravity.unavailable', 'Sources that could not be refreshed ({{value}})', {
+          value: unavailable.toLocaleString(intlLocale)
+        })
+      : null
   const failures = [
     { name: 'Claude', message: usageFailureMessage(claudeFailure, t) },
     { name: 'Codex', message: usageFailureMessage(codexFailure, t) },
     { name: 'OpenCode', message: usageFailureMessage(openCodeFailure, t) },
-    { name: 'Muse', message: usageFailureMessage(museFailure, t) }
+    { name: 'Muse', message: usageFailureMessage(museFailure, t) },
+    {
+      name: 'Antigravity',
+      message:
+        supportsAntigravity && (usageFailureMessage(antigravityFailure, t) ?? antigravityWarning)
+    }
   ]
   const failureGroups = new Map<string, string[]>()
   for (const { name, message } of failures) {
@@ -130,7 +153,8 @@ export function UsageOverviewPane({
     claude: claudeScanState,
     codex: codexScanState,
     opencode: openCodeScanState,
-    muse: museScanState
+    muse: museScanState,
+    ...(supportsAntigravity ? { antigravity: antigravityScanState } : {})
   }
   const allProvidersKnown = Object.values(knownProviders).every(Boolean)
   const [promptCacheRefresh, setPromptCacheRefresh] = useState(0)
@@ -146,6 +170,10 @@ export function UsageOverviewPane({
         : Promise.resolve(),
       openCodeScanState?.enabled || openCodeFailure || !openCodeScanState
         ? refreshOpenCodeUsage()
+        : Promise.resolve(),
+      supportsAntigravity &&
+      (antigravityScanState?.enabled || antigravityFailure || !antigravityScanState)
+        ? refreshAntigravityUsage()
         : Promise.resolve(),
       museScanState?.enabled || museFailure || !museScanState
         ? refreshMuseUsage()
@@ -218,7 +246,7 @@ export function UsageOverviewPane({
                 <p className="mt-1 text-sm text-muted-foreground">
                   {t(
                     'auto.components.stats.UsageOverviewPane.6c00c46815',
-                    'Enable a provider to scan local agent logs and build the combined token ledger.'
+                    'Enable a provider to count tokens from its local session databases or logs on the selected host.'
                   )}
                 </p>
               </div>
@@ -266,6 +294,21 @@ export function UsageOverviewPane({
                 >
                   {t('auto.components.stats.UsageOverviewPane.enableMuse', 'Enable Muse')}
                 </Button>
+                {supportsAntigravity && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      recordFeatureInteraction('usage-tracking')
+                      void enableAntigravityUsage()
+                    }}
+                    disabled={!antigravityScanState}
+                  >
+                    {t('usage.measured.enableProvider', 'Enable {{provider}}', {
+                      provider: 'Antigravity'
+                    })}
+                  </Button>
+                )}
               </div>
             </div>
           </div>
@@ -299,7 +342,7 @@ export function UsageOverviewPane({
               <div className="mt-4 rounded-lg border border-dashed border-border/60 bg-card/30 px-4 py-5 text-sm text-muted-foreground">
                 {t(
                   'auto.components.stats.UsageOverviewPane.noLocalUsageYet',
-                  'No local Claude, Codex, OpenCode, or Muse usage found yet. The overview will populate after the next agent session writes token logs.'
+                  'No local Antigravity, Claude, Codex, OpenCode, or Muse usage found yet. The overview will populate after the next agent session writes token logs.'
                 )}
               </div>
             ) : overview.hasAnyData ? (
@@ -353,6 +396,8 @@ export function UsageOverviewPane({
                   void enableCodexUsage()
                 } else if (provider.id === 'opencode') {
                   void enableOpenCodeUsage()
+                } else if (provider.id === 'antigravity') {
+                  void enableAntigravityUsage()
                 } else {
                   void enableMuseUsage()
                 }

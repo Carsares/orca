@@ -4870,7 +4870,7 @@
         "94a5afe910": "SSH 主機",
         "40d80bad8a": "Beta",
         "de0c2907a1": "遠端 Orca 伺服器",
-        "b351014180": "Orca 統計、Claude／Codex／OpenCode／Muse Token 分析及 Grok 訂閱用量。",
+        "b351014180": "Orca 統計、Antigravity、Claude／Codex／OpenCode／Muse Token 分析及 Grok 訂閱用量。",
         "d72a58b5b9": "統計與用量",
         "dcd0d9b74f": "常見操作的鍵盤快速鍵。",
         "94295ebfb3": "快速鍵",
@@ -8275,14 +8275,14 @@
           "2d13e57f72": "啟用 OpenCode",
           "2f1ee2878b": "啟用 Codex",
           "0ea0cae435": "啟用 Claude",
-          "6c00c46815": "啟用供應商以掃描本機代理程式日誌並建置組合的 token 帳本。",
+          "6c00c46815": "啟用供應商後，Orca 會讀取儲存在所選主機上的工作階段資料庫或日誌，統計該供應商的 Token 用量。",
           "49405ccc8d": "開始追蹤 token",
           "ca6bc5fded": "重新整理",
           "e06d1baf5c": "重新整理用量概覽",
           "c760c481c5": "用量概覽",
           "55c910f4f1": "- 部分模型價格不詳",
           "enableMuse": "啟用 Muse",
-          "noLocalUsageYet": "目前尚未找到本機 Claude、Codex、OpenCode 或 Muse 用量。下一次代理程式工作階段寫入 Token 記錄後，這裡就會顯示資料。",
+          "noLocalUsageYet": "目前尚未找到本機 Antigravity、Claude、Codex、OpenCode 或 Muse 用量。下一次代理程式工作階段寫入 Token 記錄後，這裡就會顯示資料。",
           "providersEnabledWithData": "{{enabled}} 個已啟用 - {{withData}} 個有資料",
           "sessionCount_other": "{{formatted}} 個工作階段",
           "sessionCount_one": "{{formatted}} 個工作階段"
@@ -8316,7 +8316,7 @@
             "0bba8ca244": "統計資料",
             "0e2a0b6431": "用量",
             "372debfac0": "統計資料",
-            "26bb901fcd": "Orca 統計、Claude／Codex／OpenCode／Muse Token 分析及 Grok 訂閱用量。",
+            "26bb901fcd": "Orca 統計、Antigravity、Claude／Codex／OpenCode／Muse Token 分析及 Grok 訂閱用量。",
             "cb2430ae6a": "統計和用量",
             "f8a1b2c3d4": "grok",
             "e7f0a1b2c3": "訂閱",
@@ -8352,7 +8352,7 @@
               "statusScanning": "掃描",
               "statusEnabled": "啟用",
               "statusOff": "關",
-              "recentCombinedActivity": "近期 Claude、Codex、OpenCode 與 Muse 的 Token 活動。",
+              "recentCombinedActivity": "近期 Antigravity、Claude、Codex、OpenCode 與 Muse 的 Token 活動。",
               "usageUnavailableForDay": "無法取得 {{day}} 的用量資料。",
               "sessionsAndActivity": "{{sessions}} - {{activity}}",
               "tokenTotal": "{{tokens}} token",
@@ -11993,7 +11993,7 @@
           "c40dadaac8": "行動版",
           "c2ee313198": "透過 SSH 使用已有機器處理檔案、終端機、Git 和工作區。",
           "7686cb5c36": "將此瀏覽器連線到已儲存的 Orca 伺服器。",
-          "8acf3f22e0": "Orca 統計、Claude／Codex／OpenCode／Muse token 分析及 Grok 訂閱用量。",
+          "8acf3f22e0": "Orca 統計、Antigravity、Claude／Codex／OpenCode／Muse token 分析及 Grok 訂閱用量。",
           "a737a4bb22": "常見操作的鍵盤快速鍵。",
           "23bf7a1ad4": "快速鍵",
           "7210ac09c4": "針對代理程式活動和終端機事件的原生桌面通知。",
@@ -25404,6 +25404,46 @@
         "checking": "正在檢查…",
         "notAvailable": "無法在此聊天中使用"
       },
+      "agentPresence": {
+        "exited": "{{agent}} 已不在此終端機中執行。已暫停傳送，以免內容輸入到 shell 中。",
+        "exitedWithCode": "{{agent}} 已結束（結束代碼 {{code}}）。已暫停傳送，以免內容輸入到 shell 中。",
+        "stoppedBySignal": "{{agent}} 被 {{signal}} 停止（結束代碼 {{code}}）。已暫停傳送，以免內容輸入到 shell 中。",
+        "killed": "{{agent}} 被終止（結束代碼 {{code}}，通常是記憶體不足）。已暫停傳送，以免內容輸入到 shell 中。",
+        "restartedNewSession": "{{agent}} 已在新的工作階段中重新啟動。先前的訊息不在其上下文中。",
+        "runningAgain": "{{agent}} 已重新執行。",
+        "resumeSession": "繼續工作階段",
+        "noSessionToResume": "Orca 沒有這個聊天的工作階段 ID，因此無法繼續。",
+        "resumePreviousSession": "繼續上一個工作階段",
+        "resuming": "正在繼續 {{agent}}…",
+        "starting": "正在啟動新的 {{agent}} 工作階段…",
+        "failed": {
+          "noResume": "Orca 沒有可在此終端機中繼續的 {{agent}} 工作階段。請改為開始新的工作階段。",
+          "heldElsewhere": "另一個終端機已在執行此 {{agent}} 工作階段。",
+          "paneUnavailable": "此終端機未在 Orca 視窗中開啟，因此無法在其中重新啟動 {{agent}}。",
+          "noLaunchCommand": "Orca 無法在此處產生啟動 {{agent}} 的指令。",
+          "didNotStart": "{{agent}} 未啟動。請檢查終端機，然後再試一次。",
+          "suspended": "{{agent}} 在此終端機中已暫停。請用 fg 將其帶回，而不是再次繼續工作階段。",
+          "historyUnavailable": "Orca 無法載入此聊天的已儲存歷史記錄，因此未啟動新的 {{agent}} 工作階段。請重試，或不帶歷史記錄重新開始。"
+        }
+      },
+      "agentWatchdog": {
+        "killedOom": "系統記憶體不足，{{agent}} 已被終止。",
+        "killed": "{{agent}} 已被終止（結束代碼 {{code}}）。",
+        "crashed": "{{agent}} 意外停止（結束代碼 {{code}}）。",
+        "clean": "{{agent}} 已結束。",
+        "interrupted": "{{agent}} 已被 Ctrl+C 停止。",
+        "gone": "{{agent}} 已不在執行。",
+        "restarting": "{{cause}} 正在同一工作階段中恢復（第 {{attempt}} 次，共 {{max}} 次）…",
+        "cannotResume": "{{cause}} 無法恢復此工作階段：記錄檔已不存在或屬於其他帳號。",
+        "gaveUp": "{{cause}} 它在 {{minutes}} 分鐘內停止了 {{count}} 次，因此 Orca 不再重新啟動它。",
+        "exited": "{{cause}} 已暫停傳送，避免任何內容輸入到 shell。",
+        "held": "等待中的訊息會在 {{agent}} 再次執行後送出。",
+        "stopRetrying": "停止重試",
+        "restartWithHistory": "帶記錄重新啟動",
+        "startFresh": "重新開始",
+        "discardHeld": "捨棄等待中的訊息",
+        "closeChat": "關閉聊天"
+      },
       "reply": {
         "action": "回覆",
         "showOriginal": "顯示原始訊息",
@@ -25902,7 +25942,9 @@
         "copyOnSelectDescription": "自動複製終端機與聊天中選取的文字。",
         "scrollOnUserInputDescription": "輸入或貼上時跳至最新輸出。",
         "4ed43d5060": "複製時移除縮排",
-        "4c690cdfc3": "輸入時捲動到底部"
+        "4c690cdfc3": "輸入時捲動到底部",
+        "agentExitResumeTitle": "提議繼續已停止的代理",
+        "agentExitResumeDescription": "當終端機中的代理當機、被終止或失去其終端機時，詢問是否繼續其對話。正常結束只會以一行提示。"
       },
       "terminal": {
         "clipboard": {
@@ -25926,6 +25968,10 @@
           "scrollback": "回捲",
           "snap": "貼齊",
           "position": "位置",
+          "resume": "繼續",
+          "crash": "當機",
+          "exit": "結束",
+          "session": "工作階段",
           "bold": "粗體",
           "bright": "亮色",
           "ansi": "ansi",
@@ -26015,6 +26061,11 @@
         "promptSuggestionsCopy": "按 Tab 接受。每個建議都算一次額外的 Claude 或 Codex 請求。",
         "promptSuggestionsSearchNext": "下一個提示詞",
         "promptSuggestionsSearchGhost": "幽靈文字",
+        "agentAutoRestartTitle": "重新啟動已停止的聊天代理",
+        "agentAutoRestartCopy": "聊天的代理被終止或當機時，Orca 會以相同設定在同一工作階段中恢復它，10 分鐘內最多 3 次。/exit 或 Ctrl+C 之後不會。",
+        "agentAutoRestartToggle": "切換聊天代理自動重新啟動",
+        "agentAutoRestartSearchCrash": "當機",
+        "agentAutoRestartSearchMemory": "記憶體不足",
         "usageLimitContinueForcedBySwitching": "開啟「自動切換帳戶」時一律啟用。",
         "idleCompactionTitle": "壓縮閒置的 Claude 聊天",
         "idleCompactionCopy": "當超過 200k token 的 Claude 聊天閒置近一小時時，在 Claude 的提示詞快取到期前先行壓縮，大幅降低你下一則訊息的用量。Claude Code 在終端機中也會執行相同操作。",
@@ -28157,6 +28208,19 @@
       "decline": "不用了",
       "failed": "無法開啟 Claude Code 主題同步",
       "failedDescription": "請在「設定」中開啟。"
+    },
+    "agentExit": {
+      "resumePreviousChat": "繼續上一個聊天",
+      "terminalEndedTitle": "{{agent}} 執行時終端機已結束",
+      "terminalEndedDetail": "終端機程序以結束代碼 {{code}} 結束。其輸出已保留。",
+      "exited": "{{agent}} 已結束。",
+      "resumeBody": "繼續上一個聊天，即可在此終端機中繼續對話。",
+      "killed": "{{agent}} 被終止（結束代碼 {{code}}，通常是記憶體不足）",
+      "stoppedBySignal": "{{agent}} 被 {{signal}} 停止",
+      "exitedWithCode": "{{agent}} 以代碼 {{code}} 結束",
+      "resuming": "正在繼續 {{agent}}…",
+      "starting": "正在啟動新的 {{agent}} 工作階段…",
+      "startNewSession": "開始新的工作階段"
     },
     "attentionDeprecated": {
       "badge": "實驗性",
@@ -35334,6 +35398,24 @@
       "refresh": "上次重新整理未能完成。請再次按「重新整理」。",
       "read": "無法載入用量。請再次按「重新整理」。",
       "retry": "重新整理"
+    },
+    "antigravity": {
+      "beforeFilters": "篩選前",
+      "unavailable": "未能更新的資料來源（{{value}}）",
+      "disabledDescription": "讀取儲存在所選主機上的 Antigravity 工作階段資料庫，顯示 Token、模型與工作階段統計。",
+      "undated": "已排除的無日期事件數（{{value}}）",
+      "reasoningIncomplete": "部分事件未回報推理 Token 數，這裡僅顯示已回報的數量。"
+    },
+    "measured": {
+      "noCostNote": "此處顯示 Token 用量，不估算費用。",
+      "title": "{{provider}} 用量追蹤",
+      "enableLabel": "啟用 {{provider}} 用量分析",
+      "scopeAll": "所有本機 {{provider}} 用量",
+      "optionsLabel": "{{provider}} 用量選項",
+      "refreshAriaLabel": "重新整理 {{provider}} 用量",
+      "emptyMessage": "此範圍目前沒有本機 {{provider}} 用量資料。",
+      "recentSessionsDescription": "此範圍內最近的本機 {{provider}} 工作階段。",
+      "enableProvider": "啟用 {{provider}}"
     }
   },
   "crashReport": {

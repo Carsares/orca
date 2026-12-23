@@ -807,6 +807,7 @@ import {
   CapacitySetParams,
   CapacityShowParams
 } from './orchestration/orchestration-capacity-params'
+import { DispatchRebindParams } from './orchestration/orchestration-dispatch-rebind-params'
 import {
   FederationDispatchParams,
   FederationFleetSnapshotParams,
@@ -1207,6 +1208,8 @@ import {
 } from './terminal/terminal-unary-params'
 import { TerminalGetAutoRestoreFitParams } from './terminal/terminal-viewport-methods-params'
 import {
+  TerminalChatAgentState,
+  TerminalRestartAgent,
   TerminalSetAutoRestoreFit,
   TerminalSetDisplayMode,
   TerminalUnsubscribe,
@@ -2317,6 +2320,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'orchestration.capacityShow': CapacityShowParams,
   'orchestration.check': CheckParams,
   'orchestration.dispatch': DispatchParams,
+  'orchestration.dispatchRebind': DispatchRebindParams,
   'orchestration.dispatchShow': DispatchShowParams,
   'orchestration.federationAck': FederationAckParams,
   'orchestration.federationAttachStart': FederationAttachStartParams,
@@ -2571,6 +2575,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'terminal.adoptOrphans': TerminalAdoptOrphans,
   'terminal.agentId': TerminalAgentId,
   'terminal.agentStatus': TerminalHandle,
+  'terminal.chatAgentState': TerminalChatAgentState,
   'terminal.clearBuffer': TerminalHandle,
   'terminal.close': TerminalHandle,
   'terminal.closeAll': TerminalCloseAll,
@@ -2596,6 +2601,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'terminal.resolveActive': TerminalResolveActive,
   'terminal.resolveIdentity': TerminalHandle,
   'terminal.resolvePane': TerminalResolvePane,
+  'terminal.restartAgent': TerminalRestartAgent,
   'terminal.restoreFit': TerminalHandle,
   'terminal.reveal': TerminalReveal,
   'terminal.send': TerminalSend,

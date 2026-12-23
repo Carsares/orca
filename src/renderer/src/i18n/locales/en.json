@@ -4951,7 +4951,7 @@
         "94a5afe910": "SSH Hosts",
         "40d80bad8a": "Beta",
         "de0c2907a1": "Remote Orca Servers",
-        "b351014180": "Orca stats plus Claude, Codex, OpenCode, Muse token analytics and Grok subscription usage.",
+        "b351014180": "Orca stats plus Antigravity, Claude, Codex, OpenCode, Muse token analytics and Grok subscription usage.",
         "d72a58b5b9": "Stats & Usage",
         "dcd0d9b74f": "Keyboard shortcuts for common actions.",
         "94295ebfb3": "Shortcuts",
@@ -8359,14 +8359,14 @@
           "2d13e57f72": "Enable OpenCode",
           "2f1ee2878b": "Enable Codex",
           "0ea0cae435": "Enable Claude",
-          "6c00c46815": "Enable a provider to scan local agent logs and build the combined token ledger.",
+          "6c00c46815": "Enable a provider to count tokens from its local session databases or logs on the selected host.",
           "49405ccc8d": "Start tracking tokens",
           "ca6bc5fded": "Refresh",
           "e06d1baf5c": "Refresh usage overview",
           "c760c481c5": "Usage Overview",
           "55c910f4f1": "- some model prices are unavailable",
           "enableMuse": "Enable Muse",
-          "noLocalUsageYet": "No local Claude, Codex, OpenCode, or Muse usage found yet. The overview will populate after the next agent session writes token logs.",
+          "noLocalUsageYet": "No local Antigravity, Claude, Codex, OpenCode, or Muse usage found yet. The overview will populate after the next agent session writes token logs.",
           "providersEnabledWithData": "{{enabled}} enabled - {{withData}} with data",
           "sessionCount_one": "{{formatted}} session",
           "sessionCount_other": "{{formatted}} sessions"
@@ -8400,7 +8400,7 @@
             "0bba8ca244": "statistics",
             "0e2a0b6431": "usage",
             "372debfac0": "stats",
-            "26bb901fcd": "Orca stats plus Claude, Codex, OpenCode, Muse token analytics and Grok subscription usage.",
+            "26bb901fcd": "Orca stats plus Antigravity, Claude, Codex, OpenCode, Muse token analytics and Grok subscription usage.",
             "cb2430ae6a": "Stats & Usage",
             "f8a1b2c3d4": "grok",
             "e7f0a1b2c3": "subscription",
@@ -8436,7 +8436,7 @@
               "statusScanning": "Scanning",
               "statusEnabled": "Enabled",
               "statusOff": "Off",
-              "recentCombinedActivity": "Recent combined Claude, Codex, OpenCode, and Muse token activity.",
+              "recentCombinedActivity": "Recent combined Antigravity, Claude, Codex, OpenCode, and Muse token activity.",
               "usageUnavailableForDay": "Usage data is unavailable for {{day}}.",
               "sessionCount_one": "{{formatted}} session",
               "sessionCount_other": "{{formatted}} sessions",
@@ -8496,7 +8496,8 @@
           "unknownColumn": "Unknown",
           "cacheReadColumn": "Cache read",
           "cacheWriteColumn": "Cache write",
-          "description": "Share of prompt tokens served from the provider cache. Runs under {{floor}} prompt tokens are left out of the rates and tokens saved; cache read and write count every measured run."
+          "description": "Share of prompt tokens served from the provider cache. Runs under {{floor}} prompt tokens are left out of the rates and tokens saved; cache read and write count every measured run.",
+          "otherAgents": "Other agents"
         },
         "promptCache": {
           "botRow": "{{name}} (bot)",
@@ -8520,7 +8521,7 @@
           "shortOnly": "Short runs only",
           "unknown": "Unknown",
           "title": "Prompt cache",
-          "window": "Each automation's kept runs, a bot's automations included, and the last 30 days of workers; runs under {{floor}} prompt tokens left out.",
+          "window": "Each automation's kept runs, a bot's automations included, and the last 30 days of workers and bot chats; runs under {{floor}} prompt tokens left out.",
           "viewBreakdown": "View breakdown",
           "firstRate": "First-run hit rate",
           "resumedRate": "Resumed hit rate",
@@ -12127,7 +12128,7 @@
           "c40dadaac8": "Mobile",
           "c2ee313198": "Use existing machines over SSH for files, terminals, Git, and workspaces.",
           "7686cb5c36": "Connect to a saved Orca server.",
-          "8acf3f22e0": "Orca stats plus Claude, Codex, OpenCode, Muse token analytics and Grok subscription usage.",
+          "8acf3f22e0": "Orca stats plus Antigravity, Claude, Codex, OpenCode, Muse token analytics and Grok subscription usage.",
           "a737a4bb22": "Keyboard shortcuts for common actions.",
           "23bf7a1ad4": "Shortcuts",
           "7210ac09c4": "Native desktop notifications for agent activity and terminal events.",
@@ -17076,6 +17077,7 @@
           "terminalPaddingX": "Padding X",
           "terminalPaddingY": "Padding Y",
           "terminalScrollOnUserInput": "Scroll to Bottom on Input",
+          "terminalAgentExitResumePrompt": "Offer to Resume a Stopped Agent",
           "terminalScrollSensitivity": "Normal Scroll Speed",
           "terminalThemeDark": "Terminal Theme",
           "terminalThemeLight": "Light Terminal Theme",
@@ -25487,6 +25489,28 @@
       "dock": {
         "label": "Message box and prompts"
       },
+      "agentPresence": {
+        "exited": "{{agent}} is no longer running in this terminal. Sending is paused so nothing is typed into the shell.",
+        "exitedWithCode": "{{agent}} exited (exit {{code}}). Sending is paused so nothing is typed into the shell.",
+        "stoppedBySignal": "{{agent}} was stopped by {{signal}} (exit {{code}}). Sending is paused so nothing is typed into the shell.",
+        "killed": "{{agent}} was killed (exit {{code}}, often out of memory). Sending is paused so nothing is typed into the shell.",
+        "restartedNewSession": "{{agent}} restarted in a new session. Earlier messages are not part of its context.",
+        "runningAgain": "{{agent}} is running again.",
+        "resumeSession": "Resume session",
+        "noSessionToResume": "Orca has no session id for this chat, so it can't be resumed.",
+        "resumePreviousSession": "Resume previous session",
+        "resuming": "Resuming {{agent}}…",
+        "starting": "Starting a new {{agent}} session…",
+        "failed": {
+          "noResume": "Orca has no {{agent}} session to resume in this terminal. Start a new session instead.",
+          "heldElsewhere": "Another terminal is already running this {{agent}} session.",
+          "paneUnavailable": "This terminal is not open in an Orca window, so {{agent}} cannot be restarted in it.",
+          "noLaunchCommand": "Orca could not build a command to start {{agent}} here.",
+          "didNotStart": "{{agent}} did not start. Check the terminal, then try again.",
+          "suspended": "{{agent}} is suspended in this terminal. Bring it back with fg instead of resuming it again.",
+          "historyUnavailable": "Orca couldn't load this chat's saved history, so no new {{agent}} session was started. Try again, or start fresh without it."
+        }
+      },
       "googleOffer": {
         "useAccount": "Use {{email}} for Google.",
         "reconnect": "Reconnect {{email}}",
@@ -25591,6 +25615,24 @@
         "sampleCall": "Sample call",
         "sampleNote": "Starts a real run",
         "send": "Send"
+      },
+      "agentWatchdog": {
+        "killedOom": "{{agent}} was killed because the system ran out of memory.",
+        "killed": "{{agent}} was killed (exit {{code}}).",
+        "crashed": "{{agent}} stopped unexpectedly (exit {{code}}).",
+        "clean": "{{agent}} exited.",
+        "interrupted": "{{agent}} was stopped with Ctrl+C.",
+        "gone": "{{agent}} is no longer running.",
+        "restarting": "{{cause}} Resuming it in the same session (try {{attempt}} of {{max}})…",
+        "cannotResume": "{{cause}} Its session can't be resumed: the history file is gone or belongs to another account.",
+        "gaveUp": "{{cause}} It stopped {{count}} times in {{minutes}} minutes, so Orca stopped restarting it.",
+        "exited": "{{cause}} Sending is paused so nothing is typed into the shell.",
+        "held": "Your waiting messages are sent once {{agent}} is running again.",
+        "stopRetrying": "Stop retrying",
+        "restartWithHistory": "Restart with history",
+        "startFresh": "Start fresh",
+        "discardHeld": "Discard waiting messages",
+        "closeChat": "Close chat"
       },
       "reply": {
         "showOriginal": "Show the original message",
@@ -26100,7 +26142,9 @@
         "copyOnSelectDescription": "Copy selected text in terminals and chats automatically.",
         "scrollOnUserInputDescription": "Jump to the latest output when you type or paste.",
         "4ed43d5060": "Trim indentation on copy",
-        "4c690cdfc3": "Scroll to bottom on input"
+        "4c690cdfc3": "Scroll to bottom on input",
+        "agentExitResumeTitle": "Offer to resume an agent that stopped",
+        "agentExitResumeDescription": "When an agent in a terminal crashes, is killed or loses its terminal, ask to resume its conversation. A normal exit only offers it in one line."
       },
       "terminal": {
         "clipboard": {
@@ -26124,6 +26168,10 @@
           "scrollback": "scrollback",
           "snap": "snap",
           "position": "position",
+          "resume": "resume",
+          "crash": "crash",
+          "exit": "exit",
+          "session": "session",
           "bold": "bold",
           "bright": "bright",
           "ansi": "ansi",
@@ -26226,6 +26274,11 @@
         "promptSuggestionsSearchNext": "next prompt",
         "promptSuggestionsSearchGhost": "ghost text",
         "displayFolderAndBranchDetailsTitle": "Show folder and branch",
+        "agentAutoRestartTitle": "Restart stopped chat agents",
+        "agentAutoRestartCopy": "When a chat's agent is killed or crashes, Orca resumes it in the same session with the same settings, up to 3 times in 10 minutes. Never after /exit or Ctrl+C.",
+        "agentAutoRestartToggle": "Toggle automatic restart of chat agents",
+        "agentAutoRestartSearchCrash": "crash",
+        "agentAutoRestartSearchMemory": "out of memory",
         "composerDetailsSearchComposer": "composer",
         "composerDetailsSearchRow": "bottom row",
         "composerDetailsSearchBranch": "branch",
@@ -28422,6 +28475,19 @@
       "decline": "No thanks",
       "failed": "Could not turn on Claude Code theme sync",
       "failedDescription": "Turn it on in Settings."
+    },
+    "agentExit": {
+      "resumePreviousChat": "Resume previous chat",
+      "terminalEndedTitle": "Terminal ended while {{agent}} was running",
+      "terminalEndedDetail": "The terminal process ended with exit code {{code}}. Its output is preserved.",
+      "exited": "{{agent}} exited.",
+      "resumeBody": "Resume the previous chat to continue the conversation in this terminal.",
+      "killed": "{{agent}} was killed (exit {{code}}, often out of memory)",
+      "stoppedBySignal": "{{agent}} was stopped by {{signal}}",
+      "exitedWithCode": "{{agent}} exited with code {{code}}",
+      "resuming": "Resuming {{agent}}…",
+      "starting": "Starting a new {{agent}} session…",
+      "startNewSession": "Start new session"
     },
     "inputAriaLabel": "Terminal input",
     "promptQueue": {
@@ -35685,6 +35751,24 @@
       "refresh": "The previous Refresh could not be completed. Try Refresh again.",
       "read": "Usage could not be loaded. Try Refresh again.",
       "retry": "Refresh"
+    },
+    "antigravity": {
+      "beforeFilters": "Before filters",
+      "unavailable": "Sources that could not be refreshed ({{value}})",
+      "disabledDescription": "Reads Antigravity session databases stored locally on the selected host to show token, model, and session stats.",
+      "undated": "Undated events excluded ({{value}})",
+      "reasoningIncomplete": "Some events did not report reasoning tokens. Only reported counts are shown."
+    },
+    "measured": {
+      "noCostNote": "This view shows token usage without a cost estimate.",
+      "title": "{{provider}} Usage Tracking",
+      "enableLabel": "Enable {{provider}} usage analytics",
+      "scopeAll": "All local {{provider}} usage",
+      "optionsLabel": "{{provider}} usage options",
+      "refreshAriaLabel": "Refresh {{provider}} usage",
+      "emptyMessage": "No local {{provider}} usage found yet for this scope.",
+      "recentSessionsDescription": "Most recent local {{provider}} sessions in this scope.",
+      "enableProvider": "Enable {{provider}}"
     }
   },
   "installedBundleReplaced": {

@@ -3769,7 +3769,7 @@
         "94a5afe910": "SSH ホスト",
         "40d80bad8a": "ベータ",
         "de0c2907a1": "リモート Orca サーバー",
-        "b351014180": "Orca の統計に加え、Claude、Codex、OpenCode、Muse のトークン分析と Grok サブスクリプション使用状況。",
+        "b351014180": "Orca の統計に加え、Antigravity、Claude、Codex、OpenCode、Muse のトークン分析と Grok サブスクリプション使用状況。",
         "d72a58b5b9": "統計と使用状況",
         "dcd0d9b74f": "よく使う操作のキーボードショートカット。",
         "94295ebfb3": "ショートカット",
@@ -7151,14 +7151,14 @@
           "2d13e57f72": "OpenCode を有効にする",
           "2f1ee2878b": "Codex を有効にする",
           "0ea0cae435": "Claude を有効にする",
-          "6c00c46815": "プロバイダーを有効にすると、ローカル Agent ログをスキャンして統合トークン台帳を作成します。",
+          "6c00c46815": "プロバイダーを有効にすると、選択したホストにローカル保存されたセッションデータベースやログからトークン数を集計します。",
           "49405ccc8d": "トークンの追跡を開始する",
           "ca6bc5fded": "更新",
           "e06d1baf5c": "使用量の概要を更新",
           "c760c481c5": "使用状況の概要",
           "55c910f4f1": "- 一部のモデルの価格は利用できません",
           "enableMuse": "Muse を有効にする",
-          "noLocalUsageYet": "ローカルの Claude、Codex、OpenCode、Muse の使用状況はまだ見つかりません。次の Agent セッションがトークンログを書き込むと、概要に反映されます。",
+          "noLocalUsageYet": "ローカルの Antigravity、Claude、Codex、OpenCode、Muse の使用状況はまだ見つかりません。次の Agent セッションがトークンログを書き込むと、概要に反映されます。",
           "providersEnabledWithData": "{{enabled}} 件が有効 - {{withData}} 件にデータあり",
           "sessionCount_other": "{{formatted}} セッション",
           "sessionCount_one": "{{formatted}} 件のセッション"
@@ -7192,7 +7192,7 @@
             "0bba8ca244": "統計",
             "0e2a0b6431": "使用量",
             "372debfac0": "統計",
-            "26bb901fcd": "Orca の統計に加え、Claude、Codex、OpenCode、Muse のトークン分析と Grok サブスクリプション使用状況。",
+            "26bb901fcd": "Orca の統計に加え、Antigravity、Claude、Codex、OpenCode、Muse のトークン分析と Grok サブスクリプション使用状況。",
             "cb2430ae6a": "統計と使用状況",
             "f8a1b2c3d4": "grok",
             "e7f0a1b2c3": "サブスクリプション",
@@ -7225,7 +7225,7 @@
               "7f270458af": "出力",
               "9365b14a4e": "新規入力",
               "3de9bf87fc": "まだモデルがありません",
-              "recentCombinedActivity": "最近の Claude、Codex、OpenCode、Muse のトークンアクティビティの組み合わせ。",
+              "recentCombinedActivity": "最近の Antigravity、Claude、Codex、OpenCode、Muse のトークンアクティビティの組み合わせ。",
               "usageUnavailableForDay": "{{day}} の使用状況データは利用できません。",
               "statusScanning": "スキャン中",
               "statusEnabled": "有効",
@@ -10848,7 +10848,7 @@
           "c40dadaac8": "モバイル",
           "c2ee313198": "ファイル、ターミナル、Git、ワークスペースに既存のマシンを SSH 経由で使用します。",
           "7686cb5c36": "このブラウザを保存された Orca サーバーに接続します。",
-          "8acf3f22e0": "Orca の統計に加え、Claude、Codex、OpenCode、Muse のトークン分析と Grok サブスクリプション使用状況。",
+          "8acf3f22e0": "Orca の統計に加え、Antigravity、Claude、Codex、OpenCode、Muse のトークン分析と Grok サブスクリプション使用状況。",
           "a737a4bb22": "よく使う操作のキーボードショートカット。",
           "23bf7a1ad4": "ショートカット",
           "7210ac09c4": "Agent のアクティビティとターミナルイベントに関するネイティブのデスクトップ通知。",
@@ -24265,6 +24265,46 @@
         "checking": "確認中…",
         "notAvailable": "このチャットでは利用できません"
       },
+      "agentPresence": {
+        "exited": "{{agent}} はこのターミナルで実行されていません。シェルに何も入力されないよう、送信を一時停止しています。",
+        "exitedWithCode": "{{agent}} が終了しました (終了コード {{code}})。シェルに何も入力されないよう、送信を一時停止しています。",
+        "stoppedBySignal": "{{agent}} は {{signal}} で停止しました (終了コード {{code}})。シェルに何も入力されないよう、送信を一時停止しています。",
+        "killed": "{{agent}} が強制終了されました (終了コード {{code}}、多くはメモリ不足)。シェルに何も入力されないよう、送信を一時停止しています。",
+        "restartedNewSession": "{{agent}} は新しいセッションで再起動しました。以前のメッセージはそのコンテキストに含まれません。",
+        "runningAgain": "{{agent}} が再び実行中です。",
+        "resumeSession": "セッションを再開",
+        "noSessionToResume": "このチャットのセッション ID が Orca にないため、再開できません。",
+        "resumePreviousSession": "前のセッションを再開",
+        "resuming": "{{agent}} を再開しています…",
+        "starting": "新しい {{agent}} セッションを開始しています…",
+        "failed": {
+          "noResume": "このターミナルで再開できる {{agent}} セッションがありません。代わりに新しいセッションを開始してください。",
+          "heldElsewhere": "別のターミナルがすでにこの {{agent}} セッションを実行しています。",
+          "paneUnavailable": "このターミナルは Orca ウィンドウで開かれていないため、{{agent}} を再起動できません。",
+          "noLaunchCommand": "ここで {{agent}} を起動するコマンドを作成できませんでした。",
+          "didNotStart": "{{agent}} は起動しませんでした。ターミナルを確認してから、もう一度お試しください。",
+          "suspended": "{{agent}} はこのターミナルで一時停止しています。再開し直す代わりに fg で戻してください。",
+          "historyUnavailable": "このチャットの保存済み履歴を読み込めなかったため、新しい {{agent}} セッションは開始されませんでした。もう一度試すか、履歴なしで新しく開始してください。"
+        }
+      },
+      "agentWatchdog": {
+        "killedOom": "システムのメモリ不足により {{agent}} が強制終了されました。",
+        "killed": "{{agent}} が強制終了されました (終了コード {{code}})。",
+        "crashed": "{{agent}} が予期せず停止しました (終了コード {{code}})。",
+        "clean": "{{agent}} が終了しました。",
+        "interrupted": "{{agent}} は Ctrl+C で停止されました。",
+        "gone": "{{agent}} は実行されていません。",
+        "restarting": "{{cause}} 同じセッションで再開しています ({{max}} 回中 {{attempt}} 回目)…",
+        "cannotResume": "{{cause}} このセッションは再開できません。履歴ファイルが存在しないか、別のアカウントのものです。",
+        "gaveUp": "{{cause}} {{minutes}} 分間に {{count}} 回停止したため、Orca は再起動を中止しました。",
+        "exited": "{{cause}} シェルに入力されないよう送信を一時停止しています。",
+        "held": "待機中のメッセージは {{agent}} が再び実行されると送信されます。",
+        "stopRetrying": "再試行を中止",
+        "restartWithHistory": "履歴付きで再起動",
+        "startFresh": "新しく始める",
+        "discardHeld": "待機中のメッセージを破棄",
+        "closeChat": "チャットを閉じる"
+      },
       "reply": {
         "action": "返信",
         "showOriginal": "元のメッセージを表示",
@@ -24763,7 +24803,9 @@
         "copyOnSelectDescription": "ターミナルやチャットで選択したテキストを自動コピーします。",
         "scrollOnUserInputDescription": "入力や貼り付け時に最新の出力へ移動します。",
         "4ed43d5060": "コピー時にインデントを除去",
-        "4c690cdfc3": "入力時に一番下へスクロール"
+        "4c690cdfc3": "入力時に一番下へスクロール",
+        "agentExitResumeTitle": "停止した Agent の再開を提案",
+        "agentExitResumeDescription": "ターミナル内の Agent がクラッシュした、強制終了された、またはターミナルを失ったときに、会話を再開するか確認します。通常の終了では 1 行で提案するだけです。"
       },
       "terminal": {
         "clipboard": {
@@ -24787,6 +24829,10 @@
           "scrollback": "スクロールバック",
           "snap": "スナップ",
           "position": "位置",
+          "resume": "再開",
+          "crash": "クラッシュ",
+          "exit": "終了",
+          "session": "セッション",
           "bold": "太字",
           "bright": "明るい",
           "ansi": "ansi",
@@ -24870,6 +24916,11 @@
         "promptSuggestionsCopy": "Tab で候補を採用します。候補ごとに Claude または Codex のリクエストが 1 回追加されます。",
         "promptSuggestionsSearchNext": "次のプロンプト",
         "promptSuggestionsSearchGhost": "ゴーストテキスト",
+        "agentAutoRestartTitle": "停止したチャットAgentを再起動",
+        "agentAutoRestartCopy": "チャットのAgentが強制終了またはクラッシュした場合、Orca は同じ設定で同じセッションを再開します (10 分間に最大 3 回)。/exit や Ctrl+C の後は再開しません。",
+        "agentAutoRestartToggle": "チャットAgentの自動再起動を切り替え",
+        "agentAutoRestartSearchCrash": "クラッシュ",
+        "agentAutoRestartSearchMemory": "メモリ不足",
         "composerSpellcheckTitle": "スペルチェックと自動修正",
         "composerSpellcheckCopy": "チャットの入力欄でスペルミスに下線を引き、システムのテキスト置換を適用します。",
         "composerSpellcheckSearchSpelling": "スペルチェック",
@@ -28511,6 +28562,19 @@
       "gotIt": "了解",
       "title": "Claude Code は、ワイドターミナルでチャットの横に独自の差分パネルを開くことができます。そのパネルは Claude のものであり、Orca のものではありません。",
       "body": "非表示にするには、Claude Code で /diff と入力してください。Claude はこの選択を今後のセッションでも記憶します。"
+    },
+    "agentExit": {
+      "resumePreviousChat": "前回のチャットを再開",
+      "terminalEndedTitle": "{{agent}} の実行中にターミナルが終了しました",
+      "terminalEndedDetail": "ターミナルプロセスは終了コード {{code}} で終了しました。出力は保持されています。",
+      "exited": "{{agent}} が終了しました。",
+      "resumeBody": "前回のチャットを再開すると、このターミナルで会話を続けられます。",
+      "killed": "{{agent}} が強制終了されました (終了コード {{code}}、多くはメモリ不足)",
+      "stoppedBySignal": "{{agent}} は {{signal}} で停止しました",
+      "exitedWithCode": "{{agent}} はコード {{code}} で終了しました",
+      "resuming": "{{agent}} を再開しています…",
+      "starting": "新しい {{agent}} セッションを開始しています…",
+      "startNewSession": "新しいセッションを開始"
     },
     "recentImages": {
       "pasted": "貼り付けた画像",
@@ -35252,6 +35316,24 @@
       "refresh": "前回の更新を完了できませんでした。もう一度 [更新] をお試しください。",
       "read": "使用量を読み込めませんでした。もう一度 [更新] をお試しください。",
       "retry": "更新"
+    },
+    "antigravity": {
+      "beforeFilters": "絞り込み前",
+      "unavailable": "更新できなかったデータソース（{{value}}）",
+      "disabledDescription": "選択したホストにローカル保存された Antigravity のセッションデータベースを読み取り、トークン、モデル、セッションの統計を表示します。",
+      "undated": "日付がないため除外したイベント数（{{value}}）",
+      "reasoningIncomplete": "一部のイベントでは推論トークン数が報告されていません。報告された数値のみを表示しています。"
+    },
+    "measured": {
+      "noCostNote": "ここではトークン使用量を表示し、費用の見積もりは表示しません。",
+      "title": "{{provider}} 使用状況のトラッキング",
+      "enableLabel": "{{provider}} の使用状況分析を有効にする",
+      "scopeAll": "ローカルの {{provider}} 使用状況すべて",
+      "optionsLabel": "{{provider}} 使用状況のオプション",
+      "refreshAriaLabel": "{{provider}} の使用状況を更新",
+      "emptyMessage": "このスコープではローカルの {{provider}} 使用状況がまだ見つかりません。",
+      "recentSessionsDescription": "このスコープ内の最新のローカル {{provider}} セッション。",
+      "enableProvider": "{{provider}} を有効にする"
     }
   },
   "crashReport": {

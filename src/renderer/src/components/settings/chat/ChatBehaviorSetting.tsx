@@ -21,6 +21,7 @@ import {
 import { SettingsSwitchRow } from '../form-controls/SettingsFormControls'
 import type { SettingsHostScope } from '../host-scope/settings-host-scope'
 import { NativeChatHostSwitchSetting } from './NativeChatHostSwitchSetting'
+import { NativeChatAgentAutoRestartSetting } from './NativeChatAgentAutoRestartSetting'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { getChatBehaviorEntriesByKey, getChatBehaviorTitle } from './chat-behavior-search'
 import { getChatPermissionSearchEntry } from './chat-permission-search'
@@ -62,6 +63,7 @@ export function ChatBehaviorSetting({
       ? [getChatPermissionSearchEntry(typedPermissions)]
       : []),
     entries.resumeOnRestart,
+    entries.agentAutoRestart,
     entries.idleStop,
     ...(hostContinuesUsageLimits ? [entries.autoContinueAfterUsageLimit] : []),
     entries.idleCompaction,
@@ -118,6 +120,12 @@ export function ChatBehaviorSetting({
           }
         />
       </SearchableSetting>
+      <NativeChatAgentAutoRestartSetting
+        entry={entries.agentAutoRestart}
+        settings={settings}
+        hostScope={hostScope}
+        forceVisible={forceVisible}
+      />
       <SearchableSetting
         {...entries.idleStop}
         id={entries.idleStop.targetSectionId}

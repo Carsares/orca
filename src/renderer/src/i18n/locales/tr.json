@@ -4847,7 +4847,7 @@
         "94a5afe910": "SSH Sunucuları",
         "40d80bad8a": "Beta",
         "de0c2907a1": "Uzak Orca Sunucuları",
-        "b351014180": "Orca istatistikleri; Claude, Codex, OpenCode ve Muse token analizleri ile Grok abonelik kullanımı.",
+        "b351014180": "Orca istatistikleri; Antigravity, Claude, Codex, OpenCode ve Muse token analizleri ile Grok abonelik kullanımı.",
         "d72a58b5b9": "İstatistikler ve Kullanım",
         "dcd0d9b74f": "Sık kullanılan eylemler için klavye kısayolları.",
         "94295ebfb3": "Kısayollar",
@@ -8246,14 +8246,14 @@
           "2d13e57f72": "OpenCode'u etkinleştir",
           "2f1ee2878b": "Codex'i etkinleştir",
           "0ea0cae435": "Claude'u etkinleştir",
-          "6c00c46815": "Yerel ajan günlüklerini taramak ve birleşik token defterini oluşturmak için bir sağlayıcı etkinleştirin.",
+          "6c00c46815": "Seçili ana makinedeki yerel oturum veritabanlarından veya günlüklerinden token sayısını hesaplamak için bir sağlayıcıyı etkinleştirin.",
           "49405ccc8d": "Token takibini başlat",
           "ca6bc5fded": "Yenile",
           "e06d1baf5c": "Kullanım genel bakışını yenile",
           "c760c481c5": "Kullanım Genel Bakışı",
           "55c910f4f1": "- bazı model fiyatları kullanılamıyor",
           "enableMuse": "Muse'u etkinleştir",
-          "noLocalUsageYet": "Henüz yerel Claude, Codex, OpenCode veya Muse kullanımı bulunamadı. Bir sonraki ajan oturumu token günlüklerini yazdığında genel görünüm doldurulacak.",
+          "noLocalUsageYet": "Henüz yerel Antigravity, Claude, Codex, OpenCode veya Muse kullanımı bulunamadı. Bir sonraki ajan oturumu token günlüklerini yazdığında genel görünüm doldurulacak.",
           "providersEnabledWithData": "{{enabled}} etkin - {{withData}} tanesinde veri var",
           "sessionCount_other": "{{formatted}} oturum",
           "sessionCount_one": "{{formatted}} oturum"
@@ -8287,7 +8287,7 @@
             "0bba8ca244": "istatistikler",
             "0e2a0b6431": "kullanım",
             "372debfac0": "istatistikler",
-            "26bb901fcd": "Orca istatistikleri; Claude, Codex, OpenCode ve Muse token analizleri ile Grok abonelik kullanımı.",
+            "26bb901fcd": "Orca istatistikleri; Antigravity, Claude, Codex, OpenCode ve Muse token analizleri ile Grok abonelik kullanımı.",
             "cb2430ae6a": "İstatistikler ve Kullanım",
             "f8a1b2c3d4": "grok",
             "e7f0a1b2c3": "abonelik",
@@ -8323,7 +8323,7 @@
               "statusScanning": "Taranıyor",
               "statusEnabled": "Etkin",
               "statusOff": "Kapalı",
-              "recentCombinedActivity": "Son Claude, Codex, OpenCode ve Muse token etkinliklerinin toplamı.",
+              "recentCombinedActivity": "Son Antigravity, Claude, Codex, OpenCode ve Muse token etkinliklerinin toplamı.",
               "usageUnavailableForDay": "{{day}} tarihine ait kullanım verileri mevcut değil.",
               "sessionsAndActivity": "{{sessions}} - {{activity}}",
               "tokenTotal": "{{tokens}} token",
@@ -11967,7 +11967,7 @@
           "c40dadaac8": "Mobil",
           "c2ee313198": "Dosyalar, terminaller, Git ve çalışma alanları için SSH üzerinden mevcut makineleri kullanın.",
           "7686cb5c36": "Kayıtlı bir Orca sunucusuna bağlanın.",
-          "8acf3f22e0": "Orca istatistikleri; Claude, Codex, OpenCode ve Muse token analizleri ile Grok abonelik kullanımı.",
+          "8acf3f22e0": "Orca istatistikleri; Antigravity, Claude, Codex, OpenCode ve Muse token analizleri ile Grok abonelik kullanımı.",
           "a737a4bb22": "Yaygın eylemler için klavye kısayolları.",
           "23bf7a1ad4": "Kısayollar",
           "7210ac09c4": "Ajan etkinliği ve terminal olayları için yerel masaüstü bildirimleri.",
@@ -25358,6 +25358,46 @@
       "signIn": {
         "title": "Sohbete başlamak için {{agent}} oturumunuzu açın"
       },
+      "agentPresence": {
+        "exited": "{{agent}} artık bu terminalde çalışmıyor. Kabuğa hiçbir şey yazılmaması için gönderme duraklatıldı.",
+        "exitedWithCode": "{{agent}} çıktı (çıkış {{code}}). Kabuğa hiçbir şey yazılmaması için gönderme duraklatıldı.",
+        "stoppedBySignal": "{{agent}}, {{signal}} ile durduruldu (çıkış {{code}}). Kabuğa hiçbir şey yazılmaması için gönderme duraklatıldı.",
+        "killed": "{{agent}} sonlandırıldı (çıkış {{code}}, çoğunlukla bellek yetersizliği). Kabuğa hiçbir şey yazılmaması için gönderme duraklatıldı.",
+        "restartedNewSession": "{{agent}} yeni bir oturumda yeniden başladı. Önceki mesajlar bağlamının parçası değil.",
+        "runningAgain": "{{agent}} yeniden çalışıyor.",
+        "resumeSession": "Oturumu sürdür",
+        "noSessionToResume": "Orca bu sohbet için bir oturum kimliği bilmiyor, bu yüzden sürdürülemez.",
+        "resumePreviousSession": "Önceki oturumu sürdür",
+        "resuming": "{{agent}} sürdürülüyor…",
+        "starting": "Yeni bir {{agent}} oturumu başlatılıyor…",
+        "failed": {
+          "noResume": "Orca'nın bu terminalde sürdürebileceği bir {{agent}} oturumu yok. Bunun yerine yeni bir oturum başlatın.",
+          "heldElsewhere": "Başka bir terminal bu {{agent}} oturumunu zaten çalıştırıyor.",
+          "paneUnavailable": "Bu terminal bir Orca penceresinde açık değil, bu yüzden {{agent}} burada yeniden başlatılamaz.",
+          "noLaunchCommand": "Orca, {{agent}} uygulamasını burada başlatacak bir komut oluşturamadı.",
+          "didNotStart": "{{agent}} başlamadı. Terminali kontrol edip tekrar deneyin.",
+          "suspended": "{{agent}} bu terminalde askıya alındı. Yeniden sürdürmek yerine fg ile geri getirin.",
+          "historyUnavailable": "Orca bu sohbetin kayıtlı geçmişini yükleyemedi, bu yüzden yeni bir {{agent}} oturumu başlatılmadı. Tekrar deneyin veya geçmiş olmadan sıfırdan başlayın."
+        }
+      },
+      "agentWatchdog": {
+        "killedOom": "Sistemin belleği bittiği için {{agent}} sonlandırıldı.",
+        "killed": "{{agent}} sonlandırıldı (çıkış {{code}}).",
+        "crashed": "{{agent}} beklenmedik şekilde durdu (çıkış {{code}}).",
+        "clean": "{{agent}} çıktı.",
+        "interrupted": "{{agent}} Ctrl+C ile durduruldu.",
+        "gone": "{{agent}} artık çalışmıyor.",
+        "restarting": "{{cause}} Aynı oturumda sürdürülüyor ({{max}} denemeden {{attempt}}.)…",
+        "cannotResume": "{{cause}} Oturumu sürdürülemiyor: geçmiş dosyası yok ya da başka bir hesaba ait.",
+        "gaveUp": "{{cause}} {{minutes}} dakikada {{count}} kez durdu, bu yüzden Orca yeniden başlatmayı bıraktı.",
+        "exited": "{{cause}} Kabuğa bir şey yazılmasın diye gönderim duraklatıldı.",
+        "held": "Bekleyen mesajlarınız {{agent}} yeniden çalışınca gönderilir.",
+        "stopRetrying": "Denemeyi bırak",
+        "restartWithHistory": "Geçmişle yeniden başlat",
+        "startFresh": "Sıfırdan başla",
+        "discardHeld": "Bekleyen mesajları at",
+        "closeChat": "Sohbeti kapat"
+      },
       "reply": {
         "action": "Yanıtla",
         "showOriginal": "Asıl mesajı göster",
@@ -25850,7 +25890,9 @@
         "copyOnSelectDescription": "Terminal ve sohbetlerde seçilen metni otomatik kopyalayın.",
         "scrollOnUserInputDescription": "Yazdığınızda veya yapıştırdığınızda en son çıktıya atlayın.",
         "4ed43d5060": "Kopyalarken girintiyi kırp",
-        "4c690cdfc3": "Girişte en alta kaydır"
+        "4c690cdfc3": "Girişte en alta kaydır",
+        "agentExitResumeTitle": "Duran bir ajanı sürdürmeyi öner",
+        "agentExitResumeDescription": "Bir terminaldeki ajan çöktüğünde, sonlandırıldığında veya terminalini kaybettiğinde konuşmasını sürdürmeyi sor. Normal çıkış bunu yalnızca tek satırda önerir."
       },
       "terminal": {
         "clipboard": {
@@ -25874,6 +25916,10 @@
           "scrollback": "kaydırma geçmişi",
           "snap": "hizala",
           "position": "konum",
+          "resume": "sürdür",
+          "crash": "çökme",
+          "exit": "çıkış",
+          "session": "oturum",
           "bold": "kalın",
           "bright": "parlak",
           "ansi": "ansi",
@@ -25963,6 +26009,11 @@
         "ciResultLinesCopy": "Ajanın açtığı veya push yaptığı pull request'ler için CI sonuçlarını gösterin.",
         "ciResultLinesSearchChecks": "kontroller",
         "ciResultLinesSearchPr": "PR",
+        "agentAutoRestartTitle": "Duran sohbet ajanlarını yeniden başlat",
+        "agentAutoRestartCopy": "Bir sohbetin ajanı sonlandırılır veya çökerse Orca onu aynı ayarlarla aynı oturumda sürdürür; 10 dakikada en fazla 3 kez. /exit veya Ctrl+C sonrasında asla.",
+        "agentAutoRestartToggle": "Sohbet ajanlarının otomatik yeniden başlatılmasını aç/kapat",
+        "agentAutoRestartSearchCrash": "çökme",
+        "agentAutoRestartSearchMemory": "bellek yetersiz",
         "usageLimitContinueForcedBySwitching": "Hesapları otomatik olarak değiştir açıkken her zaman etkindir.",
         "idleCompactionTitle": "Boştaki Claude sohbetlerini sıkıştır",
         "idleCompactionCopy": "200 bin token'ı aşan bir Claude sohbeti yaklaşık bir saat boyunca boşta kalırsa, Claude'un istem önbelleğinin süresi dolmadan sohbeti sıkıştırır; böylece sonraki mesajınız kullanımınızdan çok daha az harcar. Claude Code da terminalde aynı işlemi yapar.",
@@ -28099,6 +28150,19 @@
       "decline": "Hayır, teşekkürler",
       "failed": "Claude Code tema eşitlemesi açılamadı",
       "failedDescription": "Bu özelliği Ayarlar’dan açın."
+    },
+    "agentExit": {
+      "resumePreviousChat": "Önceki sohbeti sürdür",
+      "terminalEndedTitle": "{{agent}} çalışırken terminal sona erdi",
+      "terminalEndedDetail": "Terminal işlemi {{code}} çıkış koduyla sona erdi. Çıktısı korundu.",
+      "exited": "{{agent}} çıktı.",
+      "resumeBody": "Bu terminalde konuşmaya devam etmek için önceki sohbeti sürdürün.",
+      "killed": "{{agent}} sonlandırıldı (çıkış {{code}}, çoğunlukla bellek yetersizliği)",
+      "stoppedBySignal": "{{agent}}, {{signal}} ile durduruldu",
+      "exitedWithCode": "{{agent}} {{code}} koduyla çıktı",
+      "resuming": "{{agent}} sürdürülüyor…",
+      "starting": "Yeni bir {{agent}} oturumu başlatılıyor…",
+      "startNewSession": "Yeni oturum başlat"
     },
     "attentionDeprecated": {
       "badge": "Deneysel",
@@ -35172,6 +35236,24 @@
       "refresh": "Önceki yenileme tamamlanamadı. Yenile'yi yeniden deneyin.",
       "read": "Kullanım bilgileri yüklenemedi. Yenile'yi yeniden deneyin.",
       "retry": "Yenile"
+    },
+    "antigravity": {
+      "beforeFilters": "Filtrelemeden önce",
+      "unavailable": "Yenilenemeyen kaynaklar ({{value}})",
+      "disabledDescription": "Token, model ve oturum istatistiklerini göstermek için seçili ana makinedeki yerel Antigravity oturum veritabanlarını okur.",
+      "undated": "Hariç tutulan tarihsiz olaylar ({{value}})",
+      "reasoningIncomplete": "Bazı olaylar akıl yürütme token sayısını bildirmedi. Yalnızca bildirilen sayılar gösterilir."
+    },
+    "measured": {
+      "noCostNote": "Bu görünümde token kullanımı maliyet tahmini olmadan gösterilir.",
+      "title": "{{provider}} Kullanım Takibi",
+      "enableLabel": "{{provider}} kullanım analizlerini etkinleştir",
+      "scopeAll": "Tüm yerel {{provider}} kullanımı",
+      "optionsLabel": "{{provider}} kullanım seçenekleri",
+      "refreshAriaLabel": "{{provider}} kullanımını yenile",
+      "emptyMessage": "Bu kapsam için henüz yerel {{provider}} kullanımı bulunamadı.",
+      "recentSessionsDescription": "Bu kapsamdaki en son yerel {{provider}} oturumları.",
+      "enableProvider": "{{provider}} kullanımını etkinleştir"
     }
   },
   "tabBar": {

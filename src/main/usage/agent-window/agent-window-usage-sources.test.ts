@@ -1,3 +1,4 @@
+import { appendFileSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -6,7 +7,10 @@ import { antigravitySessionSlotDir } from '../../antigravity/antigravity-session
 import { getProfileUserDataPath } from '../../orca-profiles/profile-storage-paths'
 import { readAgentSessionRecordStore } from '../../runtime/orchestration/addressing/session-lineage/structured-session-lineage'
 import { collectAgentWindowUsage } from './agent-window-usage'
-import { sumAntigravityTranscriptUsage } from './antigravity-transcript-usage'
+import {
+  readAntigravityTurnUsage,
+  sumAntigravityTranscriptUsage
+} from './antigravity-transcript-usage'
 import { recordChatResponseUsage, sumChatResponseUsage } from './chat-response-usage-ledger'
 
 vi.mock(
@@ -59,7 +63,32 @@ describe('Antigravity transcript usage', () => {
       inputTokens: 3_000,
       cacheReadTokens: 16_000,
       outputTokens: 20,
-      model: 'model-a'
+      model: 'model-a',
+      lastStep: 0
+    })
+    // A chat's next turn starts just after the previous one ended, mid-second. With no cursor that
+    // second's step may be either turn's, so the turn is flagged rather than silently short.
+    expect(sumAntigravityTranscriptUsage(transcript, from, to, false)).toMatchObject({
+      steps: 1,
+      inputTokens: 1_000,
+      firstSecondSkipped: true
+    })
+  })
+
+  it("counts a turn's step stamped in the second the previous turn ended, once", () => {
+    const numbered = (index: number, createdAt: string, input: number) =>
+      JSON.stringify({ step_index: index, created_at: createdAt, input_tokens: input })
+    const transcript = [
+      numbered(1, '2026-06-01T10:00:00Z', 4_000),
+      // The next turn's first step, written in the same second the previous turn ended.
+      numbered(3, '2026-06-01T10:00:00Z', 6_000)
+    ].join('\n')
+    const previousEnd = Date.parse('2026-06-01T10:00:00.300Z')
+    const to = Date.parse('2026-06-01T10:00:30Z')
+    expect(sumAntigravityTranscriptUsage(transcript, previousEnd + 1, to, false, 1)).toMatchObject({
+      steps: 1,
+      inputTokens: 6_000,
+      lastStep: 3
     })
   })
 })
@@ -242,5 +271,117 @@ describe('Grok chat window usage', () => {
       { claudeUsage: null, codexUsage: null }
     )
     expect(result).toMatchObject({ status: 'known', providerSessionId: 'grok-answered' })
+  })
+})
+
+describe('Claude chat window usage with usage tracking off', () => {
+  it("reads the chat's live meters instead of the disabled usage store", async () => {
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the collector reads only getRecord's provider and chain.
+    vi.mocked(readAgentSessionRecordStore).mockReturnValue({
+      getRecord: () => ({
+        provider: 'claude',
+        providerHandleChain: [{ handle: { nativeId: 'claude-session' } }]
+      })
+    } as unknown as ReturnType<typeof readAgentSessionRecordStore>)
+    const start = Date.parse('2099-02-01T00:00:00Z')
+    recordChatResponseUsage('claude-session', start + 1_000, {
+      inputTokens: 500,
+      cacheReadInputTokens: 60_000,
+      cacheCreationInputTokens: 2_000,
+      outputTokens: 40
+    })
+    const disabled = {
+      getAutomationRunUsage: async () => {
+        // The chat takes another turn while the backend answers.
+        recordChatResponseUsage('claude-session', start + 20_000, {
+          inputTokens: 900,
+          cacheReadInputTokens: 1_000,
+          cacheCreationInputTokens: 0,
+          outputTokens: 5
+        })
+        return {
+          status: 'unavailable' as const,
+          provider: 'claude' as const,
+          model: null,
+          inputTokens: null,
+          outputTokens: null,
+          cacheReadTokens: null,
+          cacheWriteTokens: null,
+          reasoningOutputTokens: null,
+          totalTokens: null,
+          estimatedCostUsd: null,
+          estimatedCostSource: null,
+          providerSessionId: null,
+          attribution: null,
+          collectedAt: start,
+          unavailableReason: 'usage_not_enabled' as const,
+          unavailableMessage: 'Claude usage tracking is not enabled.'
+        }
+      }
+    }
+    const result = await collectAgentWindowUsage(
+      'claude',
+      {
+        worktreeId: null,
+        terminalSessionId: null,
+        startedAt: start,
+        completedAt: start + 10_000,
+        chatSessionId: 'chat-2'
+      },
+      { claudeUsage: disabled, codexUsage: null }
+    )
+    expect(result).toMatchObject({
+      status: 'known',
+      inputTokens: 500,
+      cacheReadTokens: 60_000,
+      cacheWriteTokens: 2_000
+    })
+  })
+})
+
+describe('Antigravity bot turns read at the same time', () => {
+  it('still counts each step for one turn', async () => {
+    const dataDir = mkdtempSync(join(tmpdir(), 'agy-turns-'))
+    vi.mocked(getProfileUserDataPath).mockReturnValue(dataDir)
+    try {
+      const id = '11111111-2222-4333-8444-555555555555'
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the reader uses only the chat's id and homes.
+      const chat = {
+        sessionId: 'chat-4',
+        accountHome: { variable: 'GEMINI_HOME', path: join(dataDir, 'account-home') }
+      } as unknown as Parameters<typeof readAntigravityTurnUsage>[0]
+      const logs = join(
+        antigravitySessionSlotDir(dataDir, 'chat-4'),
+        'brain',
+        id,
+        '.system_generated',
+        'logs'
+      )
+      mkdirSync(logs, { recursive: true })
+      const numbered = (index: number, createdAt: string, input: number) =>
+        JSON.stringify({ step_index: index, created_at: createdAt, input_tokens: input })
+      const transcript = join(logs, 'transcript.jsonl')
+      const at = (time: string) => Date.parse(`2026-06-01T${time}Z`)
+      writeFileSync(transcript, numbered(1, '2026-06-01T09:59:30Z', 4_000))
+      await readAntigravityTurnUsage(chat, id, at('09:59:00'), at('10:00:00.300'))
+      // The next turn's first step lands in the second the first turn ended in.
+      appendFileSync(
+        transcript,
+        [
+          '',
+          numbered(3, '2026-06-01T10:00:00Z', 6_000),
+          numbered(5, '2026-06-01T10:00:20Z', 1_000)
+        ].join('\n')
+      )
+      // Two later turns end before the first of them has been read.
+      const [second, third] = await Promise.all([
+        readAntigravityTurnUsage(chat, id, at('10:00:00.301'), at('10:00:00.600')),
+        readAntigravityTurnUsage(chat, id, at('10:00:00.601'), at('10:00:30'))
+      ])
+      expect(second?.inputTokens).toBe(6_000)
+      expect(third?.inputTokens).toBe(1_000)
+    } finally {
+      rmSync(dataDir, { recursive: true, force: true })
+    }
   })
 })
