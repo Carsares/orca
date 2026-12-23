@@ -47,7 +47,9 @@ it('refuses lossy exact writes without changing bytes or history, while keeping 
     await expect(
       record.forget('bot', folder, '- target', { kind: 'owner' }, { exactLine: true })
     ).rejects.toThrow('UTF-8')
-    expect(await readFile(path)).toEqual(invalid)
+    const unchanged = await readFile(path)
+    expect(unchanged).toHaveLength(invalid.length)
+    expect(unchanged.equals(invalid)).toBe(true)
     expect(record.version('bot')).toBe(0)
     expect(await record.history('bot')).toEqual([])
 
@@ -58,7 +60,9 @@ it('refuses lossy exact writes without changing bytes or history, while keeping 
     expect(await readFile(path, 'utf8')).toBe('# Memory\n# Notes \ufffd\n')
     const [forgot] = await record.history('bot')
     expect(await record.undo('bot', folder, forgot.id)).toBe(true)
-    expect(await readFile(path)).toEqual(Buffer.from(valid))
+    const restored = await readFile(path)
+    expect(restored).toHaveLength(Buffer.byteLength(valid))
+    expect(restored.equals(Buffer.from(valid))).toBe(true)
   } finally {
     await history.settled()
     await rm(folder, { recursive: true, force: true })
