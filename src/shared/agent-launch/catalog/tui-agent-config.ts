@@ -355,8 +355,11 @@ export const TUI_AGENT_CONFIG: Record<TuiAgent, TuiAgentConfig> = Object.fromEnt
   ])
 ) as Record<TuiAgent, TuiAgentConfig>
 
+// Not Object.hasOwn: this module reaches the mobile-web startup bundle, held to iOS 15.1.
+const hasOwnKey = Object.prototype.hasOwnProperty
+
 export function isTuiAgent(value: unknown): value is TuiAgent {
-  return typeof value === 'string' && Object.hasOwn(TUI_AGENT_CONFIG, value)
+  return typeof value === 'string' && hasOwnKey.call(TUI_AGENT_CONFIG, value)
 }
 
 export function agentSuppressesOscColorQueryReplies(agent: unknown): boolean {
