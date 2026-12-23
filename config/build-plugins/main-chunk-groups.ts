@@ -196,6 +196,11 @@ export function createMainChunkGrouping(): MainChunkGrouping {
         ),
         orchestrationDbIds: staticClosureForSuffixes(ORCHESTRATION_DB_ROOT_SUFFIXES),
         workspaceCleanupRunnerIds,
+        pluginHostStaticIds: collectReachableModules(
+          idsFor(['plugin-host-entry']),
+          getModuleInfo,
+          false
+        ),
         terminalEmulationIds: staticClosureForSuffixes(TERMINAL_EMULATION_ROOT_SUFFIXES),
         workerCoreIds: reachableFor(LIGHTWEIGHT_CORE_ENTRY_NAMES),
         // Keep the theme parser's two color helpers independent of the daemon and journal graphs.
