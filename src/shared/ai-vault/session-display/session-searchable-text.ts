@@ -13,6 +13,7 @@ export function sessionSearchableText(session: AiVaultSession): SearchableSessio
     const lower = [
       session.title,
       session.sessionId,
+      session.structuredSession?.sessionId,
       session.agent,
       session.branch,
       session.model,
