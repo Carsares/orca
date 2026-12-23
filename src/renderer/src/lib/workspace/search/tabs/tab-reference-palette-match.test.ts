@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { parseTabReferenceQuery } from '../../../../../../shared/tab-reference/parsed-tab-reference'
 import { buildPaletteTabDocument } from '../../../../../../shared/palette-match/tab-document'
 import { makePaneKey } from '../../../../../../shared/workspace-layout/stable-pane-id'
-import type { AcceptedAgentStatuses } from '@/store/slices/agent-status/status-ownership/accepted-agent-statuses'
+import { AcceptedAgentStatuses } from '@/store/slices/agent-status/status-ownership/accepted-agent-statuses'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import type { SearchableWorkspaceTab } from './workspace-tab-search-types'
 import {
@@ -113,7 +113,7 @@ function makeTerminalEntry(): SearchableWorkspaceTab {
 }
 
 function makeLookup(): TerminalSessionLookupState {
-  const emptyStatus = new Map() as unknown as AcceptedAgentStatuses
+  const emptyStatus = new AcceptedAgentStatuses()
   return {
     tabsByWorktree: {
       'wt-1': [

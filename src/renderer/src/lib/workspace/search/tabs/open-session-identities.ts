@@ -10,23 +10,20 @@ import type { SleepingAgentSessionRecord } from '../../../../../../shared/agent-
 import { resolveOriginalPaneTarget } from '@/components/right-sidebar/ai-vault/session-actions/ai-vault-original-pane'
 
 export type TerminalSessionLookupState = {
-  readonly tabsByWorktree: Readonly<Record<string, TerminalTab[]>>
-  readonly terminalLayoutsByTabId: Readonly<Record<string, TerminalLayoutSnapshot>>
+  readonly tabsByWorktree: Record<string, TerminalTab[]>
+  readonly terminalLayoutsByTabId: Record<string, TerminalLayoutSnapshot>
   readonly agentStatusByPaneKey: AcceptedAgentStatuses
   readonly agentConversationsByPaneKey: AppState['agentConversationsByPaneKey']
-  readonly sleepingAgentSessionsByPaneKey: Readonly<Record<string, SleepingAgentSessionRecord>>
+  readonly sleepingAgentSessionsByPaneKey: Record<string, SleepingAgentSessionRecord>
 }
 
 export function asOriginalPaneState(lookup: TerminalSessionLookupState) {
   return {
-    tabsByWorktree: lookup.tabsByWorktree as Record<string, TerminalTab[]>,
-    terminalLayoutsByTabId: lookup.terminalLayoutsByTabId as Record<string, TerminalLayoutSnapshot>,
+    tabsByWorktree: lookup.tabsByWorktree,
+    terminalLayoutsByTabId: lookup.terminalLayoutsByTabId,
     agentStatusByPaneKey: lookup.agentStatusByPaneKey,
     agentConversationsByPaneKey: lookup.agentConversationsByPaneKey,
-    sleepingAgentSessionsByPaneKey: lookup.sleepingAgentSessionsByPaneKey as Record<
-      string,
-      SleepingAgentSessionRecord
-    >
+    sleepingAgentSessionsByPaneKey: lookup.sleepingAgentSessionsByPaneKey
   }
 }
 
