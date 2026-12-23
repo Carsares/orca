@@ -8,6 +8,7 @@ import {
   writeFileSync
 } from 'node:fs'
 import { createServer, type Server } from 'node:net'
+import { networkInterfaces } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { ORCAD_LOCK_FILE_NAME } from './orcad-instance-lock'
@@ -228,10 +229,18 @@ describe.skipIf(process.platform === 'win32')('reclaimStaleOrcadInstanceLock (#3
   it('probes an IPv6 WebSocket endpoint by its bare address', async () => {
     const server = createServer()
     servers.push(server)
-    await new Promise<void>((resolve) => server.listen(0, '::1', resolve))
+    const loopback = Object.values(networkInterfaces())
+      .flat()
+      .some((ip) => ip?.address === '::1')
+      ? '::1'
+      : '::ffff:127.0.0.1'
+    await new Promise<void>((resolve, reject) => {
+      server.once('error', reject)
+      server.listen(0, loopback, resolve)
+    })
     const address = server.address()
     const port = typeof address === 'object' && address ? address.port : 0
-    await expect(probeOrcadEndpoint(`ws://[::1]:${port}`)).resolves.toBe('answers')
+    await expect(probeOrcadEndpoint(`ws://[${loopback}]:${port}`)).resolves.toBe('answers')
   })
 
   it('reclaims a holder whose PID was reused after the reboot, but not one it cannot identify', async () => {

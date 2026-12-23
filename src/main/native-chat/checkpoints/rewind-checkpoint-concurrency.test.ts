@@ -788,7 +788,7 @@ describe('RewindCheckpointService bounded restore fence wait and abort-aware sco
         sessionId: 'sess-handover',
         journal: {
           reads: {
-            itemBody: async () => ({
+            submissionBody: async () => ({
               kind: 'message' as const,
               role: 'user' as const,
               blocks: [{ type: 'text' as const, text: 'hello' }]

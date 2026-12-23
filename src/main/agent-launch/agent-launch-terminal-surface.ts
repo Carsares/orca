@@ -1,6 +1,6 @@
 import type { AgentLaunchSurfaceExecution } from './agent-launch-execution'
 import type { CreatedSurface } from './agent-launch-executor'
-import { argvLaunchPrompt } from './agent-launch-prompt-delivery'
+import { terminalPromptCreateInputs } from './agent-launch-prompt-delivery'
 import {
   assertTerminalLaunchAdmissible,
   terminalLaunchInputs
@@ -11,11 +11,11 @@ export async function createTerminalSurface(
   workspace: { worktreeId: string; connectionId?: string | null }
 ): Promise<CreatedSurface> {
   assertTerminalLaunchAdmissible(intent, 'terminal')
-  const startupPrompt = argvLaunchPrompt(intent)
+  const prompt = terminalPromptCreateInputs(intent)
   const terminal = await surfaces.createTerminalAgent({
     worktreeId: workspace.worktreeId,
     agent: intent.agent,
-    ...(startupPrompt ? { startupPrompt } : {}),
+    ...prompt,
     ...terminalLaunchInputs(intent),
     viewMode: 'terminal',
     ...(signal ? { signal } : {})
@@ -28,6 +28,8 @@ export async function createTerminalSurface(
     },
     terminalCreation: terminal.terminalCreation,
     ...(terminal.warning ? { warning: terminal.warning } : {}),
-    ...(startupPrompt && terminal.promptRodeLaunchCommand ? { promptRodeLaunchCommand: true } : {})
+    ...(prompt.startupPrompt && terminal.promptRodeLaunchCommand
+      ? { promptRodeLaunchCommand: true }
+      : {})
   }
 }

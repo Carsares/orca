@@ -22,6 +22,7 @@ import {
 } from './deepseek-api-key-store'
 import {
   assertDeepSeekApiKeyOpensHere,
+  clearDeepSeekApiKeyCredential,
   getDeepSeekCredentialsStatus,
   saveDeepSeekApiKeyCredential
 } from './deepseek-credential-commands'
@@ -49,7 +50,7 @@ describe('deepseek-credential-commands', () => {
     rmSync(homeState.dir, { recursive: true, force: true })
   })
 
-  it('allows local saveDeepSeekApiKeyCredential to replace a key sealed by another Orca app while assertDeepSeekApiKeyOpensHere still refuses paired writes', async () => {
+  it('protects a key sealed by another Orca app until the owner explicitly clears it', async () => {
     const keyPath = deepSeekApiKeyEnvelopeFile().path
     mkdirSync(dirname(keyPath), { recursive: true })
     writeFileSync(
@@ -66,6 +67,14 @@ describe('deepseek-credential-commands', () => {
       'The DeepSeek API key on this computer was saved by another Orca app here, which this one cannot read. Change it in that app, or forget it here first.'
     )
 
+    await expect(saveDeepSeekApiKeyCredential(null, 'sk-local-replacement')).rejects.toThrow(
+      'Existing DeepSeek API key could not be decrypted'
+    )
+    expect(await getDeepSeekCredentialsStatus()).toMatchObject({
+      apiKeyConfigured: true,
+      apiKeyUnreadable: 'sealed-elsewhere'
+    })
+    await clearDeepSeekApiKeyCredential(null)
     const updated = await saveDeepSeekApiKeyCredential(null, 'sk-local-replacement')
     expect(updated).toMatchObject({
       apiKeyConfigured: true,

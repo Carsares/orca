@@ -1,3 +1,4 @@
+// @orca-isolated-worker -- The cached resolver can retain another suite's WSL adapter and bypass the I/O counter.
 // Perf contract for STA-31521 (follow-up to #74931):
 // Fresh Claude launch transcript probes (cwdBucketOnly: true) on a Windows WSL UNC projects root
 // must probe only the launch cwd's buckets via gated lstat and never walk every project folder.

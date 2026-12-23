@@ -5,7 +5,7 @@ import { afterAll } from 'vitest'
 
 import { resolve } from 'node:path'
 import { withTestAgentSessionDatabase } from './agent-session-record-store-persistence.test-fixture'
-import { JOURNAL_DOMAIN_SCHEMA_VERSION } from '../../../native-chat/agent-session-journal/database/journal-domain-migrations'
+import { AUDIO_JOURNAL_VERSION } from '../../../native-chat/agent-session-journal/database/journal-domain-migrations'
 import { JournalSqlDatabase } from '../../../native-chat/agent-session-journal/database/journal-sql-database'
 import {
   journalSqlReaderPath,
@@ -119,6 +119,6 @@ export async function seedTestAgentSessionStoreFromNewerBuild(
 ): Promise<void> {
   await closeTestAgentSessionRecordStores()
   await withTestAgentSessionDatabase(stateDirectory, (db) =>
-    db.pragma(`user_version = ${JOURNAL_DOMAIN_SCHEMA_VERSION + 1}`)
+    db.pragma(`user_version = ${AUDIO_JOURNAL_VERSION + 1}`)
   )
 }
