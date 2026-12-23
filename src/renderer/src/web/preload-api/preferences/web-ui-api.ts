@@ -21,7 +21,13 @@ import {
   writeWebSecretClipboardText,
   writeWebClipboardText
 } from '../clipboard/web-clipboard-api'
-import { mergePersistedHostWebUIState, mergeWebUIState, readLocalWebUIState } from './web-ui-state'
+import {
+  mergePersistedHostWebUIState,
+  mergeWebUIState,
+  readLocalWebUIState,
+  saveSidebarMemberships,
+  writeLocalWebUIState
+} from './web-ui-state'
 import { callRuntimeResult } from '../../runtime/client/web-runtime-calls'
 import { requireActiveEnvironmentOrNull } from '../../runtime/client/web-runtime-session'
 import { UI_STORAGE_KEY, noopUnsubscribe, writeJson } from '../web-storage'
@@ -72,9 +78,7 @@ export function createWebUiApi(): WebUiApi {
   }
   let zoomLevel = readLocalWebUIState().uiZoomLevel
   const persistLocalUpdates = (updates: UIUpdates): void => {
-    const next = mergeWebUIState(readLocalWebUIState(), updates)
-    writeJson(UI_STORAGE_KEY, next)
-    zoomLevel = next.uiZoomLevel
+    zoomLevel = writeLocalWebUIState(readLocalWebUIState(), updates)
   }
   const persistHostState = (
     hostUI: PairedUiState,
@@ -96,6 +100,7 @@ export function createWebUiApi(): WebUiApi {
   return {
     ...createWebJiraFilterStateApi(),
     ...createWebAiVaultBookmarksApi(),
+    saveSidebarMemberships,
     /** Hydrates from the active host after replaying pending roots, falling back to local state on failure or host changes. */
     get: async () => {
       try {
@@ -208,14 +213,6 @@ export function createWebUiApi(): WebUiApi {
     setZoomLevel: (level) => {
       zoomLevel = level
     },
-    isMaximized: () => Promise.resolve(false),
-    onOpenSettings: () => noopUnsubscribe,
-    onOpenMobilePairing: () => noopUnsubscribe,
-    consumePendingOpenMobilePairing: () => Promise.resolve(null),
-    // Why: the web client has no native tray/menu bar, so it never queues an open-settings or quit request.
-    consumePendingOpenSettings: () => Promise.resolve(false),
-    onQuitAndStopAllSessions: () => noopUnsubscribe,
-    consumePendingQuitAndStopAllSessions: () => Promise.resolve(false),
     ...WEB_PENDING_LINK_API,
     // Why: the web client has no OS shell handing it files, so there is never a queued open.
     onOpenMarkdownFiles: () => noopUnsubscribe,
