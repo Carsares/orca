@@ -6266,7 +6266,9 @@
         "resultsFound_other": "{{count}} results found.",
         "itemsAvailable_one": "{{count}} item available.",
         "itemsAvailable_other": "{{count}} items available.",
-        "createActionAvailable": "Create worktree action available."
+        "createActionAvailable": "Create worktree action available.",
+        "historicalTabRestore": "Historical Tabs",
+        "resumeInOwnerWindow": "Switched to the window owning this workspace. Resume the session from there."
       },
       "github": {
         "pr": {

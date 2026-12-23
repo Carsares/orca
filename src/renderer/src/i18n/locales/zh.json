@@ -5129,7 +5129,9 @@
         "itemsAvailable_other": "有 {{count}} 项可用",
         "createActionAvailable": "可执行创建工作树操作",
         "resultsFound_one": "找到 {{count}} 个结果。",
-        "itemsAvailable_one": "有 {{count}} 项可用。"
+        "itemsAvailable_one": "有 {{count}} 项可用。",
+        "historicalTabRestore": "历史标签页",
+        "resumeInOwnerWindow": "已切换到拥有此工作区的窗口，请在该窗口中恢复会话。"
       },
       "github": {
         "pr": {
@@ -7359,7 +7361,8 @@
           "unknownColumn": "未知",
           "cacheReadColumn": "缓存读取",
           "cacheWriteColumn": "缓存写入",
-          "description": "由提供商缓存提供的提示词令牌占比。计算命中率和节省的令牌时不计入提示词少于 {{floor}} 个令牌的运行，缓存读写统计涵盖所有已测量的运行。"
+          "description": "由提供商缓存提供的提示词令牌占比。计算命中率和节省的令牌时不计入提示词少于 {{floor}} 个令牌的运行，缓存读写统计涵盖所有已测量的运行。",
+          "otherAgents": "其他 Agent"
         },
         "promptCache": {
           "botRow": "{{name}}（机器人）",
@@ -15945,7 +15948,8 @@
           "terminalTuiScrollSensitivity": "TUI 滚动速度",
           "terminalUseSeparateLightTheme": "单独使用浅色主题",
           "terminalWordSeparator": "分词符",
-          "windowMaterial": "窗口材质"
+          "windowMaterial": "窗口材质",
+          "terminalAgentExitResumePrompt": "提示恢复已停止的 Agent"
         },
         "RepositorySourceControlAiLabels": {
           "customizedForRepo": "已为此仓库自定义",
@@ -22502,7 +22506,20 @@
         "uploadNotSent": "未发送：无法连接到 {{host}}。",
         "uploadHostUnreachable": "无法连接到 {{host}}。",
         "uploadIncomplete": "{{name}} 未完成上传。{{reason}}",
-        "searchBotChats": "搜索聊天"
+        "searchBotChats": "搜索聊天",
+        "format": {
+          "bold": "粗体",
+          "bulletList": "无序列表",
+          "code": "行内代码",
+          "codeBlock": "代码块",
+          "heading": "标题",
+          "italic": "斜体",
+          "link": "链接",
+          "orderedList": "有序列表",
+          "quote": "引用",
+          "strike": "删除线",
+          "toolbar": "格式"
+        }
       },
       "tool": {
         "result": "结果",
@@ -23666,7 +23683,91 @@
         "unknownSourceTooltip": "另一个聊天的分支",
         "commandDescription": "从最新回复为此聊天创建分支",
         "commandNothing": "还没有可用于创建分支的回复",
-        "commandTakesNoText": "请单独发送 /fork，然后在新聊天中输入内容"
+        "commandTakesNoText": "请单独发送 /fork，然后在新聊天中输入内容",
+        "fromMessage": "从此处分叉",
+        "fromMessageNothing": "此消息之前没有可供分叉的回复。",
+        "fromMessageTabWindow": "在新标签页中编辑…",
+        "fromMessageTooltip": "从此处分叉：创建一个截至此消息的新对话，并将此消息作为可编辑的未发送草稿。",
+        "fromMessageUnsupported": "此 Agent 仅支持从最新回复分叉，无法从此处分叉。",
+        "fromMessageWorktree": "在新 Worktree 中编辑…",
+        "host": {
+          "busy": "当前有其他对话正在复制中，请完成后再试。",
+          "copying": "正在将对话复制到 {{host}}… {{percent}}%",
+          "failed": "无法将此对话分叉到 {{host}}",
+          "launchFailed": "对话已复制，但未能打开：{{reason}}。请从 {{host}} 的会话历史中打开。",
+          "noWorkspace": "{{host}} 上找不到该工作区，请选择其他工作区。",
+          "sourceUnavailable": "主机未找到截至该处的已保存对话历史。",
+          "started": "已分叉到 {{host}} 上的 {{workspace}}",
+          "targetUnsupported": "该工作区无法接收复制的对话（暂不支持 SSH 和 WSL 工作区）。",
+          "tooLarge": "此对话过大，无法复制到其他主机（上限 {{limit}}）。",
+          "transferFailed": "副本未完整到达，请重新分叉。"
+        },
+        "subagent": {
+          "addressFailed": "无法读取此对话的地址，因此未能告知子 Agent 回报位置，请重试。",
+          "confirm": "启动子 Agent",
+          "menu": "分叉为后台子 Agent…",
+          "taskLabel": "任务",
+          "taskPlaceholder": "子 Agent 需要做什么？"
+        },
+        "terminalFailed": "无法分叉此对话",
+        "terminalHostTooOld": "请先更新运行此对话主机上的 Orca，再重新分叉。",
+        "terminalNoWorktree": "新 Worktree 尚不可用，请重试。",
+        "window": {
+          "agentLabel": "Agent",
+          "chatUnavailable": "{{agent}} 无法在此主机上以对话模式打开。",
+          "contextCurrent": "当前上下文（自上次压缩或清空以来）",
+          "contextHistory": "截至此处的完整历史",
+          "contextLabel": "上下文",
+          "description": "截至此处的对话副本将在你选择的位置打开，当前对话保持不变。",
+          "detectingAgents": "正在检测此主机上的其他 Agent…",
+          "forking": "正在分叉…",
+          "hostDescription": "{{host}} 将在你选择的工作区中打开截至此处的精确对话副本，当前对话保持不变。",
+          "hostLabel": "主机",
+          "hostOffline": "— 未连接",
+          "noWorkspaces": "此主机上还没有其他工作区，请先在那里添加项目。",
+          "openAsChat": "对话",
+          "openAsLabel": "打开方式",
+          "openAsTerminal": "终端（CLI）",
+          "recapDescription": "{{agent}} 将以截至此处的对话摘要作为未发送草稿打开，供你审阅后发送。摘要在本地生成，不调用任何模型。当前对话保持不变。",
+          "recapNoCopy": "仅 Claude 对话支持精确复制历史，因此此次分叉将使用摘要。",
+          "recapSourceHost": "此对话所在主机不支持导出精确副本（请更新该主机上的 Orca），因此此次分叉将使用摘要。",
+          "recapTargetHost": "{{host}} 不支持接收精确副本（请更新该主机上的 Orca），因此此次分叉将使用摘要。",
+          "runAsLabel": "运行方式",
+          "runAsOpen": "直接打开",
+          "runAsSubagent": "后台子 Agent",
+          "runAsSubagentHint": "在此主机的另一个工作区中使用同一 Agent 处理任务，并向此处回报结果。",
+          "sameAgent": "{{agent}}（当前 Agent）",
+          "sourceHost": "· 此对话所在主机",
+          "terminalUnavailable": "此主机上未找到 {{agent}} 的 CLI。",
+          "thisComputer": "本机",
+          "title": "分叉对话",
+          "titleFromMessage": "从此处分叉",
+          "usageLimited": "{{source}} 已达使用限额，因此建议使用 {{agent}}。",
+          "workspaceExisting": "其他工作区",
+          "workspaceLabel": "工作区",
+          "workspaceNew": "新建 Worktree",
+          "workspaceThis": "当前工作区（新标签页）"
+        },
+        "windowTooltip": "从此回复分叉：选择主机、工作区和 Agent，或按 Enter 在此处打开新标签页。",
+        "worktree": {
+          "baseCurrent": "当前分支",
+          "baseCurrentHint": "{{branch}}（基于最新提交），未提交的改动将保留在当前工作区。",
+          "baseCurrentUnavailable": "当前工作区没有可用于新建分支的基础分支。",
+          "baseLabel": "分支起点",
+          "baseMain": "主分支",
+          "baseMainHint": "项目的默认基础分支，与常规新建 Worktree 相同。",
+          "cancel": "取消",
+          "confirm": "分叉",
+          "createFailed": "无法创建 Worktree",
+          "created": "已创建 {{name}}",
+          "forkNotStarted": "Worktree 已创建，但未能将对话分叉至其中。",
+          "menu": "分叉到新 Worktree…",
+          "nameLabel": "名称",
+          "notGit": "此对话所在工作区不是 Git Worktree，无法分叉到新 Worktree。",
+          "numberedDisplayName": "{{name}} 的分叉 {{number}}",
+          "sidebarMenu": "将对话分叉到新 Worktree",
+          "whereName": "Worktree 的目录与分支将命名为 {{name}}（分支会附带你的前缀）。创建完成后将显示确切目录与分支名。"
+        }
       },
       "importPlan": {
         "comes": "将迁移过来",
@@ -23865,7 +23966,10 @@
         "comments": "{{count}} 条评论",
         "unavailable": "预览不可用",
         "retry": "重试",
-        "retryKeyHint": "预览不可用，按 {{key}} 重试"
+        "retryKeyHint": "预览不可用，按 {{key}} 重试",
+        "approved": "已批准",
+        "changesRequested": "需要修改",
+        "reviewRequired": "需要评审"
       },
       "webPeek": {
         "unavailable": "此页面没有预览"
@@ -24598,7 +24702,17 @@
           "userMessages": "用户消息"
         },
         "estimated": "以上为估算值，相加可能与总量不符。"
-      }
+      },
+      "gitlabPeek": {
+        "mergeRequest": "合并请求"
+      },
+      "reference": {
+        "agent": "Agent",
+        "bot": "Bot",
+        "botNotListed": "此 Bot 不在任何已连接的计算机上。",
+        "item": "条目 {{number}}"
+      },
+      "runReplyMaybeSent": "回复可能已送达该命令"
     },
     "tab": {
       "bar": {
@@ -24860,7 +24974,8 @@
       "modeLatestStatus": "最新状态（推荐）",
       "modeFullTranscript": "完整记录",
       "modeFullCost": "速度较慢，并会消耗更多套餐额度或 API 额度",
-      "startSessionSentence": "开始会话"
+      "startSessionSentence": "开始会话",
+      "staged": "会话上下文已作为草稿添加到新的 {{agent}} 会话中。请审阅后再发送。"
     },
     "terminalPane": {
       "TerminalContextMenu": {
@@ -36773,5 +36888,26 @@
   "quickCommands": {
     "copyProject": "复制到我的命令",
     "projectLabel": "orca.yaml · {{label}}"
+  },
+  "fileDeepLink": {
+    "notOpened": "该链接未指向本机工作区中的文件。"
+  },
+  "secretRequests": {
+    "card": {
+      "check": "校验",
+      "decline": "拒绝",
+      "keptForProject": "将作为 {{keptIn}} 的密钥加密保存在此主机上，替换该处原有的 {{name}}。该项目的终端与 Agent 可使用它；Bot 回合不可访问。",
+      "onHost": "位于 {{hostName}}",
+      "once": "仅用于本次请求，不会保存为项目密钥。主机上的 Orca 仅在内存中暂存至重启，用于屏蔽输出中的明文。",
+      "privacy": "该值不会出现在 Agent 对话中，并在其命令输出中被屏蔽，但 Agent 仍可使用它。",
+      "provide": "提供",
+      "setTitle": "设置 {{name}} 供后续校验",
+      "setsVerifyValue": "加密保存在此主机上，供 Agent 后续核验你的输入；Agent 永远不会获得该明文。",
+      "title": "Agent 请求提供 {{name}}",
+      "tryAgain": "不匹配，请重试（剩余 {{left}}/{{total}} 次）。",
+      "valueLabel": "{{name}} 的值",
+      "verify": "仅与主机上保存的值比对，绝不交给 Agent；Agent 只会得知是否匹配。不会落盘保存；匹配值仅暂存于内存直至 Orca 重启，用于屏蔽输出中的明文。",
+      "verifyTitle": "Agent 请求你确认 {{name}}"
+    }
   }
 }

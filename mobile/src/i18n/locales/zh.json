@@ -1189,7 +1189,71 @@
       "failed": "{{agent}} 无法从此聊天创建分支。{{detail}}",
       "mark": "分支 ·",
       "markedName": "{{mark}} {{name}}",
-      "accessibleName": "分支：{{name}}"
+      "accessibleName": "分支：{{name}}",
+      "sheet": {
+        "agent": "Agent",
+        "agentUnavailable": "无法将此对话分叉到此主机上的该 Agent",
+        "busy": "{{host}} 正在复制其他对话，请稍候再试。",
+        "chatUnavailable": "此 Agent 无法在该主机上以对话模式打开",
+        "chooseWorkspace": "选择工作区",
+        "context": "上下文",
+        "contextCurrent": "当前上下文（自上次压缩或清空以来）",
+        "contextHistory": "截至此处的完整历史",
+        "copying": "正在将对话复制到 {{host}}… {{percent}}%",
+        "fork": "分叉",
+        "host": "主机",
+        "hostChecking": "检查中…",
+        "hostNeedsUpdate": "请更新此主机上的 Orca 以接收分叉对话",
+        "hostOffline": "未连接",
+        "newWorktree": "新建 Worktree",
+        "noAgent": "此主机上没有可承接此分叉的 Agent",
+        "noRecap": "此对话尚无内容可转交给其他 Agent。",
+        "notNow": "此回复暂时无法分叉，请等待对话完成后再试。",
+        "notOnScreen": "此对话已不在当前屏幕中，因此未分叉。请先打开该对话再试。",
+        "offline": "{{host}} 未连接，请先连接后再分叉。",
+        "openAs": "打开方式",
+        "openAsChat": "对话",
+        "openAsNone": "此 Agent 无法在该主机上打开",
+        "openAsTerminal": "终端（CLI）",
+        "opening": "正在 {{host}} 上打开分叉…",
+        "recapNoCopy": "无法向该主机或类型传输精确副本，因此 {{agent}} 将在分叉时把截至此处的对话摘要作为首条消息启动。",
+        "recapNote": "{{agent}} 将在分叉时把截至此处的对话摘要作为首条消息启动。",
+        "relayFailed": "无法将对话复制到 {{host}}。{{detail}}",
+        "runAs": "运行方式",
+        "runOpen": "直接打开",
+        "runSubagent": "带任务的后台子 Agent",
+        "runSubagentHint": "在独立 Worktree 中运行并向此对话回报结果",
+        "sourceUnavailable": "在此主机上未找到该对话的已保存历史，无法复制。",
+        "targetUnsupported": "该工作区无法接收复制的对话，请选择该主机上的本地工作区。",
+        "terminalUnavailable": "请更新此主机上的 Orca 以分叉到终端",
+        "thisHost": "此对话所在主机",
+        "thisWorktree": "当前 Worktree（新标签页）",
+        "title": "分叉对话",
+        "tooLarge": "此对话过大，无法复制到其他主机。请改用其他 Agent 分叉。",
+        "usageLimited": "{{agent}} 已达使用限额，因此将改用 {{other}} 启动分叉，并以截至此处的对话摘要作为首条消息。",
+        "workspace": "工作区"
+      },
+      "subagent": {
+        "menu": "分叉为后台子 Agent",
+        "menuHint": "使用此对话的副本执行任务并回报结果",
+        "message": "此对话的副本将在独立 Worktree 中处理此任务，并向此处回报结果。",
+        "start": "启动",
+        "started": "已在 {{name}} 中启动子 Agent",
+        "title": "后台子 Agent"
+      },
+      "unsupported": "此主机运行的是旧版 Orca，请先更新该主机上的 Orca 再试。",
+      "worktree": {
+        "baseCurrent": "当前分支（{{branch}}）",
+        "baseMain": "主分支",
+        "cancel": "取消",
+        "createFailed": "无法创建 Worktree。",
+        "menu": "分叉到新 Worktree",
+        "menuHint": "新建 Worktree 并附带此对话副本",
+        "message": "新 Worktree 将打开此对话的副本。分支起点：",
+        "nothing": "尚无可供分叉的回复。",
+        "offline": "请先连接主机，然后再分叉对话。",
+        "title": "分叉到新 Worktree"
+      }
     },
     "selectionQuote": {
       "action": "引用",
@@ -1632,7 +1696,8 @@
     },
     "agentSession": {
       "launchFailed": "无法打开 {{agent}} 聊天。",
-      "launchUnconfirmed": "无法确认 {{agent}} 聊天的打开结果。"
+      "launchUnconfirmed": "无法确认 {{agent}} 聊天的打开结果。",
+      "hostUnanswered": "主机未响应，请重新连接后再试。"
     },
     "fileAttachment": {
       "attachFailed": "无法附加该文件",
@@ -10463,5 +10528,20 @@
       "app": "让应用崩溃",
       "native": "让原生代码崩溃"
     }
+  },
+  "secretRequests": {
+    "check": "校验",
+    "decline": "拒绝",
+    "keptForProject": "将作为 {{keptIn}} 的密钥加密保存在主机上，替换该处原有的 {{name}}。该项目的终端与 Agent 可使用它；Bot 回合不可访问。",
+    "once": "仅用于本次请求，不会保存为项目密钥。主机上的 Orca 仅在内存中暂存至重启，用于屏蔽输出中的明文。",
+    "privacy": "该值不会出现在 Agent 对话中，并在其命令输出中被屏蔽，但 Agent 仍可使用它。",
+    "provide": "提供",
+    "setSubtitle": "设置密钥供后续校验",
+    "setsVerifyValue": "加密保存在主机上，供 Agent 后续核验你的输入；Agent 永远不会获得该明文。",
+    "subtitle": "Agent 请求提供密钥",
+    "tryAgain": "不匹配，请重试（剩余 {{left}}/{{total}} 次）。",
+    "valueLabel": "{{name}} 的值",
+    "verify": "仅与主机上保存的值比对，绝不交给 Agent；Agent 只会得知是否匹配。不会落盘保存；匹配值仅暂存于内存直至 Orca 重启，用于屏蔽输出中的明文。",
+    "verifySubtitle": "Agent 请求你确认密钥"
   }
 }
