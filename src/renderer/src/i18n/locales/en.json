@@ -24821,7 +24821,10 @@
         "comments": "{{count}} comments",
         "unavailable": "Preview unavailable.",
         "retry": "Retry",
-        "retryKeyHint": "Preview unavailable. Press {{key}} to retry."
+        "retryKeyHint": "Preview unavailable. Press {{key}} to retry.",
+        "approved": "approved",
+        "changesRequested": "changes requested",
+        "reviewRequired": "review required"
       },
       "webPeek": {
         "unavailable": "No preview for this page."
@@ -25788,6 +25791,15 @@
           "userMessages": "User messages"
         },
         "estimated": "Estimates, so they may not add up to the total."
+      },
+      "gitlabPeek": {
+        "mergeRequest": "Merge request"
+      },
+      "reference": {
+        "agent": "Agent",
+        "bot": "Bot",
+        "botNotListed": "This bot is not on any connected computer.",
+        "item": "Item {{number}}"
       },
       "groupMember": {
         "sendInRoom": "Send messages in the group chat."
