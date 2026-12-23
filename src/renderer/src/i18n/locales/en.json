@@ -8498,7 +8498,8 @@
           "unknownColumn": "Unknown",
           "cacheReadColumn": "Cache read",
           "cacheWriteColumn": "Cache write",
-          "description": "Share of prompt tokens served from the provider cache. Runs under {{floor}} prompt tokens are left out of the rates and tokens saved; cache read and write count every measured run."
+          "description": "Share of prompt tokens served from the provider cache. Runs under {{floor}} prompt tokens are left out of the rates and tokens saved; cache read and write count every measured run.",
+          "otherAgents": "Other agents"
         },
         "promptCache": {
           "botRow": "{{name}} (bot)",
@@ -8522,7 +8523,7 @@
           "shortOnly": "Short runs only",
           "unknown": "Unknown",
           "title": "Prompt cache",
-          "window": "Each automation's kept runs, a bot's automations included, and the last 30 days of workers; runs under {{floor}} prompt tokens left out.",
+          "window": "Each automation's kept runs, a bot's automations included, and the last 30 days of workers and bot chats; runs under {{floor}} prompt tokens left out.",
           "viewBreakdown": "View breakdown",
           "firstRate": "First-run hit rate",
           "resumedRate": "Resumed hit rate",

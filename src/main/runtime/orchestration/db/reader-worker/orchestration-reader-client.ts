@@ -36,6 +36,10 @@ import {
   readWorkerDispatchesAwaitingUsage,
   readWorkerDispatchUsage
 } from '../../workers/usage/worker-dispatch-usage'
+import {
+  readBotTurnLastEndedAt,
+  readBotTurnPromptCache
+} from '../bot-turn-usage/bot-turn-usage-store'
 import type { OrchestrationDbConnection } from '../orchestration-db'
 import type {
   OrchestrationReadName,
@@ -69,6 +73,8 @@ const IN_PLACE: {
   workerDispatchUsage: (connection, args) => readWorkerDispatchUsage(connection, args),
   peerWorkerReportPage: readPeerWorkerReportPage,
   consumedWorkerReports: readConsumedWorkerReports,
+  botTurnLastEndedAt: (connection, args) => readBotTurnLastEndedAt(connection, args),
+  botTurnPromptCache: (connection, args) => readBotTurnPromptCache(connection, args),
   connectorWorkerCandidates: (connection, args) =>
     readConnectorWorkerCandidates(connection, args.sessionIds, args.now),
   workerTerminalListPage: (connection, args) => readWorkerTerminalListPage(connection, args),
