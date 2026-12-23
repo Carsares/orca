@@ -13,7 +13,7 @@ import { publishSettingsChanges } from './client/settings/runtime-settings-chang
 import { publishWorkspaceViewChanges } from './client/settings/runtime-workspace-view-change-events'
 import { syncPRAutoRefreshCadence } from '../github/pull-requests/refresh/pr-auto-refresh-cadence-sync'
 import { sidebarFactsRuntime } from './sidebar-inputs/orca-runtime-sidebar-temporal'
-import { OrcaRuntimeWithTerminalPromptQueue } from './terminal/prompt-queue/orca-runtime-prompt-queue'
+import { OrcaRuntimeWithChatAgentWatchdog } from './session-lifecycle/chat-agent-watchdog/chat-agent-watchdog-runtime'
 import { ORCA_SIDEBAR_INPUTS_IS_MAIN } from '../../shared/sidebar-list/feed/sidebar-inputs-switch'
 import type { RuntimeCommandSurfaceHost } from './construction/runtime-installed-command-surfaces'
 import type * as tabPublication from '../../shared/agent-launch/contracts/agent-launch-tab-publication'
@@ -60,7 +60,7 @@ import { watchPairedServerAskListening } from './orchestration/federation/paired
 import { createBotHomeTabGuard } from './window-ownership/window-bot-home-tab-lock'
 
 // oxlint-disable-next-line typescript/no-unsafe-declaration-merging -- SAFETY: The existing Linear installer supplies the canonical prototype surface.
-class OrcaRuntimeService extends OrcaRuntimeWithTerminalPromptQueue {
+class OrcaRuntimeService extends OrcaRuntimeWithChatAgentWatchdog {
   protected override assertStructuredQueuedMessageAllowed(sessionId: string, messageId: string) {
     BotHosts.assertBotGroupQueuedMessage(this, sessionId, messageId)
   }
@@ -191,7 +191,7 @@ class OrcaRuntimeService extends OrcaRuntimeWithTerminalPromptQueue {
     return this.references.find(params)
   }
 
-  constructor(...args: ConstructorParameters<typeof OrcaRuntimeWithTerminalPromptQueue>) {
+  constructor(...args: ConstructorParameters<typeof OrcaRuntimeWithChatAgentWatchdog>) {
     super(...args)
     // Bot hosts install with the bot subsystems: at once for a profile that loaded them.
     const withBotHosts = BotHosts.botHostInstaller(this)

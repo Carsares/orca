@@ -39,6 +39,7 @@ import type { MobileNativeChatHostOutage } from './status/mobile-native-chat-hos
 import { MobileMarkdownLinksContext } from '../../components/markdown/links/mobile-markdown-links-context'
 import type { ConnectionState } from '../../transport/connection/connection-state'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
+import { useMobileNativeChatAgentNotice } from './status/mobile-native-chat-agent-presence-copy'
 
 export type MobileNativeChatOverlayProps = {
   controller: MobileNativeChatController
@@ -121,10 +122,9 @@ export function MobileNativeChatOverlayContent({
 }: MobileNativeChatOverlayProps): React.JSX.Element {
   const session = controller.nativeChatSession
   const agent = controller.nativeChatAgent ?? ''
-  const fullContent = useMobileNativeChatMessageDetail(
-    session.messages,
-    controller.nativeChatItemSource
-  )
+  const agentNotice = useMobileNativeChatAgentNotice(controller, activeSessionTabId, sessionId)
+  const itemSource = controller.nativeChatItemSource
+  const fullContent = useMobileNativeChatMessageDetail(session.messages, itemSource)
   const slackPeople = useMemo(() => slackPeopleOf(session.messages), [session.messages])
   const folded = useMobileNativeChatProjection(
     fullContent.messages,
@@ -146,7 +146,6 @@ export function MobileNativeChatOverlayContent({
   const composerTray = useMobileNativeChatControllerTray(controller, taskList)
   const visuals = useMobileNativeChatVisualRenderer(controller.nativeChatVisualSource)
   const replyReveals = useMobileNativeChatReplyReveals(folded, streaming !== null, sendSurfaceId)
-  const itemSource = controller.nativeChatItemSource
   const detailSource = useMobileNativeChatDetailSource(itemSource, fullContent.detail)
   const { mentionFiles, markdownLinks, openFile } = useMobileNativeChatFiles({
     controller,
@@ -356,6 +355,8 @@ export function MobileNativeChatOverlayContent({
                       onMicPressOut={onMicPressOut}
                       inputLockReason={inputLockReason}
                       hostOutage={hostOutage}
+                      agentNotice={agentNotice}
+                      agentExited={controller.nativeChatAgentPresence?.presence.exit != null}
                       sendErrorMessage={
                         continueFailed
                           ? t(

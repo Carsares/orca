@@ -85,6 +85,7 @@ import type {
   TelemetryApi
 } from './api/diagnostics/telemetry-api'
 import type { UiCommandEventApi } from './api/window-ui/ui-command-event-api'
+import type { PaneAgentRestartUiApi } from './api/window-ui/ui-pane-agent-restart-api'
 import type { HistorySwipeUiApi } from './api/window-ui/ui-history-swipe-api'
 import type { AiVaultBookmarksUiApi } from './api/window-ui/ui-ai-vault-bookmarks-api'
 import type { StartupDraftUiApi } from './api/window-ui/ui-startup-draft-api'
@@ -198,6 +199,7 @@ export type PreloadApi = {
       UiWindowApi &
       BotLinkEventApi &
       StartupDraftUiApi &
+      PaneAgentRestartUiApi &
       HistorySwipeUiApi &
       AiVaultBookmarksUiApi
   >
