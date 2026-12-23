@@ -8,6 +8,7 @@ import type { WorktreeLineage } from '../../../../../../shared/worktree/lineage-
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import { computeVisibleWorktrees, type VisibleWorktreeOptions } from './compute-visible-worktrees'
 import { countRepoStats } from './incremental-stamp-sort-delta'
+import { haveSameVisibleOptions } from './visible-worktree-options-equality'
 
 export type IncrementalVisibleWorktreesState = {
   readonly rowsByRepo: Record<string, Worktree[]>
@@ -20,52 +21,6 @@ export type IncrementalVisibleWorktreesState = {
 }
 
 type WorktreeReplacement = { prev: Worktree; next: Worktree }
-
-function sameOptionalStringList(
-  a: readonly string[] | undefined,
-  b: readonly string[] | undefined
-): boolean {
-  return (
-    a === b ||
-    (a !== undefined && b !== undefined && a.length === b.length && a.every((v, i) => v === b[i]))
-  )
-}
-
-function haveSameVisibleOptions(a: VisibleWorktreeOptions, b: VisibleWorktreeOptions): boolean {
-  return (
-    a.filterRepoIds === b.filterRepoIds &&
-    a.showSleepingWorkspaces === b.showSleepingWorkspaces &&
-    a.tabsByWorktree === b.tabsByWorktree &&
-    a.ptyIdsByTabId === b.ptyIdsByTabId &&
-    a.worktreeIdsWithLivePty === b.worktreeIdsWithLivePty &&
-    a.browserTabsByWorktree === b.browserTabsByWorktree &&
-    a.worktreeIdsWithLiveAgent === b.worktreeIdsWithLiveAgent &&
-    a.worktreeIdsWithStructuredChat === b.worktreeIdsWithStructuredChat &&
-    a.sleepingSweepExemptWorktreeIds === b.sleepingSweepExemptWorktreeIds &&
-    a.windowOwnership === b.windowOwnership &&
-    a.thisWindowKey === b.thisWindowKey &&
-    a.hidePoppedOutWorkspaces === b.hidePoppedOutWorkspaces &&
-    a.botListedWorktreeIdentities === b.botListedWorktreeIdentities &&
-    a.hideDefaultBranchWorkspace === b.hideDefaultBranchWorkspace &&
-    a.hideAutomationGeneratedWorkspaces === b.hideAutomationGeneratedWorkspaces &&
-    a.hideCliCreatedWorkspaces === b.hideCliCreatedWorkspaces &&
-    a.hideDetachedHeadWorkspaces === b.hideDetachedHeadWorkspaces &&
-    a.hideWorkspacesFromOtherDevices === b.hideWorkspacesFromOtherDevices &&
-    a.pairedDeviceIdsByEnvironment === b.pairedDeviceIdsByEnvironment &&
-    a.alwaysShowDefaultBranchWorkspace === b.alwaysShowDefaultBranchWorkspace &&
-    a.repoMap === b.repoMap &&
-    a.hiddenProjects === b.hiddenProjects &&
-    a.workspaceHostScope === b.workspaceHostScope &&
-    a.visibleWorkspaceHostIds === b.visibleWorkspaceHostIds &&
-    a.defaultHostId === b.defaultHostId &&
-    a.worktreeLineageById === b.worktreeLineageById &&
-    a.lineageParentIdentities === b.lineageParentIdentities &&
-    a.injectLineageAncestors === b.injectLineageAncestors &&
-    a.preserveLineageParentOrder === b.preserveLineageParentOrder &&
-    a.sortedByHostIdentity === b.sortedByHostIdentity &&
-    sameOptionalStringList(a.forcedVisibleWorktreeIds, b.forcedVisibleWorktreeIds)
-  )
-}
 
 function haveSameVisibilityFields(a: Worktree, b: Worktree, checkBranchAndHead: boolean): boolean {
   return (
@@ -84,6 +39,7 @@ function haveSameVisibilityFields(a: Worktree, b: Worktree, checkBranchAndHead: 
     a.creatorProvenance === b.creatorProvenance &&
     a.runtimeOwnerEnvironmentId === b.runtimeOwnerEnvironmentId &&
     a.taskFolderMembers === b.taskFolderMembers &&
+    a.workspaceStatus === b.workspaceStatus &&
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: resolved rows may carry inline lineage read by getSameStoreLineageParent.
     (a as WorktreeWithInlineLineage).lineage === (b as WorktreeWithInlineLineage).lineage &&
     (!checkBranchAndHead || (a.branch === b.branch && a.head === b.head))
