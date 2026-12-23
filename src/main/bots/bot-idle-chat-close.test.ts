@@ -374,7 +374,7 @@ it('distinguishes refusal before stop from failed cleanup after stop', async () 
   })
 })
 
-it('reports a partial close when the exit cannot read the history it settles', async () => {
+it('leaves the tab available for recovery when exit cannot read history', async () => {
   const { ctx, r } = await setup()
   vi.spyOn(r.journal(TASK_CHAT).reads, 'generation').mockRejectedValue(new Error('disk offline'))
   await expect(closeIdleChat(TASK_CHAT, ctx)).rejects.toMatchObject({
@@ -383,9 +383,10 @@ it('reports a partial close when the exit cannot read the history it settles', a
       outcome: 'partial',
       effectsApplied: true,
       stopped: true,
-      tabRetired: true
+      tabRetired: false
     }
   })
+  expect(r.host.isSessionTabVisible(TASK_CHAT)).toBe(true)
 })
 
 it('keeps a side chat with open items, including one added during the close', async () => {

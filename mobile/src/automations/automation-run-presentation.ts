@@ -65,16 +65,13 @@ export function automationDate(
   }
 }
 export function runMatchesOutcome(run: MobileAutomationRun, outcome: string): boolean {
-  if (outcome === 'all') {
-    return true
-  }
-  if (outcome === 'skipped') {
-    return run.status.startsWith('skipped_')
-  }
-  if (outcome === 'active') {
-    return ['pending', 'dispatching', 'dispatched'].includes(run.status)
-  }
-  return run.status === outcome
+  const { status } = run
+  return (
+    outcome === 'all' ||
+    status === outcome ||
+    (outcome === 'skipped' && status.startsWith('skipped_')) ||
+    (outcome === 'active' && ['pending', 'dispatching', 'dispatched'].includes(status))
+  )
 }
 
 // One whole sentence per non-ready setup state; unknown states keep the stored English.

@@ -29,10 +29,7 @@ import {
 import { shouldIgnoreTerminalMenuPointerDownOutside } from './terminal-context-menu-dismiss'
 import type { TerminalQuickCommand } from '../../../../../shared/terminal/quick-commands/terminal-quick-command-types'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
-import {
-  formatOptionalPrimaryShortcutLabel,
-  formatPrimaryShortcutLabel
-} from '@/lib/keyboard/useShortcutLabel'
+import { terminalMenuShortcuts } from './terminal-context-menu-shortcuts'
 import type { KeybindingOverrides } from '../../../../../shared/keybindings/types'
 import { useTranslate } from '@/i18n/use-translate'
 import { AgentSessionContinuationMenuItem } from '../../agent-session-continuation/AgentSessionContinuationMenuItem'
@@ -220,24 +217,7 @@ function TerminalContextMenuItems({
   agentIdCopy
 }: TerminalContextMenuProps & { onLookUp: () => void }): React.JSX.Element {
   const t = useTranslate()
-  // Why: one primary binding prevents Windows/Linux shortcut labels from forcing row wraps.
-  const shortcuts = useMemo(
-    () => ({
-      copy: formatPrimaryShortcutLabel('terminal.copySelection', keybindings),
-      selectAll: formatPrimaryShortcutLabel('terminal.selectAll', keybindings),
-      paste: formatPrimaryShortcutLabel('terminal.paste', keybindings),
-      splitRight: formatPrimaryShortcutLabel('terminal.splitRight', keybindings),
-      splitDown: formatPrimaryShortcutLabel('terminal.splitDown', keybindings),
-      equalize: formatPrimaryShortcutLabel('terminal.equalizePaneSizes', keybindings),
-      expand: formatPrimaryShortcutLabel('terminal.expandPane', keybindings),
-      setTitle: formatPrimaryShortcutLabel('terminal.setTitle', keybindings),
-      clearPaneTitle: formatPrimaryShortcutLabel('terminal.clearPaneTitle', keybindings),
-      copySessionId: formatOptionalPrimaryShortcutLabel('terminal.copySessionId', keybindings),
-      close: formatPrimaryShortcutLabel('terminal.closePane', keybindings),
-      nativeChat: formatOptionalPrimaryShortcutLabel('terminal.toggleNativeChat', keybindings)
-    }),
-    [keybindings]
-  )
+  const shortcuts = useMemo(() => terminalMenuShortcuts(keybindings), [keybindings])
   const showEqualizeShortcut = shortcuts.equalize !== 'Unassigned'
   const showSetTitleShortcut = shortcuts.setTitle !== 'Unassigned'
   const showClearPaneTitleShortcut = shortcuts.clearPaneTitle !== 'Unassigned'

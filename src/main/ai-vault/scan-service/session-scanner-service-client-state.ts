@@ -5,14 +5,7 @@ import { createAiVaultScanCancelledError } from '../scan-lifecycle/ai-vault-scan
 import { WSL_CHANNEL_CLOSE_GRACE_MS } from '../../wsl/execution/wsl-command-channel'
 import type { AiVaultServiceScanListener } from './session-scanner-service-request-deadline'
 import { trackAiVaultServiceStderr } from './session-scanner-service-exit'
-import {
-  AI_VAULT_SERVICE_PROTOCOL_VERSION,
-  isAiVaultServiceChildMessage,
-  aiVaultServiceLane,
-  type AiVaultServiceInit,
-  type AiVaultServiceLane,
-  type AiVaultServiceRequest
-} from './session-scanner-service-protocol'
+import * as protocol from './session-scanner-service-protocol'
 
 export const AI_VAULT_SERVICE_READY_TIMEOUT_MS = 5_000
 // Cold starts on Windows under antivirus or post-sleep contention regularly exceed 5 s.
@@ -33,7 +26,7 @@ export type AiVaultServiceClientOptions<Peer = unknown> = {
   peer?: () => Peer | undefined
   processFactory: AiVaultServiceProcessFactory
   /** Resolve current consent on every spawn. */
-  init: () => Omit<AiVaultServiceInit, 'type' | 'protocol'>
+  init: () => Omit<protocol.AiVaultServiceInit, 'type' | 'protocol'>
   resolveSessionSearchRoots?: () => Promise<SessionSearchScanRoots>
   idleTimeoutMs?: number
   backgroundReconcileMs?: number
@@ -137,7 +130,7 @@ export function stopAiVaultServiceChild(child: ChildProcess, retire: boolean): v
 }
 
 export function createAiVaultServicePendingCall(
-  request: AiVaultServiceRequest,
+  request: protocol.AiVaultServiceRequest,
   signal: AbortSignal | undefined,
   resolve: (value: unknown) => void,
   reject: (error: Error) => void,
@@ -147,7 +140,7 @@ export function createAiVaultServicePendingCall(
   const call: AiVaultServicePendingCall = {
     request,
     scanListener,
-    lane: aiVaultServiceLane(request.operation),
+    lane: protocol.aiVaultServiceLane(request.operation),
     signal,
     resolve,
     reject,
@@ -179,7 +172,7 @@ export function cancelAiVaultServiceCall(
   call: AiVaultServicePendingCall,
   lanes: {
     queue: AiVaultServicePendingCall[]
-    active: Map<AiVaultServiceLane, AiVaultServicePendingCall>
+    active: Map<protocol.AiVaultServiceLane, AiVaultServicePendingCall>
     child: ChildProcess | null
     pump: () => void
     onFault: (error: Error) => void
@@ -223,7 +216,7 @@ export function attachAiVaultServiceChild(
   }
 ): void {
   child.on('message', (message: unknown) => {
-    if (isAiVaultServiceChildMessage(message) && message.type === 'trace') {
+    if (protocol.isAiVaultServiceChildMessage(message) && message.type === 'trace') {
       recordRelayedSpan(message.record)
     } else {
       handlers.onMessage(message)
@@ -240,9 +233,9 @@ export function attachAiVaultServiceChild(
   })
   child.send({
     type: 'init',
-    protocol: AI_VAULT_SERVICE_PROTOCOL_VERSION,
+    protocol: protocol.AI_VAULT_SERVICE_PROTOCOL_VERSION,
     ...init
-  } satisfies AiVaultServiceInit)
+  } satisfies protocol.AiVaultServiceInit)
 }
 
 /** Retry an unsent cold-start request once when a respawn is scheduled. */
@@ -283,8 +276,8 @@ export function rejectAiVaultServiceCall(call: AiVaultServicePendingCall, error:
 }
 
 export type AiVaultServicePendingCall = {
-  request: AiVaultServiceRequest
-  lane: AiVaultServiceLane
+  request: protocol.AiVaultServiceRequest
+  lane: protocol.AiVaultServiceLane
   signal?: AbortSignal
   resolve: (value: unknown) => void
   reject: (error: Error) => void

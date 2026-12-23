@@ -1,3 +1,4 @@
+import { exposeUtcTimestamp } from '../../../../../orchestration/db/utc-timestamp'
 import { createHash } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import '../../../../../orchestration/db/contract-constants'
@@ -254,20 +255,25 @@ describe('worker follow-up model and effort inheritance (#63365)', () => {
     async ({ model, isReplay, source }) => {
       const { db, runtime, call, activeRunId } = createFollowUpLaunchFixture()
       activeDb = db
-      vi.spyOn(runtime, 'getAgentStatusRowsForPane').mockImplementation((paneKey) => [
-        {
-          paneKey,
-          launchToken: 'term_worker_1',
-          agentType: 'codex',
-          prompt: '',
-          model,
-          isReplay,
-          state: 'working',
-          connectionId: null,
-          receivedAt: Date.now(),
-          stateStartedAt: Date.now()
-        }
-      ])
+      vi.spyOn(runtime, 'getAgentStatusRowsForPane').mockImplementation((paneKey) => {
+        const observedAt = Date.parse(
+          exposeUtcTimestamp(db.getActiveDispatchForPane(paneKey)?.created_at ?? null) ?? ''
+        )
+        return [
+          {
+            paneKey,
+            launchToken: 'term_worker_1',
+            agentType: 'codex',
+            prompt: '',
+            model,
+            isReplay,
+            state: 'working',
+            connectionId: null,
+            receivedAt: observedAt,
+            stateStartedAt: observedAt
+          }
+        ]
+      })
       const task = db.createTask({ spec: 'fresh worker', runId: activeRunId })
       const result = await call('orchestration.workerStart', {
         task: task.id,
@@ -296,19 +302,24 @@ describe('worker follow-up model and effort inheritance (#63365)', () => {
       { sessionId: 'codex-thread-1' }
     )
 
-    vi.spyOn(runtime, 'getAgentStatusRowsForPane').mockImplementation((paneKey) => [
-      {
-        paneKey,
-        launchToken: 'term_worker_2',
-        prompt: '',
-        agentType: 'codex',
-        model: 'gpt-5.2-codex',
-        state: 'working',
-        connectionId: null,
-        receivedAt: Date.now(),
-        stateStartedAt: Date.now()
-      }
-    ])
+    vi.spyOn(runtime, 'getAgentStatusRowsForPane').mockImplementation((paneKey) => {
+      const observedAt = Date.parse(
+        exposeUtcTimestamp(db.getActiveDispatchForPane(paneKey)?.created_at ?? null) ?? ''
+      )
+      return [
+        {
+          paneKey,
+          launchToken: 'term_worker_2',
+          prompt: '',
+          agentType: 'codex',
+          model: 'gpt-5.2-codex',
+          state: 'working',
+          connectionId: null,
+          receivedAt: observedAt,
+          stateStartedAt: observedAt
+        }
+      ]
+    })
     const followUp = await sendFollowUp(first.dispatchId)
     expect(followUp).toMatchObject({
       state: 'ready',

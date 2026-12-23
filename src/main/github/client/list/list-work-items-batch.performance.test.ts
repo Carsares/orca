@@ -1,7 +1,8 @@
 // Perf contract for STA-32827 (#77647, #77894): listWorkItemQueries must batch a project's
 // GitHub GraphQL searches ("For you": review, mine, assigned) into one aliased GraphQL request
-// per project (3 -> 1 for 1 repo; 60 -> 20 for 20 repos) while preserving partial-error isolation
+// per project or fewer when execution scopes allow sharing while preserving partial-error isolation
 // and serializing non-GraphQL / REST fallback search calls per operation slot.
+import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { countIo } from '../../../../shared/testing/operation-count.test-support'
 import type * as GitHubApiRepository from '../../repositories/github-api-repository'
@@ -207,112 +208,126 @@ describe('listWorkItemQueries single GraphQL batch performance contract (STA-328
     // Expire any pending search-cache eviction timer so module cache starts clean per test.
     await vi.advanceTimersByTimeAsync(WORK_ITEM_SEARCH_CACHE_MS)
     vi.useRealTimers()
+    vi.unstubAllEnvs()
     vi.restoreAllMocks()
   })
 
-  it('runs one aliased GraphQL search per project for 1 repo and 20 repos (3 -> 1, 60 -> 20)', async () => {
-    activeIo = countIo()
-    const calls: GhCall[] = []
+  it.each([
+    { configDir: '.gh', searches: 20, coldCalls: 40 },
+    { configDir: resolve('/gh-config'), searches: 6, coldCalls: 26 }
+  ])(
+    'batches 60 searches into $searches requests with GH_CONFIG_DIR=$configDir',
+    async ({ configDir, searches, coldCalls }) => {
+      vi.stubEnv('GH_CONFIG_DIR', configDir)
+      vi.stubEnv('PATH', resolve('/bin'))
+      activeIo = countIo()
+      const calls: GhCall[] = []
 
-    const execImpl = activeIo.wrap(
-      'rpc',
-      async (args: string[], options: { cwd?: string; host?: string; stdin?: string } = {}) => {
-        const call: GhCall = { args, cwd: options.cwd, host: options.host, stdin: options.stdin }
-        calls.push(call)
-        if (isGraphqlSearchCall(call)) {
-          const repo = (options.cwd ?? '/repos/repo-0').split('/').pop() ?? 'repo-0'
-          const aliases = parseGraphqlSearchAliases(call.stdin!)
-          const data: Record<string, unknown> = { rateLimit: { cost: 1 } }
-          for (const entry of aliases) {
-            if (entry.query.includes('review-requested:@me')) {
-              data[entry.alias] = {
-                issueCount: 1,
-                pageInfo: { endCursor: `${repo}-review-c1`, hasNextPage: false },
-                nodes: [makePrNode(repo, 101, `Review PR ${repo}`, 'bob')]
+      const execImpl = activeIo.wrap(
+        'rpc',
+        async (args: string[], options: { cwd?: string; host?: string; stdin?: string } = {}) => {
+          const call: GhCall = { args, cwd: options.cwd, host: options.host, stdin: options.stdin }
+          calls.push(call)
+          if (isGraphqlSearchCall(call)) {
+            const aliases = parseGraphqlSearchAliases(call.stdin!)
+            const data: Record<string, unknown> = { rateLimit: { cost: 1 } }
+            for (const entry of aliases) {
+              const repo = /repo:acme\/([\w-]+)/.exec(entry.query)?.[1]
+              if (!repo) {
+                throw new Error('Missing repository in search')
               }
-            } else if (entry.query.includes('author:@me')) {
-              data[entry.alias] = {
-                issueCount: 1,
-                pageInfo: { endCursor: `${repo}-mine-c1`, hasNextPage: false },
-                nodes: [makePrNode(repo, 102, `My PR ${repo}`, 'alice')]
-              }
-            } else {
-              data[entry.alias] = {
-                issueCount: 1,
-                pageInfo: { endCursor: `${repo}-assigned-c1`, hasNextPage: false },
-                nodes: [makeIssueNode(repo, 103, `Assigned issue ${repo}`, 'carol')]
+
+              if (entry.query.includes('review-requested:@me')) {
+                data[entry.alias] = {
+                  issueCount: 1,
+                  pageInfo: { endCursor: `${repo}-review-c1`, hasNextPage: false },
+                  nodes: [makePrNode(repo, 101, `Review PR ${repo}`, 'bob')]
+                }
+              } else if (entry.query.includes('author:@me')) {
+                data[entry.alias] = {
+                  issueCount: 1,
+                  pageInfo: { endCursor: `${repo}-mine-c1`, hasNextPage: false },
+                  nodes: [makePrNode(repo, 102, `My PR ${repo}`, 'alice')]
+                }
+              } else {
+                data[entry.alias] = {
+                  issueCount: 1,
+                  pageInfo: { endCursor: `${repo}-assigned-c1`, hasNextPage: false },
+                  nodes: [makeIssueNode(repo, 103, `Assigned issue ${repo}`, 'carol')]
+                }
               }
             }
+            return { stdout: JSON.stringify({ data }), stderr: '' }
           }
-          return { stdout: JSON.stringify({ data }), stderr: '' }
+          if (args[0] === 'api' && args[1] === 'graphql') {
+            return { stdout: mergeMetadataPayload(), stderr: '' }
+          }
+          throw new Error(`Unexpected gh invocation: ${args.join(' ')}`)
         }
-        if (args[0] === 'api' && args[1] === 'graphql') {
-          return { stdout: mergeMetadataPayload(), stderr: '' }
-        }
-        throw new Error(`Unexpected gh invocation: ${args.join(' ')}`)
-      }
-    )
-    ghExecFileAsyncMock.mockImplementation(execImpl)
+      )
+      ghExecFileAsyncMock.mockImplementation(execImpl)
 
-    // 1 repo × 3 queries (cold open): 1 GraphQL search + 1 coalesced merge metadata = 2 gh calls.
-    const beforeOneCold = activeIo.read()
-    const single = await runWithFlushedTimers(
-      listWorkItemQueries('/repos/single-repo', FOR_YOU_QUERIES, 24, 1)
-    )
-    const oneColdSearchCalls = calls.filter(isGraphqlSearchCall)
-    expect(oneColdSearchCalls).toHaveLength(1)
-    expect(parseGraphqlSearchAliases(oneColdSearchCalls[0]!.stdin!).map((a) => a.alias)).toEqual([
-      'r0',
-      'r1',
-      'r2'
-    ])
-    expect(activeIo.delta(beforeOneCold)).toEqual({ fs: 0, rpc: 2, sql: 0 })
-    expect(single.results.map((entry) => entry.items.map((item) => item.number))).toEqual([
-      [101],
-      [102],
-      [103]
-    ])
-
-    // 1 repo × 3 queries (noCache refresh, merge metadata warm): 1 GraphQL search = 1 gh call.
-    calls.length = 0
-    const beforeOneRefresh = activeIo.read()
-    await runWithFlushedTimers(
-      listWorkItemQueries('/repos/single-repo', FOR_YOU_QUERIES, 24, 1, undefined, null, true)
-    )
-    expect(calls.filter(isGraphqlSearchCall)).toHaveLength(1)
-    expect(activeIo.delta(beforeOneRefresh)).toEqual({ fs: 0, rpc: 1, sql: 0 })
-
-    // 20 repos × 3 queries (cold open): 20 GraphQL searches + 20 merge metadata = 40 gh calls.
-    calls.length = 0
-    const repoPaths = Array.from({ length: 20 }, (_, i) => `/repos/project-${i + 1}`)
-    const beforeTwentyCold = activeIo.read()
-    const twentyResults = await runWithFlushedTimers(
-      Promise.all(repoPaths.map((path) => listWorkItemQueries(path, FOR_YOU_QUERIES, 24, 1)))
-    )
-    expect(calls.filter(isGraphqlSearchCall)).toHaveLength(20)
-    expect(activeIo.delta(beforeTwentyCold)).toEqual({ fs: 0, rpc: 40, sql: 0 })
-    expect(twentyResults).toHaveLength(20)
-    for (const batch of twentyResults) {
-      expect(batch.results.map((entry) => entry.items.map((item) => item.number))).toEqual([
+      // 1 repo × 3 queries (cold open): 1 GraphQL search + 1 coalesced merge metadata = 2 gh calls.
+      const beforeOneCold = activeIo.read()
+      const single = await runWithFlushedTimers(
+        listWorkItemQueries('/repos/single-repo', FOR_YOU_QUERIES, 24, 1)
+      )
+      const oneColdSearchCalls = calls.filter(isGraphqlSearchCall)
+      expect(oneColdSearchCalls).toHaveLength(1)
+      expect(parseGraphqlSearchAliases(oneColdSearchCalls[0]!.stdin!).map((a) => a.alias)).toEqual([
+        'r0',
+        'r1',
+        'r2'
+      ])
+      expect(activeIo.delta(beforeOneCold)).toEqual({ fs: 0, rpc: 2, sql: 0 })
+      expect(single.results.map((entry) => entry.items.map((item) => item.number))).toEqual([
         [101],
         [102],
         [103]
       ])
-    }
 
-    // 20 repos × 3 queries (noCache refresh, merge metadata warm): 20 GraphQL searches = 20 gh calls.
-    calls.length = 0
-    const beforeTwentyRefresh = activeIo.read()
-    await runWithFlushedTimers(
-      Promise.all(
-        repoPaths.map((path) =>
-          listWorkItemQueries(path, FOR_YOU_QUERIES, 24, 1, undefined, null, true)
+      // 1 repo × 3 queries (noCache refresh, merge metadata warm): 1 GraphQL search = 1 gh call.
+      calls.length = 0
+      const beforeOneRefresh = activeIo.read()
+      await runWithFlushedTimers(
+        listWorkItemQueries('/repos/single-repo', FOR_YOU_QUERIES, 24, 1, undefined, null, true)
+      )
+      expect(calls.filter(isGraphqlSearchCall)).toHaveLength(1)
+      expect(activeIo.delta(beforeOneRefresh)).toEqual({ fs: 0, rpc: 1, sql: 0 })
+
+      // A relative config keeps each project separate. A shared config packs up to ten aliases per call.
+      calls.length = 0
+      const repoPaths = Array.from({ length: 20 }, (_, i) => `/repos/project-${i + 1}`)
+      const beforeTwentyCold = activeIo.read()
+      const twentyResults = await runWithFlushedTimers(
+        Promise.all(repoPaths.map((path) => listWorkItemQueries(path, FOR_YOU_QUERIES, 24, 1)))
+      )
+      expect(calls.filter(isGraphqlSearchCall)).toHaveLength(searches)
+      expect(activeIo.delta(beforeTwentyCold)).toEqual({ fs: 0, rpc: coldCalls, sql: 0 })
+      expect(twentyResults).toHaveLength(20)
+      for (const [index, batch] of twentyResults.entries()) {
+        expect(batch.results[0]?.items[0]?.title).toBe(`Review PR project-${index + 1}`)
+        expect(batch.results.map((entry) => entry.items.map((item) => item.number))).toEqual([
+          [101],
+          [102],
+          [103]
+        ])
+      }
+
+      // A forced refresh still reuses warm merge metadata.
+      calls.length = 0
+      const beforeTwentyRefresh = activeIo.read()
+      await runWithFlushedTimers(
+        Promise.all(
+          repoPaths.map((path) =>
+            listWorkItemQueries(path, FOR_YOU_QUERIES, 24, 1, undefined, null, true)
+          )
         )
       )
-    )
-    expect(calls.filter(isGraphqlSearchCall)).toHaveLength(20)
-    expect(activeIo.delta(beforeTwentyRefresh)).toEqual({ fs: 0, rpc: 20, sql: 0 })
-  })
+      expect(calls.filter(isGraphqlSearchCall)).toHaveLength(searches)
+      expect(activeIo.delta(beforeTwentyRefresh)).toEqual({ fs: 0, rpc: searches, sql: 0 })
+    }
+  )
 
   it('isolates a partial GraphQL alias error to that entry while preserving sibling entries', async () => {
     const calls: GhCall[] = []

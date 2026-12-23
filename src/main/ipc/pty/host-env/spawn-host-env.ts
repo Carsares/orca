@@ -11,10 +11,7 @@ import { isTuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent-co
 import { readEnvironmentVariable } from '../../../../shared/shell/launch/environment-overlay'
 import { isClaudeSideloadingRefused } from '../../../claude/configuration/claude-sideload-policy'
 import { addWslEnvKeys } from '../../../../shared/shell/wsl/wsl-env'
-import {
-  awaitWslAgentPluginGuestReadiness,
-  loadWslHookRelayManager
-} from '../../../agent-hooks/wsl-relay/lazy-wsl-hook-relay'
+import * as wslRelay from '../../../agent-hooks/wsl-relay/lazy-wsl-hook-relay'
 import type { CodexSessionResumePreparation } from '../../../codex/history/resume/codex-session-resume-home'
 import type { CodexAccountSelectionTarget } from '../../../../shared/agent-accounts/codex/codex-selection-lane'
 import { isSafePtySessionId } from '../../../daemon/sessions/pty-session-id'
@@ -242,7 +239,7 @@ async function resolvePtySpawnHostEnvForAct(args: PtySpawnHostEnvArgs): Promise<
   const env = createPtyHostBaseEnv(baseEnv, isWsl || target.runtime === 'wsl')
   try {
     await inheritOmpLaunchEnvironment(env, { isWsl, launchAgent: args.launchAgent, launchCommand })
-    await awaitWslAgentPluginGuestReadiness({
+    await wslRelay.awaitWslAgentPluginGuestReadiness({
       settings: ptySettings,
       isWsl,
       distro: wslDistro,
@@ -266,7 +263,9 @@ async function resolvePtySpawnHostEnvForAct(args: PtySpawnHostEnvArgs): Promise<
               args.launchAgent || launchCommand?.trim() ? undefined : hooks.pluginFiles
             )
           : Promise.resolve(undefined),
-        isWsl && agentStatusHooksEnabled ? loadWslHookRelayManager() : Promise.resolve(null),
+        isWsl && agentStatusHooksEnabled
+          ? wslRelay.loadWslHookRelayManager()
+          : Promise.resolve(null),
         agentStatusHooksEnabled && claudeEnabled
           ? isClaudeSideloadingRefused({
               configDir: readEnvironmentVariable(env, 'CLAUDE_CONFIG_DIR', process.platform),

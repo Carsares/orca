@@ -19,11 +19,7 @@ import {
   acpConversationTitleSyncDeps,
   nameChatFromClaudeRename
 } from '../naming/claude-user-rename'
-import {
-  acpAtRestCommandCatalog,
-  claudeAtRestDiscovery,
-  codexAtRestSkillRoots
-} from './structured-agent-at-rest-discovery'
+import * as atRest from './structured-agent-at-rest-discovery'
 import type { AcpLaunchSpec } from '../../../acp/launch/acp-launch-contract'
 import { acpStructuredAgentDefinition } from '../../../acp/session/acp-structured-agent-definitions'
 import type { SavedProviderTurnReads } from '../../../native-chat/agent-session-journal/journal-provider-turn-saved'
@@ -87,7 +83,7 @@ function createCodexAdapter(context: StructuredAgentAdapterContext): StructuredA
       ...(deps.prepareCodexCatalogProbeHome
         ? { prepareHome: deps.prepareCodexCatalogProbeHome }
         : {}),
-      skillRoots: codexAtRestSkillRoots(deps)
+      skillRoots: atRest.codexAtRestSkillRoots(deps)
     }),
     resolveLaunch: withSupportedCodexCli(
       composeStructuredLaunch(
@@ -184,7 +180,7 @@ function createClaudeAdapter(
     ...(overlay ? { resolveClaudeLaunchEnv: overlay } : {}),
     resolveClaudeInheritedEnv: context.environment.resolveBaseEnvironment,
     atRestCommandProbe: createClaudeCommandCatalogProbe(claudeListingDeps(context)),
-    atRestDiscovery: claudeAtRestDiscovery(deps),
+    atRestDiscovery: atRest.claudeAtRestDiscovery(deps),
     onLifecycleEvent: context.deliverLifecycle,
     logger: deps.logger,
     onChildWorkEvidence: (sessionId, evidence, producer) =>
@@ -228,7 +224,7 @@ function createAcpAdapter(
         ...deps.acpLaunchCommand,
         dataDirectory: deps.stateDirectory
       },
-      ...acpAtRestCommandCatalog(spec, context),
+      ...atRest.acpAtRestCommandCatalog(spec, context),
       resolveLaunch: composeStructuredLaunch(definition, sources, part),
       readLaunch: composeStructuredLaunchRead(definition, sources, part),
       dataDirectory: deps.stateDirectory,

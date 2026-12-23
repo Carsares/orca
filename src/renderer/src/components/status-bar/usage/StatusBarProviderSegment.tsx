@@ -129,7 +129,7 @@ export function ProviderLetterBadge({ p }: { p: ProviderRateLimits }): React.JSX
       <span
         className={`inline-block h-2 w-2 rounded-full ${hasData ? 'bg-muted-foreground/60' : 'bg-muted-foreground/30'}`}
       />
-      {getProviderLetter(p.provider)}
+      {providerLetters[p.provider]}
     </span>
   )
 }
@@ -143,37 +143,21 @@ export function isUsageUrgent(p: ProviderRateLimits): boolean {
   return tightest !== null && clampUsedPercent(tightest.window.usedPercent) >= USAGE_WARNING_PERCENT
 }
 
-function getProviderLetter(provider: ProviderRateLimits['provider']): string {
-  switch (provider) {
-    case 'claude':
-      return 'C'
-    case 'gemini':
-      return 'G'
-    case 'opencode-go':
-      return 'O'
-    case 'kimi':
-      return 'K'
-    case 'antigravity':
-      return 'A'
-    case 'minimax':
-      return 'M'
-    case 'grok':
-      return 'R'
-    case 'cursor':
-      return 'U'
-    case 'copilot':
-      return 'P'
-    case 'zcode':
-      return 'Z'
-    case 'muse':
-      return 'S'
-    case 'deepseek':
-      return 'D'
-    case 'mistral-vibe':
-      return 'V'
-    case 'codex':
-      return 'X'
-  }
+const providerLetters: Record<ProviderRateLimits['provider'], string> = {
+  claude: 'C',
+  gemini: 'G',
+  'opencode-go': 'O',
+  kimi: 'K',
+  antigravity: 'A',
+  minimax: 'M',
+  grok: 'R',
+  cursor: 'U',
+  copilot: 'P',
+  zcode: 'Z',
+  muse: 'S',
+  deepseek: 'D',
+  'mistral-vibe': 'V',
+  codex: 'X'
 }
 
 // Treat 99.5% as capped to tolerate rounding before revealing spendable overage.
