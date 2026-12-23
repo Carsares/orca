@@ -3,7 +3,10 @@ import { isAbsolute, join } from 'node:path'
 import { checkIgnoredPaths } from '../../source-control/ignores/check-ignored-paths'
 import type { GitRuntimeOptions } from '../../command-runner/git-runtime-options'
 import { mapWithConcurrency } from '../../../../shared/concurrency/map-with-concurrency'
-import { findWorktreeIncludePatternPaths } from './worktree-include-patterns'
+import {
+  listWorktreeIncludePatternCandidates,
+  withoutLinkedWorktrees
+} from './worktree-include-patterns'
 
 /** Cross-tool convention for copying selected gitignored paths into new worktrees (#7549). */
 export const WORKTREE_INCLUDE_FILE = '.worktreeinclude'
@@ -118,14 +121,24 @@ async function resolvePatterns(
     return []
   }
   try {
-    const matches = await findWorktreeIncludePatternPaths(repoPath, patterns, literalPaths, options)
-    const copyable = matches
+    const matches = await listWorktreeIncludePatternCandidates(
+      repoPath,
+      patterns,
+      literalPaths,
+      options
+    )
+    const candidates = matches
       // The copier trims names, which would point it at a different file.
       .filter((path) => isSafeIncludePath(path) && path === path.trim())
       .sort()
+    const copyable = await withoutLinkedWorktrees(
+      repoPath,
+      candidates,
+      WORKTREE_INCLUDE_MAX_PATTERN_MATCHES + 1
+    )
     if (copyable.length > WORKTREE_INCLUDE_MAX_PATTERN_MATCHES) {
       console.warn(
-        `[worktree-include] ${WORKTREE_INCLUDE_FILE} patterns match ${copyable.length} paths; copying the first ${WORKTREE_INCLUDE_MAX_PATTERN_MATCHES}`
+        `[worktree-include] ${WORKTREE_INCLUDE_FILE} patterns match more than ${WORKTREE_INCLUDE_MAX_PATTERN_MATCHES} paths; copying the first ${WORKTREE_INCLUDE_MAX_PATTERN_MATCHES}`
       )
     }
     return copyable.slice(0, WORKTREE_INCLUDE_MAX_PATTERN_MATCHES)
