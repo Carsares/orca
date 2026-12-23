@@ -1,6 +1,6 @@
-# 在 Apple Silicon Mac 上打包与切换 Orca（v1.4.321 / `personal/package-macos-321`）
+# 在 Apple Silicon Mac 上打包与切换 Orca（v1.4.321 / `personal/enhanced`）
 
-本目录提供面向 **`personal/package-macos-321`**（基于上游 `v1.4.321` 与个人增强分支 `personal/enhanced-321`）的可移植 macOS arm64 全量打包、验包、个人自签与双槽位切换工具。无需旧基包、Apple 开发者账号、签名证书或私钥即可在新 Apple Silicon Mac 上完成全量构建。产物为本机临时签名（ad hoc）的 arm64 ZIP，仅供本地验包与后续签名；脚本不发布、不公证、不自动安装。
+本目录提供面向单一长期个人分支 **`personal/enhanced`**（基于上游 `v1.4.321`，合入全部个人增强与可移植 macOS arm64 打包工具）的全量打包、验包、个人自签与双槽位切换工具。无需旧基包、Apple 开发者账号、签名证书或私钥即可在新 Apple Silicon Mac 上完成全量构建。产物为本机临时签名（ad hoc）的 arm64 ZIP，仅供本地验包与后续签名；脚本不发布、不公证、不自动安装。
 
 克隆后请在仓库根目录用 Bash 逐步执行。任一步骤报错立即停止，不要继续使用不完整的输出。始终使用普通用户、可信的干净 clone 和仓库外的私有目录。不要把证书、密钥、指纹、锁文件、应用、日志或备份放进 Git、CI 或共享目录。**私钥只留在本机钥匙串，换机可另建自签身份，切勿上传或导出私钥。**
 
@@ -19,7 +19,7 @@
 
 ```bash
 # 将占位地址替换成公开 Fork 地址，不要加 --depth
-git clone --branch personal/package-macos-321 '<Fork URL>' orca-build
+git clone --branch personal/enhanced '<Fork URL>' orca-build
 cd orca-build
 export ORCA_BACKGROUND_LAUNCH=1
 tools="$PWD/config/scripts/personal-mac"

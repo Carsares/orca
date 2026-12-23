@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   package:
-    if: github.repository == 'Carsares/orca' && github.ref == 'refs/heads/personal/package-macos-321'
+    if: github.repository == 'Carsares/orca' && github.ref == 'refs/heads/personal/enhanced'
     runs-on: macos-26
     timeout-minutes: 60
     defaults:
