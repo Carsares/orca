@@ -23,6 +23,7 @@ import type {
 import {
   type BotTurnGiven as Given,
   botTurnHomeUpdate,
+  readBotTurnHomeFiles,
   createBotTurnEndWait,
   mergeBotTurnContextKeys,
   rewoundBotTurnFiles
@@ -30,7 +31,7 @@ import {
 import { NO_BOT_CHAT_JOURNAL } from './bot-turn-rows'
 import type { BotAgent } from '../../shared/bot-types'
 import type { ChatAppSource } from '../../shared/connectors/chat-app-registry'
-import { readBotHomeFiles, type BotRulesOwner } from './bot-preamble'
+import type { BotRulesOwner } from './bot-preamble'
 import { botTurnFirstRunRules, carriesBotFirstRunRules } from './bot-turn-first-run'
 import type { BotHomeFilesystem } from './bot-home'
 import { createBotMemoryRecord } from './bot-memory-record'
@@ -38,7 +39,6 @@ import { botNativeMemoryOn } from '../../shared/bot-types'
 import type { StructuredAgentSessionTurnContextPlan as BotTurnPlan } from '../native-chat/agent-session-wire/structured-agent-session-turn-context'
 import {
   activateBotTurn,
-  botTurnMemoryStartFields,
   compactBotTurn,
   createBotTurnLauncher,
   launchedBotInstructions,
@@ -162,12 +162,12 @@ export function createBotTurnContext(
       const receiptVersion = nativeOn ? record.version(stored.botId) : 0
       const [entry, files, topics, unanswered] = await Promise.all([
         relinked(sessionId, stored),
-        readBotHomeFiles(fs, stored.folder, { readMemory: nativeOn }),
+        readBotTurnHomeFiles(fs, stored.folder, nativeOn),
         nativeOn ? readTopics(stored.folder) : Promise.resolve<BotMemoryTopics>(new Map()),
         turnNote(sessionId, stored.botId, message, undefined, recorded).catch(() => null)
       ])
       const rules = carriesBotFirstRunRules(message)
-        ? await botTurnFirstRunRules(fs, firstRun, sessionId, entry, files.soul)
+        ? await botTurnFirstRunRules(fs, firstRun, sessionId, entry, files.soul ?? null)
         : null
       const effectiveNativeOn = nativeOn && liveNativeMemoryOn(stored.botId)
       startBotTurnMemory(
@@ -177,11 +177,8 @@ export function createBotTurnContext(
         stored.botId,
         files.memory
       )
-      update(
-        sessionId,
-        botTurnMemoryStartFields(effectiveNativeOn, files, topics, receiptVersion, entry)
-      )
       const home = botTurnHomeUpdate(entry, files, topics, receiptVersion, false, effectiveNativeOn)
+      update(sessionId, home.atStart)
       const skillsNow = skillsUpdate(entry)
       const text = [rules, ...home.updates, skillsNow?.text, unanswered?.text].filter(Boolean)
       const { noteKeys, botContextKeys } = mergeBotTurnContextKeys(home.contextKeys, unanswered)
@@ -219,14 +216,14 @@ export function createBotTurnContext(
       const receiptVersion = nativeOn ? record.version(stored.botId) : 0
       const [entry, files, work, topics, recent, unanswered] = await Promise.all([
         relinked(sessionId, stored),
-        readBotHomeFiles(fs, stored.folder, { readMemory: nativeOn }),
+        readBotTurnHomeFiles(fs, stored.folder, nativeOn),
         workNote(sessionId, message).catch(() => null),
         nativeOn ? readTopics(stored.folder) : Promise.resolve<BotMemoryTopics>(new Map()),
         recentChats(stored.botId, sessionId).catch(() => null),
         turnNote(sessionId, stored.botId, message, clientMessageId, recorded).catch(() => null)
       ])
       const rules = carriesBotFirstRunRules(message)
-        ? await botTurnFirstRunRules(fs, firstRun, sessionId, entry, files.soul)
+        ? await botTurnFirstRunRules(fs, firstRun, sessionId, entry, files.soul ?? null)
         : null
       const effectiveNativeOn = nativeOn && liveNativeMemoryOn(stored.botId)
       startBotTurnMemory(
@@ -236,11 +233,8 @@ export function createBotTurnContext(
         stored.botId,
         files.memory
       )
-      update(
-        sessionId,
-        botTurnMemoryStartFields(effectiveNativeOn, files, topics, receiptVersion, entry)
-      )
       const home = botTurnHomeUpdate(entry, files, topics, receiptVersion, true, effectiveNativeOn)
+      update(sessionId, home.atStart)
       const skillsNow = skillsUpdate(entry)
       const lists = recent && botTurnListsUpdate(entry.lists, recent, clientMessageId)
       const listKeys = lists ? { recentChats: botListKey(lists.next) } : undefined

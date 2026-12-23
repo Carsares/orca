@@ -1,5 +1,6 @@
 import type { StructuredAgentSessionCloseWork } from '../../../native-chat/agent-session-wire/termination/structured-agent-session-close-work'
 import type { StructuredAgentSessionHost as ChatHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-host'
+import type { StructuredAgentSessionEvictedBy } from '../../../native-chat/agent-session-wire/termination/structured-agent-session-stop-cause'
 import { getStructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import { prepareClosingBotSideChatHandover } from '../../../bots/bot-side-chat-handover'
@@ -35,6 +36,7 @@ export type StructuredSessionSurface = {
 }
 
 export type StructuredAgentSessionCloseOptions = {
+  evictedBy: StructuredAgentSessionEvictedBy
   runtime?: StructuredSessionSurfaceRuntime
   surface?: StructuredSessionSurface | null
   afterClose?: () => void
@@ -54,7 +56,7 @@ export type StructuredAgentSessionCloseOptions = {
 
 export async function closeStructuredAgentSessionChild(
   sessionId: string,
-  options: StructuredAgentSessionCloseOptions = {}
+  options: StructuredAgentSessionCloseOptions
 ): Promise<StructuredAgentSessionCloseOutcome> {
   const host = getStructuredAgentSessionHost()
   if (!host) {
@@ -74,7 +76,7 @@ export async function closeStructuredAgentSessionChild(
     options.runtime,
     options.skipBotHandover
   )
-  const admitClose = options.admitClose
+  const { admitClose, keepPersonInputAfter, evictedBy } = options
   const startingOrWindingDown = () =>
     host.reads.agentStarting(sessionId) || host.reads.startWindingDown(sessionId)
   const wasStarting = startingOrWindingDown()
@@ -90,7 +92,7 @@ export async function closeStructuredAgentSessionChild(
     })
   let closeFailure: string | undefined
   try {
-    await host.close(sessionId, 'evict', admit, options.keepPersonInputAfter)
+    await host.close(sessionId, 'evict', { admit, keepPersonInputAfter, evictedBy })
   } catch (error) {
     closeFailure = error instanceof Error ? error.message : String(error)
   } finally {
@@ -111,14 +113,7 @@ export async function closeStructuredAgentSessionChild(
       stopped: false,
       closeAttempted: true,
       reason: STARTING_AGENT_STOPPING_REASON,
-      whenStartEnds: settleCancelledStart(
-        host,
-        sessionId,
-        surface,
-        options.runtime,
-        options.chatGone,
-        handOver
-      )
+      whenStartEnds: settleCancelledStart(host, sessionId, surface, options, handOver)
     }
   }
   if (!admitted || !structuredSessionCloseSettled(sessionId)) {
@@ -151,8 +146,7 @@ async function settleCancelledStart(
   host: ChatHost,
   sessionId: string,
   surface: StructuredSessionSurface | null,
-  runtime: StructuredSessionSurfaceRuntime | undefined,
-  chatGone: true | undefined,
+  { runtime, chatGone }: StructuredAgentSessionCloseOptions,
   handOver: (() => Promise<unknown>) | null
 ): Promise<boolean> {
   try {
@@ -232,6 +226,12 @@ async function retireClosedChatTabs(
   runtime: StructuredSessionSurfaceRuntime | undefined,
   chatGone: true | undefined
 ): Promise<void> {
+  // A message accepted since the agent stopped started it again: its tab stays.
+  const cameBack = () =>
+    !chatGone && (host.hasSession(sessionId) || host.reads.agentStarting(sessionId))
+  if (cameBack()) {
+    return
+  }
   // Whose it is can go unknown once its starter is gone (a teammate's closed terminal): it closes in
   // every list that holds it, as a gone chat does.
   const person = runtime && !chatGone ? runtime.chatTabPersonOf(sessionId) : 'no-one'
@@ -241,7 +241,7 @@ async function retireClosedChatTabs(
         people: person === 'no-one' ? runtime.chatTabPeople(sessionId) : [person],
         sessionId
       })
-  if (closed.hostList) {
+  if (closed.hostList && !cameBack()) {
     await retireCapturedStructuredSessionSurface(host, sessionId, surface, runtime)
   }
 }

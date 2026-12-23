@@ -66,6 +66,7 @@ export function SidebarBotsSectionContent({
   sidebarOpen = true,
   onOpenBot,
   reorderable = false,
+  standalone = false,
   windowScoped = false,
   tabScoped = false,
   scopedClaims
@@ -103,8 +104,6 @@ export function SidebarBotsSectionContent({
   const listRef = useRef<HTMLDivElement>(null)
   const hasEntries = savedEntries.length > 0
   const showSearch = !tabScoped && (windowScoped ? savedEntries.length >= 2 : hasEntries)
-  // Search shows the list in place and nothing drags while it is open. Its toggle lives only in the
-  // unfolded header, so a search always starts unfolded.
   const search = useBotSidebarSearch({ listRef, savedEntries, onOpenBot, enabled: showSearch })
   const { open: searchOpen, endForReveal, focusRequest } = search
   const recoveryEnabled = sidebarOpen && !search.showingResults
@@ -113,7 +112,7 @@ export function SidebarBotsSectionContent({
   const knownNoBot = useKnownNoBot(!windowScoped && !hasEntries)
   // Folds even while empty, so the onboarding card can be put away. A fold landing mid-search
   // (another writer) still leaves the results showing until the search ends.
-  const collapsed = !tabScoped && savedCollapsed && !searchOpen
+  const collapsed = !standalone && !tabScoped && savedCollapsed && !searchOpen
   const list = useBotSidebarList(
     savedEntries,
     botWorkspaceId,
@@ -122,7 +121,7 @@ export function SidebarBotsSectionContent({
     foldersEnabled
   )
   const { entries, arranged, grouped, rows, facts, layout } = list
-  const canReorder = !searchOpen
+  const canReorder = !search.showingResults
   const canDragFolders = canReorder && (grouped?.rootIds.length ?? 0) > 1
   const review = useReviewFolder(onOpenBot)
   const { selectionForEntry, selectedEntries, clearSelection } = useBotSidebarSelection({
@@ -152,7 +151,8 @@ export function SidebarBotsSectionContent({
     listRef,
     canReorder,
     list.manual,
-    grouped && canReorder
+    list.showOrder,
+    grouped
       ? { layout, savedEntries, visibleEntries: arranged, selectedEntries, clearSelection }
       : undefined
   )
@@ -187,9 +187,6 @@ export function SidebarBotsSectionContent({
       appStoreActions.toggleCollapsedGroup(group.BOTS_GROUP_KEY)
     }
   }
-  const collapseLabel = collapsed
-    ? t('bots.section.expand', 'Expand Bots')
-    : t('bots.section.collapse', 'Collapse Bots')
 
   return (
     // The sidebar's SidebarBotsSplit owns this section's height cap.
@@ -222,9 +219,9 @@ export function SidebarBotsSectionContent({
         {!tabScoped ? (
           <BotSidebarSectionHeader
             windowScoped={windowScoped}
+            standalone={standalone}
             reorderable={reorderable}
             collapsed={collapsed}
-            collapseLabel={collapseLabel}
             preview={summarizeBotPreview(facts)}
             toggleBots={toggleBots}
             collapseAll={collapseAll && { ...collapseAll, toggle: toggleAll }}
@@ -249,6 +246,7 @@ export function SidebarBotsSectionContent({
         {!collapsed && offlineStripDown ? <BotWindowOfflineStrip down={offlineStripDown} /> : null}
         <BotSidebarSearchHost
           search={search}
+          isDragArmed={drag.isDragArmed}
           fillHeight={windowScoped}
           panel={{
             entries: arranged,

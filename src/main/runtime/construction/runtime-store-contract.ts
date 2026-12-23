@@ -145,7 +145,7 @@ export type RuntimeStore = Pick<Store, 'getRepos' | 'getRepo' | 'addRepo' | 'upd
   getSettings(): WorkerInactivitySettings & {
     agentCliUpdateMode?: GlobalSettings['agentCliUpdateMode']
     checkAgentCliUpdates?: boolean
-    agentCliAutoUpdatePromptSeen?: boolean
+    agentCliAutoUpdateDefault?: GlobalSettings['agentCliAutoUpdateDefault']
     telemetry?: GlobalSettings['telemetry']
     browserClientHostedRemoteEnabled?: GlobalSettings['browserClientHostedRemoteEnabled']
     autoRenameBranchFromWork?: GlobalSettings['autoRenameBranchFromWork']

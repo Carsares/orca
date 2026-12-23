@@ -198,7 +198,11 @@ export function createMainChunkGrouping(): MainChunkGrouping {
         workspaceCleanupRunnerIds,
         terminalEmulationIds: staticClosureForSuffixes(TERMINAL_EMULATION_ROOT_SUFFIXES),
         workerCoreIds: reachableFor(LIGHTWEIGHT_CORE_ENTRY_NAMES),
-        lightweightWorkerIds: reachableFor(LIGHTWEIGHT_WORKER_ENTRY_NAMES),
+        // Keep the theme parser's two color helpers independent of the daemon and journal graphs.
+        lightweightWorkerIds: reachableFor([
+          ...LIGHTWEIGHT_WORKER_ENTRY_NAMES,
+          'warp-theme-parser-worker'
+        ]),
         watchdogWorkerIds: reachableFor(WATCHDOG_WORKER_ENTRY_NAMES),
         sttWorkerIds: reachableFor(STT_WORKER_ENTRY_NAMES),
         sessionScannerIds: reachableFor(SESSION_SCANNER_WORKER_ENTRY_NAMES),

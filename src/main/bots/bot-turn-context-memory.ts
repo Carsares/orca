@@ -10,11 +10,7 @@ import {
 } from './bot-turn-given'
 import { type BotTurnLinkedSkills, linkedProjectsKey } from './bot-turn-linked-skills'
 import type { BotFirstRun, BotTurnContext, Held } from './bot-turn-context-types'
-import {
-  type BotMemoryTopics,
-  botMemoryTopicsKey,
-  botTurnFingerprint as fingerprint
-} from './bot-turn-memory-update'
+import type { BotMemoryTopics } from './bot-turn-memory-update'
 import {
   botLaunchedInstructions,
   resolvedBotTurnRules,
@@ -38,9 +34,9 @@ export function startBotTurnMemory(
   wasNativeOn: boolean,
   record: Pick<BotMemoryRecord, 'started'>,
   botId: string,
-  memory: string | null
+  memory: string | null | undefined
 ): void {
-  if (nativeOn && !wasNativeOn) {
+  if (nativeOn && !wasNativeOn && memory !== undefined) {
     record.started(botId, memory)
   }
 }
@@ -197,22 +193,6 @@ export function trackBotTurnReplied(
     : null
   if (done) {
     track(sessionId, done)
-  }
-}
-
-export function botTurnMemoryStartFields(
-  nativeOn: boolean,
-  files: BotHomeFiles,
-  topics: BotMemoryTopics,
-  receiptVersion: number,
-  entry: Pick<Given, 'topics'>
-): GivenFields {
-  return {
-    nativeMemoryOn: nativeOn,
-    memoryAtStart: nativeOn ? fingerprint(files.memory) : null,
-    receiptAtStart: nativeOn ? { memory: files.memory, topics, version: receiptVersion } : null,
-    topicsAtStart: nativeOn ? botMemoryTopicsKey(topics) : null,
-    ...(nativeOn && !entry.topics ? { topics } : {})
   }
 }
 

@@ -14,6 +14,7 @@ import {
   requireStoredBot,
   saveBotHomeChange
 } from './bot-controller-store'
+import { saveClearedHome, type ClearedBotChat } from './bot-home-clear'
 // The bots on this computer, each homed in a folder workspace of the hidden Bots project group.
 import { BOT_IMPORT_REPLY_FILE } from '../../shared/bots/bot-import'
 import { join } from 'node:path'
@@ -40,12 +41,7 @@ import {
 import { type BotSlackIcons, botSlackIconsOf } from './bot-slack-icon-store'
 import { type BotMemoryRecord, hostBotMemoryRecord } from './bot-memory-record'
 import { stampBotLinkOwners } from '../../shared/bot-link-owners'
-import {
-  BotAvatarUploadGate,
-  botForManualPicture,
-  knownBotPicture,
-  readBotHomePicture
-} from './bot-avatar-revision'
+import * as pictures from './bot-avatar-revision'
 import { allocateBotHome, makeBotsHome, type BotsHomeCreateInput } from './bot-home-allocation'
 import { withoutBotHandover } from './bot-side-chat-handover'
 import { suspendBotOwnSkillsSync } from './bot-own-skills-suspend'
@@ -85,7 +81,7 @@ export type BotControllerDependencies = {
 export class BotController {
   // One change at a time: two creates must never write the same home folder.
   private tail: Promise<unknown> = Promise.resolve()
-  private readonly avatarUploads: BotAvatarUploadGate<BotStore>
+  private readonly avatarUploads: pictures.BotAvatarUploadGate<BotStore>
 
   /** Each bot's MEMORY.md as Orca last recorded it: turn ends restore against it, Forget edits it. */
   readonly memory: BotMemoryRecord
@@ -98,7 +94,7 @@ export class BotController {
   constructor(private readonly deps: BotControllerDependencies) {
     this.memory = hostBotMemoryRecord(deps.filesystem)
     this.slackIcons = botSlackIconsOf(this, deps, (work) => this.serialize(work))
-    this.avatarUploads = new BotAvatarUploadGate(
+    this.avatarUploads = new pictures.BotAvatarUploadGate(
       {
         filesystem: deps.filesystem,
         botsRoot: deps.botsRoot,
@@ -131,7 +127,7 @@ export class BotController {
   ): Promise<BotPictureRevision> {
     const store = requireBotStore(this.deps.getStore())
     const listed = requireStoredBot(store, botId)
-    const home = await readBotHomePicture(this.deps, listed)
+    const home = await pictures.readBotHomePicture(this.deps, listed)
     return this.serialize(async () => {
       const currentStore = requireBotStore(this.deps.getStore())
       const current = requireStoredBot(currentStore, botId)
@@ -142,7 +138,7 @@ export class BotController {
       ) {
         return { revision: seen, epoch }
       }
-      const bot = knownBotPicture(home)
+      const bot = await pictures.knownBotPicture(this.deps, home)
       if (listed !== bot) {
         currentStore.saveBot(bot)
         this.deps.notifyBotsWritten(false)
@@ -224,7 +220,7 @@ export class BotController {
   update(botId: string, edit: BotEdit): Promise<Bot> {
     return this.serialize(async () => {
       const store = requireBotStore(this.deps.getStore())
-      const home = await readBotHomePicture(this.deps, requireStoredBot(store, botId))
+      const home = await pictures.readBotHomePicture(this.deps, requireStoredBot(store, botId))
       const updates = typeof edit === 'function' ? edit(home.bot) : edit
       if (updates === null) {
         return home.bot
@@ -233,9 +229,9 @@ export class BotController {
       const pictureChoice = [avatar, avatarColor, avatarOutfit].some((v) => v !== undefined)
       const bot =
         avatar !== undefined
-          ? botForManualPicture(this.deps, home, () => store.getFolderWorkspaces())
+          ? await pictures.botForManualPicture(this.deps, home, () => store.getFolderWorkspaces())
           : pictureChoice
-            ? knownBotPicture(home)
+            ? await pictures.knownBotPicture(this.deps, home)
             : home.bot
       if (updates.name !== undefined) {
         assertBotNameFree(store.getBotsIncludingPending?.() ?? store.getBots(), updates.name, botId)
@@ -305,6 +301,9 @@ export class BotController {
       return next
     })
   }
+
+  /** Not a user edit: a chat was cleared in place, which begins again the Home it is. */
+  homeCleared = (chat: ClearedBotChat) => this.serialize(() => saveClearedHome(this.deps, chat))
 
   /** Not a user edit: the mode each of Default bots' Home chats now follows, by bot. */
   setHomePermissionFollowed(changes: ReadonlyMap<string, BotHomeFollowChanges>): Promise<void> {

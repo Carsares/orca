@@ -17,7 +17,7 @@ import type { Bot } from '../../../../shared/bot-types'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import type { UpNextState } from '../../../../shared/bots/bot-look-around'
 import { AutomationDeleteDialog } from '../automations/authoring/AutomationDeleteDialogs'
-import { persistSkipDeleteAutomationConfirm } from '../automations/authoring/automation-delete-confirm-preference'
+import { persistConfirmationSkipPreference } from '../dismiss/confirmation/confirmation-skip-preference'
 import { BotPanelSection } from './BotPanelSection'
 import { useAutomationProjectGroupFolds } from '../automations/listing/use-automation-project-group-folds'
 import { useBotPanelFold } from './use-bot-panel-fold'
@@ -237,12 +237,7 @@ export function BotUpcomingSection({
       return
     }
     if (dontAskAgain) {
-      const store = useAppStore.getState()
-      persistSkipDeleteAutomationConfirm({
-        updateSettings: store.updateSettings,
-        openSettingsPage: store.openSettingsPage,
-        openSettingsTarget: store.openSettingsTarget
-      })
+      persistConfirmationSkipPreference('skipDeleteAutomationConfirm')
     }
     setTarget(null)
     setDontAskAgain(false)

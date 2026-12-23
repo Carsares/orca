@@ -1,9 +1,11 @@
 import {
   AUTOMATION_RUN_FAILURE_COPY as EN,
+  automationRunBlockedPrompt,
   type AutomationRunFailureCode
 } from '../../../src/shared/automations/history/automation-run-failure-copy'
 import { getAutomationPrecheckSkipDetail } from '../../../src/shared/automations/launch/automation-precheck'
 import type { Translate } from '../i18n/mobile-i18n'
+import { blockedAgentText } from './automation-blocked-agent-text'
 import type { MobileAutomationRun } from './automation-reply-schema'
 
 export function automationRunStatusLabel(status: string, t: Translate): string {
@@ -303,8 +305,12 @@ export function automationRunErrorText(
   run: Pick<MobileAutomationRun, 'error' | 'errorCode' | 'errorParams'>,
   t: Translate
 ): string | null {
-  if (run.error === null || !isAutomationRunFailureCode(run.errorCode)) {
-    return run.error
+  if (run.error === null) {
+    return null
+  }
+  if (!isAutomationRunFailureCode(run.errorCode)) {
+    const blocked = automationRunBlockedPrompt(run.error)
+    return blocked ? blockedAgentText(blocked, t) : run.error
   }
   return COPY[run.errorCode](run.errorParams, t) ?? run.error
 }

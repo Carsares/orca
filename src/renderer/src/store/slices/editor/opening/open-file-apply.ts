@@ -108,8 +108,10 @@ export function applyOpenFileToState(
       ? aliasInState
       : undefined)
   // Why: a turn's diff opens beside a diff of another scope, which may hold a draft of its own.
-  const existing =
-    file.diffSource === 'turn' && matchedExisting?.diffSource !== 'turn'
+  const reopenDiffId = file.mode === 'diff' ? options?.reopenId : undefined
+  const existing = reopenDiffId
+    ? s.openFiles.find((candidate) => candidate.id === reopenDiffId)
+    : file.diffSource === 'turn' && matchedExisting?.diffSource !== 'turn'
       ? s.openFiles.find(
           (open) =>
             open.filePath === file.filePath &&

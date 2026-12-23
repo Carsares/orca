@@ -5,10 +5,9 @@ import {
   restoreNativeChatReplyTarget,
   settleNativeChatReplySend
 } from '../reply/native-chat-reply-target'
-import { withNativeChatReplyContext } from '../reply/native-chat-reply-quote'
+import { addressNativeChatReply } from './native-chat-structured-composer-reply'
 import type { NativeChatPickerState } from '../pickers/use-native-chat-picker-state'
 import { mayHoldAgentReferences } from '../../../../../../shared/orchestration/mailbox/orchestration-agent-reference'
-import { formatAgentTypeLabel } from '../../../../../../shared/agent-status/presentation/agent-type-label'
 import {
   promptHasInteractionModeSkill,
   promptSkillRefs
@@ -149,18 +148,19 @@ export function useNativeChatStructuredComposerSend({
       // A reply is part of the message, quoted once here. Only a listed command (the chat's own or
       // the agent's, such as /review) and a picked mode skill go without it, keeping it for the next
       // message: words that merely start like one, such as a path or $HOME, are a message.
-      const reply =
-        !hostCommand && !pickedModeSkill && classifySend(text) !== 'command'
-          ? readNativeChatReplyTarget(draftScopeKey)
-          : null
-      if (reply) {
-        const body = structuredTransport.addressReply?.(text, reply.groupBotId) ?? { text }
-        if ('error' in body) {
-          structuredTransport.onError(body.error)
-          return false
-        }
-        text = withNativeChatReplyContext(body.text, reply, formatAgentTypeLabel(agent))
+      const quoted = addressNativeChatReply(structuredTransport, {
+        text,
+        target: pickedModeSkill ? null : readNativeChatReplyTarget(draftScopeKey),
+        command: hostCommand || classifySend(text) === 'command',
+        hasAttachments: attachments.length > 0,
+        agent
+      })
+      if ('error' in quoted) {
+        structuredTransport.onError(quoted.error)
+        return false
       }
+      const { reply } = quoted
+      text = quoted.text
       const targetSelection = structuredTransport.harnessSwitch?.targetSelection
       const files = hostCommand
         ? undefined

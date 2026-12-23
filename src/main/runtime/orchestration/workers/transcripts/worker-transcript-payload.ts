@@ -12,9 +12,9 @@ import { replaceDispatchCapabilities } from '../../terminal-authority/views/work
 export const DEFAULT_WORKER_TRANSCRIPT_MESSAGE_LIMIT = 40
 export const MAX_WORKER_TRANSCRIPT_MESSAGE_LIMIT = 50
 const MAX_WORKER_TRANSCRIPT_BLOCKS = 6
-const MAX_WORKER_TRANSCRIPT_BLOCK_CHARS = 1_200
+const MAX_BLOCK_CHARS = 1_200
 const MAX_WORKER_TRANSCRIPT_INPUT_ITEMS = 20
-const MAX_WORKER_TRANSCRIPT_INPUT_NODES = 100
+const MAX_INPUT_NODES = 100
 // Bound all metadata independently of roster limits so roster tuning cannot silently widen other fields.
 const MAX_WORKER_TRANSCRIPT_METADATA_CHARS = 512
 const MAX_WORKER_TRANSCRIPT_RESPONSE_BYTES = 512 * 1024
@@ -162,41 +162,44 @@ function boundMessage(
 }
 
 function boundBlock(block: NativeChatBlock, state: TranscriptBoundState): NativeChatBlock {
-  switch (block.type) {
-    case 'audio':
-      return audioPlaceholder()
-    case 'text':
-      return { ...block, text: clipText(block.text, state) }
-    case 'tool-result':
-      return { ...block, output: clipText(block.output, state) }
-    case 'tool-call': {
-      const remaining = MAX_WORKER_TRANSCRIPT_BLOCK_CHARS
-      const nodes = MAX_WORKER_TRANSCRIPT_INPUT_NODES
-      return {
-        ...block,
-        name: clipMetadata(block.name, state),
-        input: boundToolInput(block.input, { remaining, nodes }, 0, state)
-      }
+  if (block.type === 'audio') {
+    return audioPlaceholder()
+  }
+  if (block.type === 'tool-result') {
+    return { ...block, output: clipText(block.output, state) }
+  }
+  if (block.type === 'tool-call') {
+    const budget = { remaining: MAX_BLOCK_CHARS, nodes: MAX_INPUT_NODES }
+    return {
+      ...block,
+      name: clipMetadata(block.name, state),
+      input: boundToolInput(block.input, budget, 0, state)
     }
-    case 'subagent-group':
-    case 'subagent':
-    case 'background-task':
-      return boundWorkerTranscriptActivityBlock(block, {
-        clipMetadata: (value) => clipMetadata(value, state),
-        clipText: (value) => clipText(value, state),
-        boundEntryId: (value) => boundEntryId(value, state),
-        markClipped: (warning) => markClipped(state, warning)
-      })
-    case 'image-ref':
-      if (block.path || (block.url && isLocalFileLocator(block.url))) {
-        markClipped(state, 'Local image paths were omitted from transcript output.')
-        return { type: 'image-ref', ...(block.alt ? { alt: clipText(block.alt, state) } : {}) }
-      }
-      return {
-        ...block,
-        ...(block.url ? { url: clipMetadata(block.url, state) } : {}),
-        ...(block.alt ? { alt: clipText(block.alt, state) } : {})
-      }
+  }
+  if (
+    block.type === 'text' ||
+    block.type === 'subagent-group' ||
+    block.type === 'subagent' ||
+    block.type === 'background-task'
+  ) {
+    return boundWorkerTranscriptActivityBlock(block, {
+      clipMetadata: (value) => clipMetadata(value, state),
+      clipText: (value) => clipText(value, state),
+      boundEntryId: (value) => boundEntryId(value, state),
+      markClipped: (warning) => markClipped(state, warning)
+    })
+  }
+  if (block.path || (block.url && isLocalFileLocator(block.url))) {
+    markClipped(state, 'Local image paths were omitted from transcript output.')
+    return {
+      type: 'image-ref',
+      ...(block.alt ? { alt: clipText(block.alt, state) } : {})
+    }
+  }
+  return {
+    ...block,
+    ...(block.url ? { url: clipMetadata(block.url, state) } : {}),
+    ...(block.alt ? { alt: clipText(block.alt, state) } : {})
   }
 }
 
@@ -242,11 +245,11 @@ function clipMetadata(value: string, state: TranscriptBoundState): string {
 
 function clipText(value: string, state: TranscriptBoundState): string {
   const redacted = redactSensitiveText(value, state.warnings)
-  if (redacted.length <= MAX_WORKER_TRANSCRIPT_BLOCK_CHARS) {
+  if (redacted.length <= MAX_BLOCK_CHARS) {
     return redacted
   }
   markClipped(state, 'Oversized transcript text was clipped.')
-  return `${sliceAtCodeUnitLimit(redacted, MAX_WORKER_TRANSCRIPT_BLOCK_CHARS)}${TRUNCATION_MARKER}`
+  return `${sliceAtCodeUnitLimit(redacted, MAX_BLOCK_CHARS)}${TRUNCATION_MARKER}`
 }
 
 function boundToolInput(

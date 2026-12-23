@@ -156,6 +156,7 @@ export async function closeIdleChat(requestedId: string, ctx: RpcContext) {
   try {
     await closeStructuredAgentSessionChild(sessionId, {
       runtime,
+      evictedBy: 'idle-release',
       closesHeldTab: true,
       admitClose: (state) => {
         admitted =

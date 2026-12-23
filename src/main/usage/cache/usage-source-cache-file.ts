@@ -8,6 +8,7 @@ import {
   writeFileDurable,
   type DurableFilePayload
 } from '../../filesystem/durable-file-write'
+import { parseBatchedSourceCacheJson } from './batched-source-cache-json'
 import { encodeUsageCacheJson, parseUsageCacheJson, readUsageCacheJson } from './usage-cache-json'
 import { decodedUsageCacheText, publishGzipUsageCache } from './usage-cache-gzip'
 import { reattributeUsageSourcesForWorktrees } from '../worktree-attribution/usage-attribution-invalidation'
@@ -38,25 +39,30 @@ export async function readUsageSourceCache<T>(ref: UsageSourceCacheRef): Promise
   return (await loadUsageSourceCache<T>(ref)).sources
 }
 
+type UsageSourceDocument<T> = {
+  schemaVersion: number
+  worktreeFingerprint: string | null
+  sources: T[]
+}
+
 type LoadedUsageSourceCache<T> = {
   sources: T[]
   signature?: string
 }
 
-async function loadUsageSourceCache<T>(
-  ref: UsageSourceCacheRef
+export async function loadUsageSourceCache<T>(
+  ref: UsageSourceCacheRef,
+  mode?: 'batched'
 ): Promise<LoadedUsageSourceCache<T>> {
   try {
     let signature: string | undefined
-    const parsed = await parseUsageCacheJson<{
-      schemaVersion: number
-      worktreeFingerprint: string | null
-      sources: T[]
-    }>(
-      decodedUsageCacheText(ref.path, (info) => {
-        signature = fileStatSignature(info)
-      })
-    )
+    const chunks = decodedUsageCacheText(ref.path, (info) => {
+      signature = fileStatSignature(info)
+    })
+    const parsed =
+      mode === 'batched'
+        ? await parseBatchedSourceCacheJson<UsageSourceDocument<T>>(chunks, ref)
+        : await parseUsageCacheJson<UsageSourceDocument<T>>(chunks)
     if (parsed?.schemaVersion !== ref.schemaVersion || !Array.isArray(parsed.sources)) {
       return { sources: [] }
     }
@@ -84,18 +90,18 @@ export async function scanCachedUsageFiles<T, Result extends { processedFiles: T
   scan: (previous: readonly T[]) => Promise<Result>
 ): Promise<{ result: Result; needsWrite: boolean }> {
   const cache = { ...ref }
-  const previous = await loadUsageSourceCache<T>(cache)
+  const previous = await loadUsageSourceCache<T>(cache, 'batched')
   const result = await scan(previous.sources)
   const needsWrite =
     ref.path !== cache.path ||
     ref.schemaVersion !== cache.schemaVersion ||
     ref.worktreeFingerprint !== cache.worktreeFingerprint ||
-    !(await canKeepCodexUsageCache(cache.path, previous, result.processedFiles))
+    !(await canKeepUsageSourceCache(cache.path, previous, result.processedFiles))
   return { result, needsWrite }
 }
 
-// The Codex scanner returns the original objects only for unchanged files.
-async function canKeepCodexUsageCache<T>(
+// Only use with scanners that return original records exclusively for unchanged files.
+export async function canKeepUsageSourceCache<T>(
   path: string,
   previous: LoadedUsageSourceCache<T>,
   processed: readonly T[]

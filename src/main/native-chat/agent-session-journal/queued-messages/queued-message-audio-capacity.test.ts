@@ -9,7 +9,7 @@ import { admitJournalQueueBatch } from '../journal-domain-queue-batch'
 import { readJournalDomainLiveQueueRows } from '../journal-domain-queue-reads'
 import { insertJournalDomainQueueRow } from '../journal-domain-queue-rows'
 import { migrateJournalDomainSchema } from '../journal-domain-schema'
-import { queueBatchRevision } from './queued-message-pause'
+import { queueBatchRevision } from './queue-batch-revision'
 import {
   publishedQueuedBodyBytes,
   queuedSendBytesRefusal,

@@ -116,7 +116,7 @@ function RecapBody({
     return (
       <>
         <Text style={styles.planTitle}>{t('chat.notice.recapTitle', 'Codex reconstruction')}</Text>
-        <Text style={styles.line} selectable={INLINE_TEXT_SELECTION}>
+        <Text style={{ color: colors.textPrimary }} selectable={INLINE_TEXT_SELECTION}>
           {state.text}
         </Text>
       </>

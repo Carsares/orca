@@ -17,6 +17,10 @@ import { readsQueuedImageCards } from '../attachments/structured-agent-session-q
 import { recordMobileChatSend } from '../../../../../telemetry/mobile-client-telemetry'
 import { typedByOf } from '../../../callers/rpc-caller-typed-by'
 import { agentSessionRefusalError } from '../../../../../../shared/agent-session/failures/agent-session-wire-refusals'
+import {
+  desktopBrowserBridgeRequesterPeerKey,
+  noteDesktopBrowserBridgeInputRequester
+} from '../../../../desktop-browser-bridge/desktop-browser-bridge-requester'
 
 /** Older clients wait past acceptance until handoff/rejection because they cannot show later failure.
  * Command-queued replies avoid request timeout; clients predating pending replies still wait for provider response. */
@@ -53,6 +57,13 @@ export async function sendStructuredAgentSessionForClient(
     queuedImageCards: readsQueuedImageCards(context)
   })
   recordMobileChatSend(context.clientKind, host.sessionAgent(params.envelope.sessionId), result)
+  if (result.ok && !result.replayed) {
+    noteDesktopBrowserBridgeInputRequester(
+      context.runtime,
+      { kind: 'session', id: params.envelope.sessionId },
+      desktopBrowserBridgeRequesterPeerKey(context)
+    )
+  }
   const capabilities = context.clientCapabilities ?? []
   if (
     !result.ok ||

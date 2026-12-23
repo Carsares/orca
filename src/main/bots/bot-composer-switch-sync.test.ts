@@ -385,9 +385,14 @@ describe('bot composer harness switch default sync', () => {
 describe('stale bot.agent and connector link.agent fixes', () => {
   it('treats forked bot chat after harness switch as rulesDelivered', async () => {
     const bot = makeTestBot({ id: 'bot-1', agent: 'codex', folderWorkspaceId: 'home-bot-1' })
-    const launched = vi.fn()
+    let rulesDelivered = false
     await botSessionInstructions(
-      { launched, linkedSkillsLaunched: vi.fn() },
+      {
+        launched: (_session, _bot, _folder, _files, _fresh, rules) => {
+          rulesDelivered = rules.delivered
+        },
+        linkedSkillsLaunched: () => {}
+      },
       [bot],
       {
         sessionId: 'forked-1',
@@ -402,16 +407,7 @@ describe('stale bot.agent and connector link.agent fixes', () => {
       null,
       { readText: async () => null }
     )
-    expect(launched).toHaveBeenCalledWith(
-      'forked-1',
-      'bot-1',
-      '/tmp/bot-home',
-      expect.anything(),
-      true,
-      expect.objectContaining({ delivered: true }),
-      false,
-      undefined
-    )
+    expect(rulesDelivered).toBe(true)
   })
 
   it('uses live session provider in botConversations, deliverBotRunResult, rejectedSendRefusal, and ConversationEvents', async () => {

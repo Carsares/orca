@@ -519,8 +519,8 @@ describe('worker follow-up model and effort inheritance (#63365)', () => {
       JSON.stringify({
         agent: 'claude',
         launch: {
-          requested: { agent: 'claude', model: 'haiku', effort: 'high' },
-          effective: { agent: 'claude', model: 'haiku', effort: 'high' }
+          requested: { agent: 'claude', model: 'haiku', effort: 'minimal' },
+          effective: { agent: 'claude', model: 'haiku', effort: 'minimal' }
         }
       }),
       claudeWorker.dispatchId
@@ -536,7 +536,7 @@ describe('worker follow-up model and effort inheritance (#63365)', () => {
         effective: { agent: 'claude', model: null, effort: null }
       },
       warning:
-        'not carrying over model haiku / effort high from the earlier worker: Agent claude model haiku does not support effort high.'
+        'not carrying over model haiku / effort minimal from the earlier worker: Agent claude model haiku does not support effort minimal.'
     })
     expect(vi.mocked(runtime.createTerminal).mock.calls[claudeCountBefore]?.[1]).not.toHaveProperty(
       'launchPreferences'

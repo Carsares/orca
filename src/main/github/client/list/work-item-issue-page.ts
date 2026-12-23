@@ -10,7 +10,7 @@ import { fetchIssueWorkItem } from '../fetch/work-item-fetch'
 import { mapIssueWorkItem } from '../map/work-item'
 import { restIssueActor } from '../map/issue-actor'
 import type { MainWorkItem } from '../map/work-item-field-coercion'
-import { buildWorkItemListRequest } from './work-item-list-request'
+import { buildWorkItemListRequest, type WorkItemRestGate } from './work-item-list-request'
 import { buildSearchQueryString } from './work-item-search-query'
 import { searchWorkItemPage, usesGraphqlWorkItemSearch } from './work-item-search-page'
 
@@ -47,6 +47,7 @@ export async function listIssueWorkItemPage(args: {
   connectionId?: string | null
   localGitOptions?: LocalGitExecOptions
   noCache?: boolean
+  runRest?: WorkItemRestGate
 }): Promise<MainWorkItem[]> {
   const preferGraphql = usesGraphqlWorkItemSearch(args.ownerRepo, args.options)
   const options = preferGraphql
@@ -81,16 +82,18 @@ export async function listIssueWorkItemPage(args: {
           throw new Error('GitHub issue search response missing association completeness')
         }
         if (node.labels.pageInfo.hasNextPage || node.assignees.pageInfo.hasNextPage) {
-          const complete = await withGitHubOperationSlot(() =>
-            fetchIssueWorkItem(
-              args.repoPath,
-              args.ownerRepo,
-              node.number,
-              args.connectionId,
-              args.localGitOptions,
-              options.env
+          const fetchComplete = () =>
+            withGitHubOperationSlot(() =>
+              fetchIssueWorkItem(
+                args.repoPath,
+                args.ownerRepo,
+                node.number,
+                args.connectionId,
+                args.localGitOptions,
+                options.env
+              )
             )
-          )
+          const complete = await (args.runRest ? args.runRest(fetchComplete) : fetchComplete())
           if (!complete) {
             throw new Error('GitHub issue detail response missing issue')
           }
@@ -123,11 +126,13 @@ export async function listIssueWorkItemPage(args: {
     request.args.splice(1, 2)
   }
   // Record the spend before the slot frees, so a queued count's budget check sees it, as on main.
-  const { stdout } = await withGitHubOperationSlot(async () => {
-    const result = await ghExecFileAsync(request.args, options)
-    noteRepositoryRateLimitSpend(args.ownerRepo, 'search', 1, options)
-    return result
-  })
+  const runRest = () =>
+    withGitHubOperationSlot(async () => {
+      const result = await ghExecFileAsync(request.args, options)
+      noteRepositoryRateLimitSpend(args.ownerRepo, 'search', 1, options)
+      return result
+    })
+  const { stdout } = await (args.runRest ? args.runRest(runRest) : runRest())
   return z
     .array(z.record(z.string(), z.unknown()))
     .parse(JSON.parse(stdout))

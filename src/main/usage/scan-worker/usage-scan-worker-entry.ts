@@ -23,6 +23,8 @@ import type {
 } from './usage-scan-worker-protocol'
 import {
   scanCachedUsageFiles,
+  canKeepUsageSourceCache,
+  loadUsageSourceCache,
   readUsageSourceCache,
   splitUsageCacheFile,
   writeUsageSourceCache,
@@ -138,14 +140,20 @@ async function runScan(
       }
     }
     case 'muse': {
+      const previous = await loadUsageSourceCache<MuseUsagePersistedFile>(
+        request.sourceCache,
+        'batched'
+      )
       const result = await scanMuseUsageFiles(
         request.worktrees,
-        normalizeMuseUsagePersistedFiles(
-          await readUsageSourceCache<MuseUsagePersistedFile>(request.sourceCache)
-        ),
+        normalizeMuseUsagePersistedFiles(previous.sources),
         onFilesScanned
       )
-      await persistSourceCache(request.sourceCache, result.processedFiles)
+      if (
+        !(await canKeepUsageSourceCache(request.sourceCache.path, previous, result.processedFiles))
+      ) {
+        await persistSourceCache(request.sourceCache, result.processedFiles)
+      }
       return {
         operation: 'scan',
         providerId: 'muse',
