@@ -1,3 +1,4 @@
+import { markdownDirectoryExclusions } from '../../../shared/file-listing/markdown-directory-exclusions'
 import type { PathExistenceResult } from '../../../shared/file-access/path-existence-batch'
 import type { PathStat } from '../../../shared/file-access/path-stat'
 import { ipcRenderer, webUtils } from 'electron'
@@ -38,7 +39,12 @@ import type {
 } from '../../../shared/file-content/local-log-tail-types'
 import type { PreloadApi } from '../../api-types'
 
+function subscribePayload<T>(channel: string, callback: (payload: T) => void): () => void {
+  return subscribeToIpc(channel, (_: Electron.IpcRendererEvent, payload: T) => callback(payload))
+}
+
 export const fsApi = {
+  markdownExcludedDirectories: markdownDirectoryExclusions(process.env.ORCA_MARKDOWN_EXCLUDE_DIRS),
   getPathForFile: (file: File): string => webUtils.getPathForFile(file),
   prepareDroppedPaths: (args: PrepareDroppedPathsRequest): Promise<PreparedDroppedPaths> =>
     ipcRenderer.invoke('fs:prepareDroppedPaths', args),
@@ -276,25 +282,16 @@ export const fsApi = {
     ipcRenderer.invoke('fs:uploadPathsToAgentSessionAttachments', args),
   abortAgentSessionAttachmentUpload: (args) =>
     ipcRenderer.invoke('fs:abortAgentSessionAttachmentUpload', args),
-  onAgentSessionAttachmentUploadProgress: (callback) => {
-    const listener = (_: Electron.IpcRendererEvent, p: AgentSessionAttachmentUploadProgressEvent) =>
-      callback(p)
-    return subscribeToIpc('agentSessionAttachment:uploadProgress', listener)
-  },
+  onAgentSessionAttachmentUploadProgress: (callback) =>
+    subscribePayload<AgentSessionAttachmentUploadProgressEvent>(
+      'agentSessionAttachment:uploadProgress',
+      callback
+    ),
   watchWorktree: (args) => ipcRenderer.invoke('fs:watchWorktree', args),
   unwatchWorktree: (args) => ipcRenderer.invoke('fs:unwatchWorktree', args),
-  onFsChanged: (callback) => {
-    const listener = (_: Electron.IpcRendererEvent, p: FsChangedPayload) => callback(p)
-    return subscribeToIpc('fs:changed', listener)
-  },
+  onFsChanged: (callback) => subscribePayload<FsChangedPayload>('fs:changed', callback),
   watchFile: (args) => ipcRenderer.invoke('fs:watchFile', args),
   unwatchFile: (id) => ipcRenderer.invoke('fs:unwatchFile', id),
-  onFileChanged: (callback) => {
-    const listener = (_: Electron.IpcRendererEvent, p: FileChangedPayload) => callback(p)
-    return subscribeToIpc('fs:fileChanged', listener)
-  },
-  onWatchPaused: (callback) => {
-    const listener = (_: Electron.IpcRendererEvent, p: FsWatchPausedPayload) => callback(p)
-    return subscribeToIpc('fs:watchPaused', listener)
-  }
+  onFileChanged: (callback) => subscribePayload<FileChangedPayload>('fs:fileChanged', callback),
+  onWatchPaused: (callback) => subscribePayload<FsWatchPausedPayload>('fs:watchPaused', callback)
 } satisfies PreloadApi['fs']
