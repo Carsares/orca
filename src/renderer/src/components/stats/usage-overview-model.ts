@@ -12,6 +12,7 @@ import {
   createClaudeProvider,
   createCodexProvider,
   createMuseProvider,
+  createAntigravityProvider,
   createOpenCodeProvider
 } from './usage-provider-normalization'
 import type { Translate } from '@/i18n/use-translate'
@@ -21,7 +22,8 @@ export function buildUsageOverview(input: UsageOverviewInput, t?: Translate): Us
     createClaudeProvider(input.claude, t),
     createCodexProvider(input.codex, t),
     createOpenCodeProvider(input.opencode, t),
-    createMuseProvider(input.muse, t)
+    createMuseProvider(input.muse, t),
+    ...(input.antigravity ? [createAntigravityProvider(input.antigravity, t)] : [])
   ]
   const daily = buildDailyOverview(input)
   const bestDay =
@@ -67,6 +69,7 @@ export function buildUsageOverview(input: UsageOverviewInput, t?: Translate): Us
     outputTokens,
     cacheTokens,
     reasoningTokens,
+    reasoningIncomplete: providers.some((provider) => provider.reasoningIncomplete),
     sessions,
     activityCount,
     activeDays: countActiveDays(
