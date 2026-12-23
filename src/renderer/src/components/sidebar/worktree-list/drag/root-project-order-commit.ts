@@ -1,3 +1,8 @@
+import type { AppState } from '@/store/types'
+import {
+  sidebarRepos,
+  matchesMembership
+} from '../../../../../../shared/project/groups/project-group-membership-overrides'
 import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { PROJECT_ROOT_ORDER_RUNTIME_CAPABILITY } from '../../../../../../shared/project/groups/project-group-order-capability'
 import { runtimeEnvironmentSupportsCapability } from '@/runtime/rpc/compatibility/runtime-capability-proof'
@@ -48,12 +53,23 @@ export function planRootProjectDrop(
 
 export async function saveRootProjectOrderForSidebarDrop(
   args: RootProjectDrop & {
-    state: Pick<RepoSlice, 'repos' | 'projectGroups' | 'updateRepo' | 'updateProjectGroups'>
+    state: Pick<
+      AppState,
+      | 'repos'
+      | 'projectGroups'
+      | 'updateRepo'
+      | 'updateProjectGroups'
+      | 'projectGroupMembershipOverrides'
+      | 'changeRootPlacementOrder'
+    >
     onCommit: () => void
   }
 ): Promise<boolean> {
   const { state } = args
-  const { groupUpdates, repoUpdates } = planRootProjectDrop(state, args)
+  const { groupUpdates, repoUpdates } = planRootProjectDrop(
+    { repos: sidebarRepos(state), projectGroups: state.projectGroups },
+    args
+  )
   if (!groupUpdates.length && !repoUpdates.length) {
     return true
   }
@@ -66,7 +82,10 @@ export async function saveRootProjectOrderForSidebarDrop(
   targets.push(
     ...repoUpdates.flatMap(({ repo }) => {
       const target = ipcOrRuntimeTargetForHostId(getRepoExecutionHostId(repo))
-      return repo.projectGroupOrder === undefined && target?.kind === 'environment'
+      const local = state.projectGroupMembershipOverrides?.some(
+        (entry) => entry.groupId === null && matchesMembership(entry, repo)
+      )
+      return !local && repo.projectGroupOrder === undefined && target?.kind === 'environment'
         ? [target.environmentId]
         : []
     })
@@ -117,6 +136,23 @@ export async function saveRootProjectOrderForSidebarDrop(
     })
   }
   for (const { repo, order } of repoUpdates) {
+    const placement = state.projectGroupMembershipOverrides?.find(
+      (entry) => entry.groupId === null && matchesMembership(entry, repo)
+    )
+    if (placement) {
+      let applied = false
+      mutations.push({
+        save: async () => {
+          applied = await state.changeRootPlacementOrder(repo, placement, order)
+          return applied
+        },
+        restore: () =>
+          applied
+            ? state.changeRootPlacementOrder(repo, { ...placement, order }, placement.order)
+            : Promise.resolve(true)
+      })
+      continue
+    }
     const hostId = getRepoExecutionHostId(repo)
     mutations.push({
       save: () => state.updateRepo(repo.id, { projectGroupOrder: order }, { hostId }),

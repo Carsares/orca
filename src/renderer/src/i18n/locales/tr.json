@@ -3859,8 +3859,6 @@
           "wslMappedDriveBoundaryDescription": "{{drive}}, bir ağ paylaşımı üzerinden {{distro}} dağıtımına eşlenir. Bu proje için Git, {{gitDistro}} içinde /mnt/{{letter}} üzerinden çalışır; bu yavaştır ve söz konusu sürücü oraya bağlı değilse başarısız olur.",
           "wslMappedDriveBoundaryNoHost": "Git’i kendi yolunda çalıştırmak için bunun yerine \\\\wsl.localhost\\{{distro}} konumundan ekleyin.",
           "moveProjectFailed": "Proje taşınamadı",
-          "moveToGroupOtherHost": "Proje gruba taşınamadı",
-          "moveToGroupOtherHostDesc": "Bu projenin çalıştığı bilgisayarda bu grup bulunmuyor. Bir proje yalnızca kendi bilgisayarında kayıtlı gruplara katılabilir.",
           "pendingRemovalRefused": "Sunucu, çevrimdışı olduğu sırada kaldırdığınız bir projeyi tutmaya devam etti",
           "removeProjectHostUnreachable": "Projenin sunucusuna ulaşılamıyor. Şimdi bu masaüstünden kaldırın; Orca yeniden bağlandığında sunucudan da kaldırır.",
           "removeProjectLocallyNow": "Şimdi bu masaüstünden kaldır",
@@ -9393,7 +9391,9 @@
           "keepDefaultBranchAria": "Uyuyan çalışma alanlarını gizlerken varsayılan branch'i görünür tut",
           "otherClients": "Diğer istemcilerin çalışma alanlarını gizle",
           "otherClientsAria": "Paylaşılan uzak sunucularda diğer Orca istemcileri tarafından oluşturulan çalışma alanlarını gizle",
-          "poppedOut": "Ayrı penceredeki çalışma alanlarını gizle"
+          "poppedOut": "Ayrı penceredeki çalışma alanlarını gizle",
+          "hideByStatus": "Duruma göre gizle",
+          "hideStatusAria": "{{status}} çalışma alanlarını gizle"
         },
         "sidebarHostOptions": {
           "3e102f111c": "Tüm host'lar",

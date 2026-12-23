@@ -34,7 +34,7 @@ import {
   FolderPathStatusIndicator,
   isFolderWorkspaceCreateDisabled
 } from './FolderPathStatusIndicator'
-import { RepoScanUnavailableIndicator } from './RepoScanUnavailableIndicator'
+import { RepoHeaderIndicators } from './RepoHeaderNotificationMute'
 import { FolderGroupWslBridgeOfflineIndicator } from './FolderGroupWslBridgeOfflineIndicator'
 import {
   folderBackedProjectGroupOf,
@@ -89,8 +89,8 @@ export function renderWorktreeSectionHeaderRow(
     row.projectGroup && 'createdFrom' in row.projectGroup
       ? getRepoExecutionHostId(row.projectGroup)
       : undefined
-  const repoHeaderIndex = headerRepo && headerDrag.repoHeaderIndexByRepoId.get(headerRepo.id)
-  const repoHeaderBucketKey = headerRepo && headerDrag.repoHeaderBucketByRepoId.get(headerRepo.id)
+  const repoHeaderIndex = headerRepo && headerDrag.repoHeaderIndexBySection.get(row.key)
+  const repoHeaderBucketKey = headerRepo && headerDrag.repoHeaderBucketBySection.get(row.key)
   const projectGroupHeaderIndex =
     projectGroupDragIdForHeader !== undefined
       ? headerDrag.projectGroupHeaderIndexByGroupId.get(projectGroupDragIdForHeader)
@@ -113,6 +113,7 @@ export function renderWorktreeSectionHeaderRow(
     projectIdForHeader &&
     repoHeaderBucketKey &&
     (window.api?.ownership?.dropTarget ||
+      headerDrag.canReorderProjectGroupHeaders ||
       (rootProjectHeaderCount !== undefined
         ? rootProjectHeaderCount > 1
         : (headerDrag.sidebarRepoHeaderIdsByBucket.get(repoHeaderBucketKey)?.length ?? 0) > 1))
@@ -222,9 +223,7 @@ export function renderWorktreeSectionHeaderRow(
             data-repo-header-index={repoHeaderIndex}
             data-repo-header-bucket={repoHeaderBucketKey}
             data-repo-header-section-end={
-              projectIdForHeader
-                ? headerDrag.repoHeaderSectionEndByRepoId.get(projectIdForHeader)
-                : undefined
+              projectIdForHeader ? headerDrag.repoHeaderSectionEndBySection.get(row.key) : undefined
             }
             // Padding remains a drag handle; only the title shows grab so action buttons never inherit it.
             data-repo-header-drag-handle={isDraggableRepoHeader ? '' : undefined}
@@ -359,9 +358,7 @@ export function renderWorktreeSectionHeaderRow(
                     hostId={projectGroupHostIdForHeader}
                     onDelete={ctx.onDeleteProjectGroup}
                   />
-                  {isRepoHeader ? (
-                    <RepoScanUnavailableIndicator repo={row.repo!} headerHostId={row.hostId} />
-                  ) : null}
+                  {isRepoHeader ? <RepoHeaderIndicators row={row} /> : null}
                 </div>
               </div>
             </div>

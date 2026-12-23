@@ -3,7 +3,10 @@ import type {
   OnboardingOutcome,
   OnboardingState
 } from '../../../shared/onboarding/onboarding-state-types'
-import type { NotificationSettings } from '../../../shared/notifications/notification-settings-types'
+import {
+  normalizeMutedNotificationProjectKeys,
+  type NotificationSettings
+} from '../../../shared/notifications/notification-settings-types'
 import type { PersistedState } from '../../../shared/orca-profiles/persisted-state-types'
 import { getDefaultNotificationSettings } from '../../../shared/notifications/notification-settings-defaults'
 import { normalizeVisibleExecutionHostIds } from '../../../shared/execution-host/execution-host'
@@ -66,6 +69,9 @@ export function normalizeNotificationSettings(value: unknown): NotificationSetti
     mutedNotificationSourceIds: normalizeMutedNotificationSourceIds(
       candidate.mutedNotificationSourceIds
     ),
+    mutedNotificationProjectKeys: normalizeMutedNotificationProjectKeys(
+      candidate.mutedNotificationProjectKeys
+    ),
     notifyHiddenWorkspaces: booleanOr(
       candidate.notifyHiddenWorkspaces,
       defaults.notifyHiddenWorkspaces
@@ -112,9 +118,11 @@ export function persistedNotificationSettingsRepaired(
   const raw = value as Record<string, unknown>
   return Object.entries(normalized).some(
     ([key, normalizedValue]) =>
-      // Missing opt-ins read as off without an upgrade-time profile save.
+      // Missing opt-ins already read as off/empty without an upgrade-time profile save.
       !(
-        (key === 'dockUnreadBadge' || key === 'notifyActiveWorkerComplete') &&
+        (key === 'dockUnreadBadge' ||
+          key === 'notifyActiveWorkerComplete' ||
+          key === 'mutedNotificationProjectKeys') &&
         raw[key] === undefined
       ) && !sameNotificationSettingValue(raw[key], normalizedValue)
   )

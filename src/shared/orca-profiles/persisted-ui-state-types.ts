@@ -41,6 +41,7 @@ import type { PersistedAutomationHostFilter } from '../automations/ownership/aut
 import type { PendingRuntimeRepoRemoval } from '../remote-runtime/host-catalog/pending-runtime-repo-removal'
 import type { BotFolderMirror } from '../bots/bot-folder-mirror'
 import type { BotSidebarView } from '../bots/bot-sidebar-view'
+import type { ProjectGroupMembershipOverride } from '../project/groups/project-group-membership-overrides'
 
 export type PersistedUIState = {
   gitGraphFiltersByWorktree?: Record<string, GitHistoryRefs>
@@ -85,6 +86,8 @@ export type PersistedUIState = {
   automationHostFilter?: PersistedAutomationHostFilter
   /** Desktop-owned all-host repo order; host-qualified identities keep a manual cross-host interleaving while each host owns its local permutation. */
   manualRepoOrder?: ManualRepoOrderEntry[]
+  /** Client-local project group memberships for projects whose host cannot store the group (cross-host groups). */
+  projectGroupMembershipOverrides?: ProjectGroupMembershipOverride[]
   /** Deprecated legacy positive-form setting. Ignored on hydration. */
   showSleepingWorkspaces?: boolean
   /** Deprecated legacy name used by a short-lived build. Ignored on hydration. */
@@ -97,6 +100,10 @@ export type PersistedUIState = {
   hideCliCreatedWorkspaces?: boolean
   /** Hide workspaces sitting on a detached HEAD; folder workspaces (no head at all) are unaffected. */
   hideDetachedHeadWorkspaces?: boolean
+  /** Hide workspaces whose board status is in hiddenWorkspaceStatusIds. */
+  hideWorkspacesByStatus?: boolean
+  /** The statuses "Hide by status" hides; absent means Done. */
+  hiddenWorkspaceStatusIds?: string[]
   /** Hide workspaces with known provenance from another paired device or the host UI. */
   hideWorkspacesFromOtherDevices?: boolean
   /** Hide workspaces, folder workspaces, and projects owned by another desktop window. */

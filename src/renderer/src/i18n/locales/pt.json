@@ -4944,8 +4944,6 @@
           "wslMappedDriveBoundaryDescription": "{{drive}} é mapeado para {{distro}} por meio de um compartilhamento de rede. O Git deste projeto é executado em {{gitDistro}} por /mnt/{{letter}}, o que é lento e falha se essa unidade não estiver montada lá.",
           "wslMappedDriveBoundaryNoHost": "Adicione-o a partir de \\\\wsl.localhost\\{{distro}} para executar o Git em seu próprio caminho.",
           "moveProjectFailed": "Não foi possível mover o projeto",
-          "moveToGroupOtherHost": "Não foi possível mover o projeto para o grupo",
-          "moveToGroupOtherHostDesc": "O computador em que este projeto é executado não tem este grupo. Um projeto só pode entrar em grupos salvos no seu próprio computador.",
           "pendingRemovalRefused": "O servidor manteve um projeto que você removeu enquanto ele estava offline",
           "removeProjectHostUnreachable": "O servidor dele está inacessível. Remova-o deste desktop agora, e o Orca o removerá do servidor quando ele se reconectar.",
           "removeProjectLocallyNow": "Remover deste desktop agora",
@@ -15896,7 +15894,9 @@
           "keepDefaultBranchAria": "Manter a branch padrão visível ao ocultar espaços de trabalho em suspensão",
           "otherClients": "Ocultar espaços de trabalho de outros clientes",
           "otherClientsAria": "Ocultar espaços de trabalho criados por outros clientes Orca em servidores remotos compartilhados",
-          "poppedOut": "Ocultar espaços de trabalho em janelas separadas"
+          "poppedOut": "Ocultar espaços de trabalho em janelas separadas",
+          "hideByStatus": "Ocultar por status",
+          "hideStatusAria": "Ocultar espaços de trabalho em {{status}}"
         },
         "PreservedBranchBatchReviewDialog": {
           "38c947f7c5": "Selecionar todas",

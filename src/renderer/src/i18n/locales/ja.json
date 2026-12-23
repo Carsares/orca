@@ -2781,8 +2781,6 @@
           "wslMappedDriveBoundaryDescription": "{{drive}} はネットワーク共有経由で {{distro}} に割り当てられています。このプロジェクトの Git は {{gitDistro}} 内で /mnt/{{letter}} 経由で実行されるため動作が遅く、そのドライブがそこにマウントされていない場合は失敗します。",
           "wslMappedDriveBoundaryNoHost": "Git を本来のパスで実行するには、代わりに \\\\wsl.localhost\\{{distro}} から追加してください。",
           "moveProjectFailed": "プロジェクトを移動できませんでした",
-          "moveToGroupOtherHost": "プロジェクトをグループに移動できませんでした",
-          "moveToGroupOtherHostDesc": "このプロジェクトを実行しているコンピューターにはこのグループがありません。プロジェクトは同じコンピューターに保存されたグループにのみ参加できます。",
           "pendingRemovalRefused": "オフライン中に削除したプロジェクトがサーバーに残っています",
           "removeProjectHostUnreachable": "サーバーに接続できません。今すぐこのデスクトップから削除すると、再接続時に Orca がサーバーからも削除します。",
           "removeProjectLocallyNow": "今すぐこのデスクトップから削除",
@@ -8268,7 +8266,9 @@
           "keepDefaultBranchAria": "スリープ中のワークスペースを非表示にしてもデフォルトのブランチは表示したままにする",
           "otherClients": "他のクライアントのワークスペースを非表示にする",
           "otherClientsAria": "共有リモートサーバー上の他の Orca クライアントから作成されたワークスペースを非表示にする",
-          "poppedOut": "別ウィンドウのワークスペースを非表示にする"
+          "poppedOut": "別ウィンドウのワークスペースを非表示にする",
+          "hideByStatus": "ステータスで非表示",
+          "hideStatusAria": "{{status}} のワークスペースを非表示"
         },
         "SidebarWorkspaceOptionsMenu": {
           "95c9754653": "Agent アクティビティのレイアウト",

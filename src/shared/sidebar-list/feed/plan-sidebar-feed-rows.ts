@@ -10,7 +10,10 @@ import type { ProjectSectionModel } from '../sections/project-section-grouping'
 import type { Repo } from '../../repository/repo-types'
 import type { ProjectOrderBy } from '../../ui-chrome/ui-chrome-types'
 import { isWorkspaceOwnedBySomeoneElse } from '../../workspace-view/workspace-creator-visibility'
-import type { WorkspaceRowFilters } from '../../workspace-view/workspace-row-filters'
+import {
+  getWorkspaceStatusOnHost,
+  type WorkspaceRowFilters
+} from '../../workspace-view/workspace-row-filters'
 import type { WorkspaceSortBy as SortBy } from '../../workspace-view/workspace-row-sort'
 import { getWorktreeHostIdentity } from '../../worktree/host-qualified-identity'
 import {
@@ -22,6 +25,7 @@ import {
   buildFeedHostOptions,
   feedPairedDeviceIdsByEnvironment,
   feedWorktreeHostId,
+  indexFeedWorktreeRows,
   type SidebarFeedIndex
 } from './sidebar-feed-index'
 import type { WorkspaceStatusDefinition, Worktree } from '../../worktree/types'
@@ -109,29 +113,12 @@ export function planSidebarFeedRows(
   rankedIdentities: readonly string[],
   extras: SidebarFeedWindowExtras = {}
 ): SidebarFeedPlan {
-  const { repos, projectGroups } = catalog
+  const { repos } = catalog
   const { defaultHostId, groupBy } = view
   const { workspaces, worktrees: allWorktrees, folderWorkspaces, repoMap } = index
   const byIdentity = new Map(workspaces.map((entry) => [entry.identity, entry]))
-  const worktreeMap = new Map<string, Worktree>()
-  const ancestorByIdentity = new Map<string, Worktree>()
-  const worktreesByRepo: Record<string, Worktree[]> = {}
-  for (const worktree of allWorktrees) {
-    if (!worktreeMap.has(worktree.id)) {
-      worktreeMap.set(worktree.id, worktree)
-    }
-    if (!worktree.isArchived) {
-      ancestorByIdentity.set(getWorktreeHostIdentity(worktree), worktree)
-    }
-    const repoWorktrees = worktreesByRepo[worktree.repoId]
-    if (repoWorktrees) {
-      repoWorktrees.push(worktree)
-    } else {
-      worktreesByRepo[worktree.repoId] = [worktree]
-    }
-  }
+  const { worktreeMap, ancestorByIdentity, worktreesByRepo } = indexFeedWorktreeRows(allWorktrees)
   // Each row carries its own edge (sidebar-feed-worktrees.ts); an id-keyed map would keep one host's.
-  const lineageById = NO_LINEAGE_MAP
   const retained = new Set(domains.retention?.retainedIds)
   const rankByIdentity = new Map(rankedIdentities.map((identity, rank) => [identity, rank]))
   const factsOf = (worktree: Worktree) => byIdentity.get(getWorktreeHostIdentity(worktree))?.facts
@@ -189,6 +176,12 @@ export function planSidebarFeedRows(
       isCliCreated: (worktree) => factsOf(worktree)?.cliCreated === true,
       isDetachedHead: (worktree) => factsOf(worktree)?.detachedHead === true,
       isMainWorktree: (worktree) => worktree.isMainWorktree,
+      workspaceStatus: (worktree) =>
+        getWorkspaceStatusOnHost(
+          worktree,
+          feedWorktreeHostId(index, worktree, defaultHostId),
+          view.workspaceStatuses
+        ),
       isSleeping: (worktree) => {
         if (ownershipFilter.isWorktreeForeignOwned(worktree, resolveWorktreeHostId(worktree))) {
           return false
@@ -198,7 +191,7 @@ export function planSidebarFeedRows(
         return !retained.has(identity) && (!activity || isIdleWorkspaceActivity(activity))
       }
     },
-    worktreeLineageById: lineageById,
+    worktreeLineageById: NO_LINEAGE_MAP,
     lineageParentIdentities: index.lineageParentIdentities,
     isFolderProjectAnchor: hiddenProjects.isFolderProjectAnchor,
     filterRepoIds: effectiveFilters.filterRepoIds,
@@ -219,12 +212,14 @@ export function planSidebarFeedRows(
   const folderScope = resolveFeedFolderScope({
     projectWindowScope,
     folderWorkspaces,
-    projectGroups,
+    ...catalog,
     botListedWorktreeIdentities: extras.botListedWorktreeIdentities,
     visibleHostIdSet,
     defaultHostId,
     hideWorkspacesFromOtherDevices: view.filters.hideWorkspacesFromOtherDevices,
-    pairedDeviceIdsByEnvironment
+    pairedDeviceIdsByEnvironment,
+    statusFilters: effectiveFilters,
+    workspaceStatuses: view.workspaceStatuses
   })
   const visibleFolderWorkspaces = ownershipFilter.filterFolders(folderScope.visibleFolderWorkspaces)
   const { visibleProjectGroups } = folderScope
@@ -255,6 +250,7 @@ export function planSidebarFeedRows(
     worktrees: visibleWorktrees,
     repoMap,
     repos,
+    visibleRepos,
     repoOfWorktree: index.repoOf,
     prGroupOf: (worktree) =>
       prGroupOfReviewFact(domains.review.get(getWorktreeHostIdentity(worktree))),
@@ -262,7 +258,7 @@ export function planSidebarFeedRows(
     repoOrder: getLogicalRepoOrderRankById(repos.map((repo) => repo.id)),
     workspaceStatuses: view.workspaceStatuses,
     projectOrderBy: view.projectOrderBy,
-    lineageById,
+    lineageById: NO_LINEAGE_MAP,
     lineageParentIdentities: index.lineageParentIdentities,
     worktreeMap,
     nestLineage: true,
@@ -289,7 +285,7 @@ export function planSidebarFeedRows(
     visibleWorktrees,
     plan,
     worktreeMap,
-    lineageById,
+    lineageById: NO_LINEAGE_MAP,
     placeholderRepoIds,
     visibleProjectGroups,
     visibleFolderWorkspaces,

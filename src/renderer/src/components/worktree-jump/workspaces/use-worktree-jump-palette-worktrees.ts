@@ -4,7 +4,7 @@ import { filterWorkspaceRows } from '../../../../../shared/workspace-view/worksp
 import { buildDesktopWorkspaceRowFactReader } from '@/components/sidebar/worktree-list/listing/desktop-workspace-row-facts'
 import { sortWorktreesSmart } from '../../../../../shared/sidebar-list/sorting/smart-sort'
 import { buildWorktreeChecksReviewIndex } from '@/components/cmd-j/worktree-checks-review-index'
-import { getLiveAgentStatusByWorktreeId } from '@/lib/workspace/activity/worktree-activity-state'
+import { getWorktreeIdsWithLiveAgent } from '@/lib/workspace/activity/worktree-activity-state'
 import { orderEmptyQueryWorktrees } from '@/lib/workspace/search/palette/order-empty-query-worktrees'
 import {
   getWorktreePaletteSearchScope,
@@ -42,6 +42,8 @@ export function useWorktreeJumpPaletteWorktrees({
   hideAutomationGeneratedWorkspaces,
   hideCliCreatedWorkspaces,
   hideDetachedHeadWorkspaces,
+  workspaceStatusFilter,
+  statusColumns,
   hideWorkspacesFromOtherDevices,
   showSleepingWorkspaces,
   alwaysShowDefaultBranchWorkspace,
@@ -72,13 +74,10 @@ export function useWorktreeJumpPaletteWorktrees({
   const hasQuery = paletteSearchQuery.length > 0
   const isLoading = repos.length > 0 && Object.keys(worktreesByRepo).length === 0
   const worktreeIdsWithLiveAgent = useMemo(
-    () =>
-      new Set(
-        // The palette recomputes this snapshot when status inputs change; the
-        // clock intentionally reflects the render that performs that snapshot.
-        // oxlint-disable-next-line react/purity
-        getLiveAgentStatusByWorktreeId(agentStatusByPaneKey, tabsByWorktree, Date.now()).keys()
-      ),
+    // The palette recomputes this snapshot when status inputs change; the
+    // clock intentionally reflects the render that performs that snapshot.
+    // oxlint-disable-next-line react/purity
+    () => getWorktreeIdsWithLiveAgent(agentStatusByPaneKey, tabsByWorktree, Date.now()),
     [agentStatusByPaneKey, tabsByWorktree]
   )
   const pairedDeviceIdsByEnvironment = useMemo(
@@ -109,6 +108,7 @@ export function useWorktreeJumpPaletteWorktrees({
         hideCliCreatedWorkspaces,
         hideDetachedHeadWorkspaces,
         hideWorkspacesFromOtherDevices,
+        ...workspaceStatusFilter,
         filterRepoIds: [],
         visibleHostIds: null
       },
@@ -121,7 +121,8 @@ export function useWorktreeJumpPaletteWorktrees({
         ptyIdsByTabId,
         browserTabsByWorktree,
         worktreeIdsWithLiveAgent,
-        worktreeIdsWithStructuredChat
+        worktreeIdsWithStructuredChat,
+        statusColumns
       })
     )
     return filterPredicate ? visible.filter(filterPredicate.matchesWorktree) : visible
@@ -135,6 +136,8 @@ export function useWorktreeJumpPaletteWorktrees({
     hideDefaultBranchWorkspace,
     hideDetachedHeadWorkspaces,
     hideWorkspacesFromOtherDevices,
+    workspaceStatusFilter,
+    statusColumns,
     pairedDeviceIdsByEnvironment,
     ptyIdsByTabId,
     repoMap,

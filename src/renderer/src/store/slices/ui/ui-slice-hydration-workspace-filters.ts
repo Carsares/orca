@@ -1,3 +1,4 @@
+import { normalizeProjectGroupMembershipOverrides } from '../../../../../shared/project/groups/project-group-membership-overrides'
 import type { PersistedUIState } from '../../../../../shared/orca-profiles/persisted-ui-state-types'
 import type { AppState } from '../../types'
 import type { ManualRepoOrderEntry } from '../../../../../shared/ui-chrome/ui-chrome-types'
@@ -16,7 +17,8 @@ import {
 import { preserveStringArrayIdentity } from './ui-slice-hydration-array-identity'
 import {
   normalizeHydratedVisibleWorkspaceHostIds,
-  sanitizePerWorktreePreferences
+  sanitizePerWorktreePreferences,
+  sanitizeWorkspaceKindAndStatusFilters
 } from './ui-slice-hydration-sanitizers'
 
 export function hydrateWorkspaceFilters(
@@ -42,12 +44,12 @@ export function hydrateWorkspaceFilters(
     // Why: a malformed or legacy filter value must degrade to All hosts, never throw during hydration.
     automationHostFilter: parsePersistedAutomationHostFilter(ui.automationHostFilter),
     manualRepoOrder,
+    projectGroupMembershipOverrides: normalizeProjectGroupMembershipOverrides(
+      ui.projectGroupMembershipOverrides
+    ),
     // Why: apply the desktop-owned overlay immediately since UI state can arrive after a catalog or from another client.
     repos: orderedRepos,
-    hideDefaultBranchWorkspace: ui.hideDefaultBranchWorkspace ?? false,
-    hideAutomationGeneratedWorkspaces: ui.hideAutomationGeneratedWorkspaces === true,
-    hideCliCreatedWorkspaces: ui.hideCliCreatedWorkspaces === true,
-    hideDetachedHeadWorkspaces: ui.hideDetachedHeadWorkspaces === true,
+    ...sanitizeWorkspaceKindAndStatusFilters(ui),
     hideWorkspacesFromOtherDevices: ui.hideWorkspacesFromOtherDevices === true,
     hidePoppedOutWorkspaces: ui.hidePoppedOutWorkspaces === true,
     // Why !== false: profiles written before #8873 have no key, and they are

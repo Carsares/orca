@@ -33,6 +33,7 @@ import type { UISliceCore } from './ui-slice-contract-core'
 import type { BotSidebarView } from '../../../../../shared/bots/bot-sidebar-view'
 import type { BotChatFold } from '../../../../../shared/bots/bot-chat-tree'
 import type { BotItemActivityMark } from '../../../../../shared/bots/bot-item-activity-marks'
+import type { ProjectGroupMembershipOverride } from '../../../../../shared/project/groups/project-group-membership-overrides'
 
 export type UISlicePreferences = {
   gitGraphFiltersByWorktree?: PersistedUIState['gitGraphFiltersByWorktree']
@@ -59,6 +60,7 @@ export type UISlicePreferences = {
   automationHostFilter: AutomationHostFilter
   setAutomationHostFilter: (filter: AutomationHostFilter) => void
   manualRepoOrder: ManualRepoOrderEntry[]
+  projectGroupMembershipOverrides: ProjectGroupMembershipOverride[]
   hideDefaultBranchWorkspace: boolean
   setHideDefaultBranchWorkspace: (v: boolean) => void
   hideAutomationGeneratedWorkspaces: boolean
@@ -86,6 +88,11 @@ export type UISlicePreferences = {
   addActivityMarkSeed: (key: string) => void
   hideDetachedHeadWorkspaces: boolean
   setHideDetachedHeadWorkspaces: (v: boolean) => void
+  hideWorkspacesByStatus: boolean
+  setHideWorkspacesByStatus: (v: boolean) => void
+  /** The statuses "Hide by status" hides. */
+  hiddenWorkspaceStatusIds: readonly string[]
+  setHiddenWorkspaceStatusIds: (ids: readonly string[]) => void
   hideWorkspacesFromOtherDevices: boolean
   setHideWorkspacesFromOtherDevices: (v: boolean) => void
   hidePoppedOutWorkspaces: boolean
