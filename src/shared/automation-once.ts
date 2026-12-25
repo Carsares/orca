@@ -52,9 +52,13 @@ function isRetryableStartFailure(
 
 /** Whether an existing run on a run-once wait never claimed its run and must not dedupe a retry. */
 export function onceRunAllowsRetryRow(
-  run: Pick<AutomationRun, 'status' | 'retryableStartFailure'>
+  run: Pick<AutomationRun, 'status' | 'trigger' | 'retryableStartFailure'>
 ): boolean {
-  return run.status === 'skipped_unavailable' || isRetryableStartFailure(run)
+  return (
+    run.status === 'skipped_unavailable' ||
+    (run.trigger === 'scheduled' && run.status === 'skipped_precheck') ||
+    isRetryableStartFailure(run)
+  )
 }
 
 /** A refused, missed, or transiently failed-before-start occurrence never starts the agent, so it doesn't spend the one run. */

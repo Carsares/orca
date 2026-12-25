@@ -18,6 +18,7 @@ import {
 import {
   createAutomationRun,
   snapshotAutomationRunWorkspaceDisplayName,
+  updateAutomationRun,
   type AutomationRunOperations
 } from './automation-run-operations'
 
@@ -74,13 +75,35 @@ const makeLegacyRun = (overrides: Partial<AutomationRun> & { id: string }): Auto
   ...overrides
 })
 
-it('keeps a scheduled run distinct from a Run Now row at the same timestamp', () => {
-  const operations: AutomationRunOperations = {
+function runOperations(): AutomationRunOperations {
+  return {
     state: getDefaultPersistedState('/home/test'),
     flush: () => {},
     recordManualRun: () => {},
     getWorkspaceDisplayName: () => null
   }
+}
+
+it('retries a skipped one-time precheck at the same deadline and deduplicates the pending retry', () => {
+  const operations = runOperations()
+  const wait = {
+    ...automation,
+    createdAt: slot - 60_000,
+    once: { by: slot },
+    precheck: { command: 'check', timeoutSeconds: 5 }
+  }
+  const first = createAutomationRun(operations, wait, slot)
+  updateAutomationRun(operations, { runId: first.id, status: 'skipped_precheck' })
+
+  const retry = createAutomationRun(operations, wait, slot)
+  expect(retry).toMatchObject({ status: 'pending', runNumber: 2 })
+  expect(createAutomationRun(operations, wait, slot).id).toBe(retry.id)
+  updateAutomationRun(operations, { runId: retry.id, status: 'completed' })
+  expect(createAutomationRun(operations, wait, slot).id).toBe(retry.id)
+})
+
+it('keeps a scheduled run distinct from a Run Now row at the same timestamp', () => {
+  const operations = runOperations()
 
   const manual = createAutomationRun(operations, automation, slot, 'manual')
   const scheduled = createAutomationRun(operations, automation, slot, 'scheduled')
