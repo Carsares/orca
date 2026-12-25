@@ -31,6 +31,7 @@ work=$(mktemp -d "$HOME/orca-build.XXXXXXXX")
 - 输出参数必须是仓库外尚不存在的绝对路径（父目录须已存在）；构建前请移走 `dist/` 下已有 ZIP。
 - `full.sh` 自动清理 `ORCA_*` / `CSC_*` / `APPLE_*` / `GH_TOKEN` / `GITHUB_TOKEN`，设置 **`ORCA_PERSONAL_MAC=1`**、`ORCA_BACKGROUND_LAUNCH=1` 与 `CSC_IDENTITY_AUTO_DISCOVERY=false`，通过 `getLocalBuildIdentity()` 按根目录 `package.json` 版本号与当前提交生成 `<version>-local.<ts>.<commit12>` 版本号。
 - 依次安装桌面依赖与 `mobile/` 锁定依赖、准备 `node-gyp` 头文件、固定 Node 运行时（`darwin-arm64`）与 Electron 原生模块，再执行 `pnpm run build:mac zip --arm64 --publish never -c.mac.identity=- -c.mac.notarize=false`（内部包含 `build:wsl-guest`、`build:cli`、`build:mobile-web`、`orca-process-query` 与全部原生助手）。
+- 在 `ORCA_PERSONAL_MAC=1` 下，全部 macOS Swift 原生助手（`Orca Computer Use.app`、`Orca Menu Bar.app` 及通知/键位/内存/套接字 CLI 助手）均以单架构 `arm64` 直接调用 `swiftc` 编译，不依赖通用的 `x86_64` Swift 兼容库或 SwiftPM 清单链接。
 - 打包完成后自动解压 ZIP，执行 `lipo` 架构检查、`codesign --verify --deep --strict`、`Signature=adhoc` 检查，并调用 `verify.cjs` 核验：
   - `app-update.yml` 指向本仓库个人更新源及隔离缓存目录 `orca-personal-updater`；
   - `orca-local-build.json` 与 `app.asar` 内 `package.json`（`name: "orca-personal"`、`orcaPersonalMac: true`）及 `Info.plist` `ElectronAsarIntegrity` 头哈希一致；

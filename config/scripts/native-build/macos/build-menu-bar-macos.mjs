@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { buildSwiftCliHelper } from './swift-cli-helper-macos.mjs'
+import { isDirectInvocation } from '../../tool-invocation/script-entry-detection.mjs'
+import { buildSwiftCliHelper, isMacSingleArchBuild } from './swift-cli-helper-macos.mjs'
 
 export function menuBarBuildIdentity(repoRoot) {
   const hash = createHash('sha256')
@@ -45,7 +46,8 @@ export function buildMenuBarApp({
     nativeDir: 'menu-bar-macos',
     executable: 'orca-menu-bar',
     minimumMacOSVersion: '13.4',
-    argv: [...(singleArch ? ['--single-arch'] : []), '--output', executable]
+    singleArch,
+    argv: ['--output', executable]
   })
   mkdirSync(path.join(appPath, 'Contents'), { recursive: true })
   const escape = (value) =>
@@ -71,6 +73,8 @@ export function buildMenuBarApp({
   )
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
-  buildMenuBarApp()
+if (isDirectInvocation(import.meta.url, process.argv[1])) {
+  buildMenuBarApp({
+    singleArch: isMacSingleArchBuild({ argv: process.argv.slice(2), env: process.env })
+  })
 }

@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { resolveMacNativeBuildTriples } from './swift-cli-helper-macos.mjs'
 
 const repoRoot = path.resolve(import.meta.dirname, '../../../..')
 const sourcePath = path.join(repoRoot, 'native', 'notification-status-macos', 'main.swift')
@@ -23,18 +24,19 @@ if (process.platform !== 'darwin') {
 const args = process.argv.slice(2)
 const bundleId = readArg('--bundle-id') ?? 'com.stablyai.orca'
 const outputPath = readArg('--output') ?? defaultOutputPath
-// Why: dev launches only need the host architecture; release builds ship a
+// Why: dev and opt-in single-arch launches only need the host architecture; release builds ship a
 // universal binary matching the app's x64 + arm64 targets.
-const singleArch = args.includes('--single-arch')
+const triples = resolveMacNativeBuildTriples({
+  argv: args,
+  env: process.env,
+  arch: process.arch
+})
 
 const workDir = path.join(tmpdir(), `orca-notification-status-${process.pid}`)
 mkdirSync(workDir, { recursive: true })
 try {
   const plistPath = path.join(workDir, 'Info.plist')
   writeFileSync(plistPath, embeddedInfoPlist(bundleId), 'utf8')
-  const triples = singleArch
-    ? [process.arch === 'arm64' ? 'arm64-apple-macosx' : 'x86_64-apple-macosx']
-    : ['arm64-apple-macosx', 'x86_64-apple-macosx']
   const builtBinaries = triples.map((triple) => {
     const output = path.join(workDir, `orca-notification-status-${triple}`)
     execFileSync(

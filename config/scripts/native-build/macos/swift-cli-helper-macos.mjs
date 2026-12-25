@@ -5,8 +5,36 @@ import path from 'node:path'
 
 const repoRoot = path.resolve(import.meta.dirname, '../../../..')
 
-/** Builds a single-file Swift CLI helper from native/<nativeDir>/main.swift (universal unless --single-arch). */
-export function buildSwiftCliHelper({ nativeDir, executable, argv, minimumMacOSVersion = '11.0' }) {
+export function isMacSingleArchBuild({ argv = [], env = process.env, singleArch } = {}) {
+  if (typeof singleArch === 'boolean') {
+    return singleArch
+  }
+  return (
+    argv.includes('--single-arch') ||
+    env.ORCA_PERSONAL_MAC === '1' ||
+    env.ORCA_MAC_SINGLE_ARCH === '1'
+  )
+}
+
+export function resolveMacNativeBuildTriples({
+  argv = [],
+  env = process.env,
+  arch = process.arch,
+  singleArch
+} = {}) {
+  return isMacSingleArchBuild({ argv, env, singleArch })
+    ? [arch === 'arm64' ? 'arm64-apple-macosx' : 'x86_64-apple-macosx']
+    : ['arm64-apple-macosx', 'x86_64-apple-macosx']
+}
+
+/** Builds a single-file Swift CLI helper from native/<nativeDir>/main.swift (universal unless single-arch opt-in). */
+export function buildSwiftCliHelper({
+  nativeDir,
+  executable,
+  argv = [],
+  minimumMacOSVersion = '11.0',
+  singleArch
+}) {
   if (process.platform !== 'darwin') {
     return
   }
@@ -14,9 +42,14 @@ export function buildSwiftCliHelper({ nativeDir, executable, argv, minimumMacOSV
   const outputPath =
     readArg(argv, '--output') ??
     path.join(repoRoot, 'native', nativeDir, '.build', 'release', executable)
-  const triples = argv.includes('--single-arch')
-    ? [process.arch === 'arm64' ? 'arm64-apple-macosx' : 'x86_64-apple-macosx']
-    : ['arm64-apple-macosx', 'x86_64-apple-macosx']
+  const resolvedSingleArch =
+    singleArch === undefined ? isMacSingleArchBuild({ argv, env: process.env }) : singleArch
+  const triples = resolveMacNativeBuildTriples({
+    argv,
+    env: process.env,
+    arch: process.arch,
+    singleArch: resolvedSingleArch
+  })
   const workDir = mkdtempSync(path.join(tmpdir(), `${executable}-`))
   try {
     const builtBinaries = triples.map((triple) => {
@@ -57,7 +90,8 @@ export function buildDevSwiftCliHelpers(macOsDir) {
       buildSwiftCliHelper({
         nativeDir,
         executable,
-        argv: ['--single-arch', '--output', path.join(macOsDir, executable)]
+        singleArch: true,
+        argv: ['--output', path.join(macOsDir, executable)]
       })
     } catch (error) {
       console.warn(

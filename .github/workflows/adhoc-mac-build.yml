@@ -103,6 +103,11 @@ jobs:
           lipo "$app/Contents/MacOS/orca-process-query" -verify_arch arm64
           lipo "$app/Contents/Helpers/Orca Agents.app/Contents/MacOS/orca-process-query" -verify_arch arm64
           lipo "$resources/node_modules/node-pty/build/Release/pty.node" -verify_arch arm64
+          lipo "$resources/Orca Computer Use.app/Contents/MacOS/orca-computer-use-macos" -verify_arch arm64
+          lipo "$resources/Orca Menu Bar.app/Contents/MacOS/orca-menu-bar" -verify_arch arm64
+          for helper in orca-notification-status orca-keyboard-layout orca-process-footprint orca-socket-owner; do
+            lipo "$app/Contents/MacOS/$helper" -verify_arch arm64
+          done
           if [[ -n "$REQUIRE_BUN_AOT" || -e "$resources/runtime/bun-aot/orca-runtime" ]]; then
             bun_aot="$resources/runtime/bun-aot/orca-runtime"
             lipo "$bun_aot" -verify_arch arm64
