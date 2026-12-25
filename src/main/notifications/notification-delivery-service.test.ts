@@ -33,13 +33,20 @@ const view = {
 }
 
 // #55144: the user's view read already covers the prompt raised in the active workspace.
-function viewedPromptDelivery(suppressWhenFocused: boolean) {
+function viewedPromptDelivery(
+  suppressWhenFocused: boolean,
+  mutedNotificationProjectKeys: string[] = []
+) {
   const announced = createAnnouncedNotificationRegistry()
   announced.take('chat:s1', view)
   const deliverNative = vi.fn(() => ({ delivered: true }) as const)
   const dispatchMobileNotification = vi.fn()
   const service = createNotificationDeliveryService({
-    readNotificationSettings: () => ({ ...getDefaultNotificationSettings(), suppressWhenFocused }),
+    readNotificationSettings: () => ({
+      ...getDefaultNotificationSettings(),
+      suppressWhenFocused,
+      mutedNotificationProjectKeys
+    }),
     findActiveWindow: () => null,
     isWindowVisible: () => true,
     isAppFocused: () => true,
@@ -91,4 +98,32 @@ it('keeps no banner for a prompt answered before its dispatch arrived', () => {
   expect(service.dispatch(request)).toEqual({ delivered: false, reason: 'already-read' })
   expect(deliverNative).not.toHaveBeenCalled()
   expect(announced.hasAnnouncement(request)).toBe(false)
+})
+
+it('mutes a project on this desktop before any other desktop gate, and leaves phones and other projects alone', () => {
+  const { service, deliverNative, dispatchMobileNotification } = viewedPromptDelivery(false, [
+    'runtime:alpha\0app'
+  ])
+  const base = { source: 'agent-task-complete' as const, worktreeId: 'app::/app' }
+  const muted = {
+    ...base,
+    executionHost: 'runtime:alpha' as const,
+    notificationProjectKey: 'runtime:alpha\0app'
+  }
+  expect(service.dispatch(muted)).toEqual({ delivered: false, reason: 'project-muted' })
+  // A muted alert spends no desktop cooldown, so a repeat is still muted, not collapsed.
+  expect(service.dispatch(muted)).toEqual({ delivered: false, reason: 'project-muted' })
+  expect(deliverNative).not.toHaveBeenCalled()
+  expect(dispatchMobileNotification).toHaveBeenCalledOnce()
+  expect(
+    service.dispatch({
+      ...base,
+      executionHost: 'runtime:beta',
+      notificationProjectKey: 'runtime:beta\0app'
+    })
+  ).toEqual({ delivered: true })
+  expect(
+    service.dispatch({ source: 'agent-task-complete', worktreeId: 'global::/notice' })
+  ).toEqual({ delivered: true })
+  expect(deliverNative).toHaveBeenCalledTimes(2)
 })
