@@ -17,6 +17,7 @@ import { getInitialCodexRateLimitTarget } from '../../rate-limits/providers/code
 import { getInitialClaudeRateLimitTarget } from '../../rate-limits/providers/claude/claude-rate-limit-target'
 import { resolveKimiHome } from '../../kimi/kimi-runtime-home'
 import { resolveLocalAccountUsageTarget } from '../../../shared/agent-accounts/local-account-runtime'
+import { resolveUsageCommand } from './resolve-usage-command'
 import { resolveCodexRateLimitHomeUnlessStopped } from '../../rate-limits/providers/codex/codex-rate-limit-wsl-home-gate'
 import { createAccountRuntimeTargetSettingsSync } from '../../rate-limits/service/account-runtime-target-sync'
 import { resolveInactiveCodexAccounts } from '../../rate-limits/inactive-codex-accounts'
@@ -28,13 +29,10 @@ import { AGY_HOST_SELECTION } from '../../antigravity/agy-account-selection'
 import { onAntigravityChatAuthChanged } from '../../antigravity/antigravity-chat-route'
 import { AntigravityChatAuthConfigSchema } from '../../../shared/agent-accounts/antigravity/antigravity-chat-auth-config'
 import { createAntigravityAccountUsageRecorder } from '../../rate-limits/providers/antigravity/antigravity-account-usage'
-import {
-  installStatusBarUsagePolicySync,
-  type ProviderAccountStatusBarVisibilitySource
-} from './status-bar-usage-policy-sync'
+import * as policy from './status-bar-usage-policy-sync'
 import { providerLiveUsageAccounts } from './provider-live-usage-accounts'
 
-export { installStatusBarUsagePolicySync, type ProviderAccountStatusBarVisibilitySource }
+export * from './status-bar-usage-policy-sync'
 
 export type ProviderAccountServices = {
   rateLimits: RateLimitService
@@ -49,7 +47,7 @@ export function createProviderAccountServices(
   options: {
     codexAccountLifecycle?: ConstructorParameters<typeof CodexAccountService>[3]
     setClaudeStatusLineListener: (listener: (event: ClaudeStatusLineRateLimits) => void) => void
-    statusBarVisibility?: ProviderAccountStatusBarVisibilitySource
+    statusBarVisibility?: policy.ProviderAccountStatusBarVisibilitySource
     readingsFilePath?: string
   }
 ): ProviderAccountServices {
@@ -148,6 +146,7 @@ export function createProviderAccountServices(
   rateLimits.setCodexHomePathResolver((target) =>
     resolveCodexRateLimitHomeUnlessStopped(codexRuntimeHome, target)
   )
+  rateLimits.setCodexHostCommandResolver((signal) => resolveUsageCommand(store, signal))
   rateLimits.setCodexFetchTarget(getInitialCodexRateLimitTarget(store.getSettings()))
   // Read credentials where Kimi’s CLI refreshes its token, including WSL (#12370).
   rateLimits.setKimiHomeResolver(() =>
@@ -289,7 +288,7 @@ export function createProviderAccountServices(
   })
   rateLimits.setGeminiCliOAuthEnabledResolver(() => store.getSettings().geminiCliOAuthEnabled)
   rateLimits.setClaudeOAuthUsageEnabledResolver(() => store.getSettings().claudeOAuthUsageEnabled)
-  installStatusBarUsagePolicySync(store, rateLimits, options.statusBarVisibility)
+  policy.installStatusBarUsagePolicySync(store, rateLimits, options.statusBarVisibility)
   rateLimits.setNetworkProxySettingsResolver(() => store.getSettings())
   rateLimits.setInactiveClaudeAccountsResolver(() => {
     const settings = store.getSettings()
