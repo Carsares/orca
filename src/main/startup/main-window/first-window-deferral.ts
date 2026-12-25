@@ -33,6 +33,7 @@ function enqueueDeferredTask(task: () => void): void {
 // Shared by every caller so a window carries one listener, however many tasks are waiting for it.
 const waitingForWindow = new Set<() => void>()
 let watching = false
+let firstWindowShown = false
 
 function releaseWaitingTasks(): void {
   watching = false
@@ -45,13 +46,18 @@ function releaseWaitingTasks(): void {
 
 function watchFirstWindow(window: BrowserWindow): void {
   const onShown = (): void => {
+    firstWindowShown = true
     window.removeListener('closed', onClosed)
     releaseWaitingTasks()
   }
   // A window closed before its first paint leaves the tasks to the next one.
   const onClosed = (): void => {
     window.removeListener('ready-to-show', onShown)
-    waitForAppWindow()
+    if (waitingForWindow.size > 0) {
+      waitForAppWindow()
+    } else {
+      watching = false
+    }
   }
   window.once('ready-to-show', onShown)
   window.once('closed', onClosed)
@@ -61,7 +67,11 @@ function waitForAppWindow(): void {
   app.once('browser-window-created', (_event: Electron.Event, window: BrowserWindow) => {
     // A hidden helper (such as a launch cookie restore's) is not the first app window.
     if (isHiddenHelperContents(window.webContents)) {
-      waitForAppWindow()
+      if (waitingForWindow.size > 0) {
+        waitForAppWindow()
+      } else {
+        watching = false
+      }
       return
     }
     watchFirstWindow(window)
@@ -70,6 +80,10 @@ function waitForAppWindow(): void {
 
 /** Defer noncritical disk/probe work until first paint; fallback handles headless serve and GPU failures that never emit ready-to-show. */
 export function runAfterFirstWindowShown(task: () => void, fallbackMs: number): void {
+  if (firstWindowShown) {
+    enqueueDeferredTask(task)
+    return
+  }
   const run = (): void => {
     clearTimeout(fallback)
     waitingForWindow.delete(run)

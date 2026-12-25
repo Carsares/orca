@@ -125,4 +125,65 @@ describe('runAfterFirstWindowShown', () => {
     await vi.advanceTimersByTimeAsync(60_000)
     expect(ran).toEqual(['early', 'late'])
   })
+
+  it('runs tasks scheduled after the first window showed in deferred turn order without waiting for another window', async () => {
+    const { runAfterFirstWindowShown } = await import('./first-window-deferral')
+    const ran: string[] = []
+    runAfterFirstWindowShown(() => ran.push('initial'), 60_000)
+
+    const window = openWindow()
+    window.emit('ready-to-show')
+    await vi.waitFor(() => expect(ran).toEqual(['initial']))
+
+    let turn = 0
+    let counting = true
+    const countTurns = (): void => {
+      turn += 1
+      if (counting) {
+        setImmediate(countTurns)
+      }
+    }
+    const laterRanAt: [string, number][] = []
+    setImmediate(countTurns)
+    runAfterFirstWindowShown(() => laterRanAt.push(['first-late', turn]), 60_000)
+    runAfterFirstWindowShown(() => laterRanAt.push(['second-late', turn]), 60_000)
+
+    expect(laterRanAt).toEqual([])
+    expect(electronApp.listenerCount('browser-window-created')).toBe(0)
+
+    await vi.waitFor(() => expect(laterRanAt).toHaveLength(2))
+    counting = false
+    expect(laterRanAt.map(([name]) => name)).toEqual(['first-late', 'second-late'])
+    expect(new Set(laterRanAt.map(([, at]) => at)).size).toBe(2)
+    expect(electronApp.listenerCount('browser-window-created')).toBe(0)
+  })
+
+  it('stops watching for new windows when a window closes after fallback timers drained waiting tasks', async () => {
+    const { runAfterFirstWindowShown } = await import('./first-window-deferral')
+    vi.useFakeTimers()
+    const ran: string[] = []
+    runAfterFirstWindowShown(() => ran.push('fallback'), 5)
+
+    const window = openWindow()
+    await vi.advanceTimersByTimeAsync(10)
+    expect(ran).toEqual(['fallback'])
+
+    window.emit('closed')
+    expect(window.listenerCount('ready-to-show')).toBe(0)
+    expect(electronApp.listenerCount('browser-window-created')).toBe(0)
+  })
+
+  it('stops watching for new windows when a hidden helper opens after fallback timers drained waiting tasks', async () => {
+    const { runAfterFirstWindowShown } = await import('./first-window-deferral')
+    vi.useFakeTimers()
+    const ran: string[] = []
+    runAfterFirstWindowShown(() => ran.push('fallback'), 5)
+
+    await vi.advanceTimersByTimeAsync(10)
+    expect(ran).toEqual(['fallback'])
+
+    const helper = openWindow({ hidden: true })
+    expect(helper.listenerCount('ready-to-show')).toBe(0)
+    expect(electronApp.listenerCount('browser-window-created')).toBe(0)
+  })
 })
