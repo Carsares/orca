@@ -19,6 +19,8 @@ import {
   getUsagePercentageDisplayEntry,
   USAGE_PERCENTAGE_DISPLAY_SETTING_ID
 } from './appearance-usage-percentage-search'
+import { getStatusBarShowBothQuotasEntry } from './appearance-status-bar-show-both-quotas-search'
+import { StatusBarShowBothQuotasSetting } from './StatusBarShowBothQuotasSetting'
 
 import { LeftSidebarAppearanceSetting } from './LeftSidebarAppearanceSetting'
 import { getStatusBarUsageFormatEntry } from './appearance-status-bar-usage-format-search'
@@ -69,6 +71,7 @@ export function AppearanceWindowSidebarSection({
   const setWorktreeCardMode = appStoreActions.setWorktreeCardMode
   const visibleStatusBarToggles = useAvailableStatusBarToggles(getStatusBarToggles())
   const usagePercentageDisplayEntry = getUsagePercentageDisplayEntry()
+  const statusBarShowBothQuotasEntry = getStatusBarShowBothQuotasEntry()
   const statusBarUsageFormatEntry = getStatusBarUsageFormatEntry()
   const statusBarUsageFormat = useAppStoreKey('statusBarUsageFormat')
   const setStatusBarUsageFormat = appStoreActions.setStatusBarUsageFormat
@@ -88,6 +91,7 @@ export function AppearanceWindowSidebarSection({
   })
   const statusBarControlMatches =
     matchesSettingsSearch(searchQuery, usagePercentageDisplayEntry) ||
+    matchesSettingsSearch(searchQuery, statusBarShowBothQuotasEntry) ||
     matchesSettingsSearch(searchQuery, statusBarUsageFormatEntry) ||
     visibleStatusBarToggles.some((toggle) =>
       matchesSettingsSearch(searchQuery, {
@@ -202,6 +206,8 @@ export function AppearanceWindowSidebarSection({
                 }
               />
             </SearchableSetting>
+
+            <StatusBarShowBothQuotasSetting />
 
             <SearchableSetting
               title={statusBarUsageFormatEntry.title}

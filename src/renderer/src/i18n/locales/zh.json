@@ -11902,7 +11902,11 @@
             },
             "deepseek": "deepseek",
             "mistralVibeUsage": "Mistral Vibe 用量",
-            "mistralVibeUsageDescription": "在状态栏中显示 Mistral Vibe 的每月预算。"
+            "mistralVibeUsageDescription": "在状态栏中显示 Mistral Vibe 的每月预算。",
+            "weekly": "每周",
+            "5h": "5 小时",
+            "statusBarShowBothQuotasTitle": "同时显示两项配额",
+            "statusBarShowBothQuotasDescription": "在紧凑视图中显示会话和每周用量百分比，不再只显示最紧张的配额。"
           }
         },
         "auto": {
