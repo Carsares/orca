@@ -14,6 +14,7 @@ import { CodexSubagentExecutions } from './codex-subagent-executions'
 import {
   CodexBackgroundCommandTracker,
   type CodexBackgroundCommandChange,
+  type CodexCommandLiveness,
   type CodexListedBackgroundTerminals
 } from './codex-background-command-tracker'
 import { CodexChildWorkEvidence } from './codex-child-work-evidence'
@@ -41,6 +42,14 @@ export function codexChildWorkSink(
 /** No answer leaves support unknown and permits a later retry. */
 export type CodexTerminalStopSupport = 'supported' | 'unsupported' | 'unknown'
 
+function agentTask(threadId: string, label: string | null | undefined): AgentSessionBackgroundTask {
+  return {
+    id: `codex-agent:${threadId}`,
+    kind: 'agent',
+    ...(label ? { description: boundSubagentLabel(label) } : {})
+  }
+}
+
 /** Projects the same child execution facts the durable roster consumes. */
 export class CodexBackgroundTaskTracker {
   private publishedFingerprint = '[]'
@@ -49,6 +58,8 @@ export class CodexBackgroundTaskTracker {
   private readonly commands: CodexBackgroundCommandTracker
   private readonly childWork: CodexChildWorkEvidence
   private terminalStops: CodexTerminalStopSupport | 'probing' = 'unknown'
+  /** The chat's own turns Codex reported started and not yet ended. */
+  private readonly rootTurns = new Set<string>()
 
   constructor(
     readonly primaryThreadId: string,
@@ -95,6 +106,32 @@ export class CodexBackgroundTaskTracker {
       turn: rootTurnRunning ? [[this.primaryThreadId], ...turns] : turns,
       command: this.commands.openKeys()
     }
+  }
+
+  /**
+   * Live commands Codex's background-terminal list can vouch for: one that outlived its turn, or
+   * any on a thread with no running turn. A command in a running turn may not be a terminal yet.
+   */
+  checkableCommands(): CodexCommandLiveness[] {
+    return this.commands.liveness().filter((command) => {
+      if (command.backgrounded) {
+        return true
+      }
+      return command.threadId === this.primaryThreadId
+        ? this.rootTurns.size === 0
+        : this.executions.find(command.threadId)?.execution?.state !== 'working'
+    })
+  }
+
+  /**
+   * Ends the commands a liveness check proved gone that are still checkable now (a turn may have
+   * started while the list was read). Callers must then publish child work.
+   */
+  endGoneCommands(keys: readonly string[]): { threadId: string; itemId: string }[] {
+    const checkable = new Map(this.checkableCommands().map((command) => [command.key, command]))
+    const gone = keys.flatMap((key) => checkable.get(key) ?? [])
+    this.retireCommands(this.commands.endGone(gone.map((command) => command.key)))
+    return gone.map(({ threadId, itemId }) => ({ threadId, itemId }))
   }
 
   backgroundProcesses(taskIds: readonly string[]): { threadId: string; processId: string }[] {
@@ -167,6 +204,9 @@ export class CodexBackgroundTaskTracker {
           ? [command]
           : [])
     ]
+    if (frame?.kind === 'turn' && frame.threadId === this.primaryThreadId) {
+      this.rootTurns[frame.state === 'working' ? 'add' : 'delete'](frame.turnId)
+    }
     observeCodexExecutionFrame(this.executions, frame, this.primaryThreadId)
     this.childWork.observe(event, frame, commands)
     // The journal may have dirtied this shared registry before admitting the frame.
@@ -204,7 +244,11 @@ export class CodexBackgroundTaskTracker {
     itemIds: readonly string[],
     listed: CodexListedBackgroundTerminals
   ): void {
-    const ended = this.commands.endUnlisted(threadId, itemIds, listed)
+    this.retireCommands(this.commands.endUnlisted(threadId, itemIds, listed))
+  }
+
+  /** Queues each ended command's removal, as a live exit does. */
+  private retireCommands(ended: readonly CodexBackgroundCommandChange[]): void {
     this.childWork.restateCommands(ended)
     if (this.updateProjection([], ended)) {
       this.refresh()
@@ -215,6 +259,7 @@ export class CodexBackgroundTaskTracker {
     this.childWork.clear(this.commands.clear(), processExit)
     this.executions.clear()
     this.projectedTasks.clear()
+    this.rootTurns.clear()
     return this.refresh()
   }
 
@@ -233,13 +278,8 @@ export class CodexBackgroundTaskTracker {
 
   private tasks(): AgentSessionBackgroundTask[] {
     const children = this.executions.workingChildren()
-    const agents: AgentSessionBackgroundTask[] = children.map((child) => ({
-      id: `codex-agent:${child.agentThreadId}`,
-      kind: 'agent',
-      ...(child.label ? { description: boundSubagentLabel(child.label) } : {})
-    }))
     return [
-      ...agents,
+      ...children.map(({ agentThreadId, label }) => agentTask(agentThreadId, label)),
       ...this.commands.tasks(new Set(children.map((child) => child.agentThreadId)), (threadId) =>
         this.executions.label(threadId)
       )
@@ -255,11 +295,7 @@ export class CodexBackgroundTaskTracker {
       const child = this.executions.find(threadId)
       const task =
         child?.registered && child.execution?.state === 'working'
-          ? {
-              id: `codex-agent:${threadId}`,
-              kind: 'agent' as const,
-              ...(child.label ? { description: boundSubagentLabel(child.label) } : {})
-            }
+          ? agentTask(threadId, child.label)
           : null
       changed = this.projectTask(`codex-agent:${threadId}`, task) || changed
       for (const command of this.commands.threadCommands(threadId)) {
