@@ -15,11 +15,7 @@ import { isReleasedChatReadable } from './maintenance/released-chat-readable'
 import { closeOrchestrationReader } from './reader-worker/orchestration-reader-client'
 import type { IncrementalConversion } from './maintenance/orchestration-db-incremental-conversion'
 import { HelperMailHandBack } from '../mailbox/notifications/helper-mail-hand-back'
-import type {
-  OrchestrationEnvironmentCallOptions,
-  OrchestrationWorkerServer
-} from '../federation/environment-transport'
-import type { RuntimeOrchestrationEnvelope } from '#shared/remote-runtime/rpc/runtime-rpc-envelope'
+import type { OrchestrationWorkerServer } from '../federation/environment-transport'
 import { RunCoordinatorBindRedrive } from '../mailbox/notifications/run-coordinator-bind-redrive'
 import { existsSync } from 'node:fs'
 import {
@@ -31,11 +27,12 @@ import { closeOrphanedTerminalApprovals } from '../workers/approvals/terminal-ap
 import { isHostShuttingDown } from '../../../startup/quit/host-shutdown-state'
 import { createRuntimeRestoredMailRedrive } from '../mailbox/notifications/restored-mail-redrive'
 import { ChatWorkerModelWait } from '../workers/turn-stops/chat-worker-model-wait'
+import { withWaitLimits } from '../workers/turn-stops/chat-worker-model-wait-report'
 import { OrcaRuntimeWithOrchestrationDatabaseBinding } from '../../workspaces/persisted-surfaces/orchestration-database-binding'
 
 export abstract class RuntimeOrchestrationDatabaseAccess extends OrcaRuntimeWithOrchestrationDatabaseBinding {
   protected readonly chatWorkerModelWait = new ChatWorkerModelWait({
-    ...this.workerTurnStopReportDeps,
+    ...withWaitLimits(this.workerTurnStopReportDeps, () => this.store?.getSettings?.()),
     getDb: () => this.getExistingOrchestrationDb(),
     isWaitingForQuestion: (dispatchId) => this.messageWaiters.hasQuestionAnswerWait(dispatchId)
   })
@@ -316,21 +313,9 @@ export abstract class RuntimeOrchestrationDatabaseAccess extends OrcaRuntimeWith
   }
 
   callOrchestrationWorkerServer(
-    selector: string,
-    method: string,
-    params: unknown,
-    timeoutMs?: number,
-    envelope?: RuntimeOrchestrationEnvelope,
-    internal?: OrchestrationEnvironmentCallOptions
+    ...args: Parameters<typeof this.orchestrationFederation.callWorkerServer>
   ): Promise<unknown> {
-    return this.orchestrationFederation.callWorkerServer(
-      selector,
-      method,
-      params,
-      timeoutMs,
-      envelope,
-      internal
-    )
+    return this.orchestrationFederation.callWorkerServer(...args)
   }
 
   async syncOrchestrationFederatedDispatch(dispatchId: string): Promise<void> {

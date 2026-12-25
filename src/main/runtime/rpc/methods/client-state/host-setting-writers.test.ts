@@ -45,6 +45,8 @@ const before = {
   agentSkillSharingEnabled: false,
   nestedWorkerMaxDepth: 4,
   orchestrationWorkerAutoReleaseEnabled: true,
+  orchestrationWorkerNoProgressMinutes: 10,
+  orchestrationWorkerToolQuietMinutes: 15,
   orchestrationCoordinatorApprovalsEnabled: false
 }
 const after = {
@@ -54,6 +56,8 @@ const after = {
   agentSkillSharingEnabled: true,
   nestedWorkerMaxDepth: 9,
   orchestrationWorkerAutoReleaseEnabled: false,
+  orchestrationWorkerNoProgressMinutes: 45,
+  orchestrationWorkerToolQuietMinutes: 60,
   orchestrationCoordinatorApprovalsEnabled: true
 }
 const paired = { kind: 'runtime-paired', grants: [] } as const
