@@ -1,7 +1,7 @@
 import type { Store } from '../../persistence/loading-store/store'
 import type { NativeChatPromptSuggestionSettingsSlice } from '../../../shared/native-chat/settings/native-chat-appearance-settings'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
-import type { VoiceSettings } from '../../../shared/speech/speech-types'
+import type { WorkerInactivitySettings } from '../../../shared/orchestration/workers/worker-inactivity-settings'
 
 export type RuntimeStore = {
   getRepos: Store['getRepos']
@@ -147,7 +147,7 @@ export type RuntimeStore = {
   removeSparsePreset?: Store['removeSparsePreset']
   getMobileClientTabSelections?: Store['getMobileClientTabSelections']
   setMobileClientTabSelections?: Store['setMobileClientTabSelections']
-  getSettings(): Partial<Pick<GlobalSettings, 'uiLanguage'>> & {
+  getSettings(): Partial<Pick<GlobalSettings, 'uiLanguage' | keyof WorkerInactivitySettings>> & {
     agentCliUpdateMode?: GlobalSettings['agentCliUpdateMode']
     checkAgentCliUpdates?: boolean
     agentCliAutoUpdateDefault?: GlobalSettings['agentCliAutoUpdateDefault']
@@ -261,7 +261,7 @@ export type RuntimeStore = {
     mobileEmulatorEnabled?: boolean
     mobileEmulatorDefaultDeviceUdid?: string | null
     machineName?: GlobalSettings['machineName']
-    voice?: VoiceSettings
+    voice?: GlobalSettings['voice']
     claudeAgentTeamsMode?: GlobalSettings['claudeAgentTeamsMode']
     claudeAccountSwitchRunningSessions?: GlobalSettings['claudeAccountSwitchRunningSessions']
     antigravityAccountSwitchRunningSessions?: GlobalSettings['antigravityAccountSwitchRunningSessions']

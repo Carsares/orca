@@ -16,6 +16,7 @@ import { PausedAccountsSchema } from './paused-accounts'
 import { DEFAULT_NATIVE_CHAT_IDLE_STOP_MINUTES } from '../native-chat/settings/native-chat-idle-stop'
 import * as promptSuggestionsHost from '../native-chat/prompt-suggestions/prompt-suggestion-predictor-schema'
 import { NESTED_WORKER_MAX_DEPTH_DEFAULT } from '../orchestration/workers/nested-worker-depth'
+import { WORKER_INACTIVITY_HOST_SETTINGS } from '../orchestration/workers/worker-inactivity-settings'
 import {
   DEFAULT_TERMINAL_THEME_DARK,
   DEFAULT_TERMINAL_THEME_LIGHT,
@@ -175,6 +176,7 @@ const HostOwnedSettingsSchema = z.object({
   agentSkillSharingEnabled: z.boolean(),
   nestedWorkerMaxDepth: z.number().int().min(1),
   orchestrationWorkerAutoReleaseEnabled: z.boolean(),
+  ...WORKER_INACTIVITY_HOST_SETTINGS.shape,
   // The host that runs a worker answers its permission prompts, so the value must live there.
   orchestrationCoordinatorApprovalsEnabled: z.boolean(),
   experimentalSlackQuestionCards: z.boolean(),
@@ -220,6 +222,7 @@ const HOST_OWNED_SETTING_FALLBACKS: HostOwnedSettings = {
   agentSkillSharingEnabled: false,
   nestedWorkerMaxDepth: NESTED_WORKER_MAX_DEPTH_DEFAULT,
   orchestrationWorkerAutoReleaseEnabled: true,
+  ...WORKER_INACTIVITY_HOST_SETTINGS.defaults,
   orchestrationCoordinatorApprovalsEnabled: false,
   experimentalSlackQuestionCards: false,
   giteaApiBaseUrl: null
@@ -248,6 +251,7 @@ export const PAIRED_DESKTOP_ONLY_HOST_SETTING_KEYS: readonly HostOwnedSettingKey
   'agentSkillSharingEnabled',
   'nestedWorkerMaxDepth',
   'orchestrationWorkerAutoReleaseEnabled',
+  ...WORKER_INACTIVITY_HOST_SETTINGS.keys,
   // Lets an agent allow a worker's permission prompt, so no agent, CLI, phone or browser may turn it on.
   'orchestrationCoordinatorApprovalsEnabled'
 ]
@@ -279,18 +283,16 @@ const HOST_SETTINGS_WRITABLE_WHEN_REPORTED: ReadonlySet<string> = new Set<HostOw
 
 /** `host` for every setting declared above. Host settings still on their own transports (agent launch,
  *  notifications, workspace cleanup) are not declared yet, so only label a row whose setting you checked. */
-export function settingScope(key: keyof GlobalSettings): SettingScope {
-  return key in HostOwnedSettingsSchema.shape ? 'host' : 'this-computer'
-}
+export const settingScope = (key: keyof GlobalSettings): SettingScope =>
+  key in HostOwnedSettingsSchema.shape ? 'host' : 'this-computer'
 
 /** Whether the host that sent `settings` accepts a write to `key` (settings.update is strict). */
 export function hostAcceptsSettingWrite(
-  settings: Readonly<Record<string, unknown>>,
+  { hostSettingWrites }: Readonly<Record<string, unknown>>,
   key: HostOwnedSettingKey
 ): boolean {
-  const accepted = settings.hostSettingWrites
-  return Array.isArray(accepted)
-    ? accepted.includes(key)
+  return Array.isArray(hostSettingWrites)
+    ? hostSettingWrites.includes(key)
     : HOST_SETTINGS_WRITABLE_WHEN_REPORTED.has(key)
 }
 
@@ -317,12 +319,10 @@ export function readHostOwnedSetting<K extends HostOwnedSettingKey>(
 }
 
 /** The value the host acts on: its saved value, or the fallback when it has none. */
-export function resolveHostOwnedSetting<K extends HostOwnedSettingKey>(
+export const resolveHostOwnedSetting = <K extends HostOwnedSettingKey>(
   settings: Readonly<Record<string, unknown>>,
   key: K
-): HostOwnedSettings[K] {
-  return readHostOwnedSetting(settings, key) ?? HOST_OWNED_SETTING_FALLBACKS[key]
-}
+): HostOwnedSettings[K] => readHostOwnedSetting(settings, key) ?? HOST_OWNED_SETTING_FALLBACKS[key]
 
 /** Every key the host has, so a client can show its value; `withheld` names the ones it has no service for. */
 export function projectHostOwnedSettings(

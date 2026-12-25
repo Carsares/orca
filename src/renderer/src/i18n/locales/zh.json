@@ -25657,6 +25657,15 @@
       },
       "plugins": {
         "localOnlyNotice": "安装在此电脑上的插件。{{host}} 有自己的插件。"
+      },
+      "orchestration": {
+        "workerNoProgress": "工作代理无进展提醒",
+        "workerNoProgressDescription": "无进展多少分钟后由 Orca 提醒协调者。聊天工作代理开始工作时生效。",
+        "workerToolQuiet": "工作代理工具无输出提醒",
+        "workerToolQuietDescription": "运行中的工具持续多少分钟无输出后由 Orca 提醒协调者。聊天工作代理开始工作时生效。",
+        "workerInactivitySearchTitle": "工作代理停滞提醒",
+        "workerInactivitySearchDescription": "设置聊天工作代理无进展或工具无输出多久后通知协调者。",
+        "workerInactivitySearchKeyword": "工作代理不活动超时"
       }
     },
     "agentChildRow": {
