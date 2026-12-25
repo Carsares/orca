@@ -26,6 +26,7 @@ export abstract class RateLimitServiceTargetUsageRead extends RateLimitServiceAc
     shouldAllowClaudePtyFallback: (preparation) => this.shouldAllowClaudePtyFallback(preparation),
     shouldAllowClaudeUsagePanelSupplement: () => this.shouldAllowClaudeUsagePanelSupplement(),
     resolveCodexHome: (target) => this.resolveCodexHome(target),
+    codexProbeOptions: (codexHomePath) => this.codexProbeOptions(codexHomePath),
     getMissingWslCodexHomeResult: (target) => this.getMissingWslCodexHomeResult(target)
   })
 

@@ -17,6 +17,7 @@ import type {
   UsageReadingAccount
 } from '../../../shared/agent-usage/rate-limits/rate-limit-types'
 import type { ClaudeUsageProxySettings } from '../providers/claude/claude-settings-proxy'
+import type { CodexProbeOptions } from '../providers/codex/codex-rate-limit-fetch-options'
 import { raceDeadline } from './antigravity-target-usage-read'
 import { usageReadError } from './target-usage-read-error'
 import {
@@ -52,6 +53,7 @@ type TargetUsageHost = {
     homePath: string | null
     readingAccount?: UsageReadingAccount
   }>
+  codexProbeOptions: (codexHomePath: string | null) => CodexProbeOptions
   getMissingWslCodexHomeResult: (
     target: NormalizedCodexAccountSelectionTarget
   ) => ProviderRateLimits | null
@@ -291,7 +293,7 @@ export class RuntimeTargetUsageReader {
       return { reading: null }
     }
     const reading = await fetchCodexRateLimits({
-      codexHomePath: home.homePath,
+      ...this.host.codexProbeOptions(home.homePath),
       readingAccount: home.readingAccount,
       networkProxySettings: this.host.networkProxySettings(),
       signal: combinedSignal
