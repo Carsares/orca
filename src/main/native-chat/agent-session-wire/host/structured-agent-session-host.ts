@@ -134,7 +134,7 @@ export class StructuredAgentSessionHost {
       structuredAgentSessionHostRestartResumeSurfaces(this, this.clientDelivery, this.now)
     )
     this.lifetime = lifetime.createStructuredAgentSessionConversationLifetime({
-      context: () => this.lifetimeContext(),
+      context: () => this.contexts.lifetimeContext(),
       sessions: this.sessions,
       serialize: (sessionId, task) => this.serialize(sessionId, task),
       open: (id) => this.conversationDelivery.open(id, { signal: this.lifetime.signal }),
@@ -185,7 +185,6 @@ export class StructuredAgentSessionHost {
 
   handleAdapterEvent = (e: Parameters<EventRecovery['handle']>[0]) => this.eventRecovery.handle(e)
 
-  private lifetimeContext = this.contexts.lifetimeContext
   private attachContext = this.contexts.attachContext
   /** Release resources; user-close cancels cut turns, while eviction leaves their failure reportable. */
   close: typeof this.lifetime.close = (...args) => this.lifetime.close(...args)
@@ -232,6 +231,7 @@ export class StructuredAgentSessionHost {
 
   /** Barrier for streamed event writes; `landed` waits for admitted writes only (relay acks). */
   flushStreamedEvents = (id: string, landed?: true) => this.runtimeState.flushEventSink(id, landed)
+  workerTokenBinding = (id: string) => this.runtimeState.currentEventSink(id)?.sink.workerTokens
 
   /** Quit stops delivery and queued-card handover. */
   stopDelivery = () => {
@@ -243,7 +243,7 @@ export class StructuredAgentSessionHost {
   async flushAllStreamedEvents(options?: { trigger?: 'quit' | 'update' }): Promise<void> {
     this.stopDelivery()
     await flushStructuredAgentSessionHost({
-      ...this.lifetimeContext(),
+      ...this.contexts.lifetimeContext(),
       idleSweep: this.lifetime,
       tasks: this.tasks,
       restartResume: this.restartResume,
