@@ -1099,6 +1099,10 @@
           "badge": "角标",
           "unread": "未读"
         }
+      },
+      "activeWorkerComplete": {
+        "label": "选中的工作者完成一轮任务时提醒",
+        "description": "当前选中的聊天或终端里的工作者完成一轮任务时，即使 Orca 已最小化，也会显示桌面通知。"
       }
     },
     "general": {
@@ -23213,7 +23217,12 @@
         "unavailableNoCheckpoint": "此消息没有已保存的文件快照。",
         "unavailableExpired": "此消息的文件快照已失效。",
         "filesRestoreFailedAfterRewind": "聊天已回溯，但无法还原工作区文件。磁盘上的文件更改已保留。",
-        "filesRestorePartialAfterRewind": "聊天已回溯，但工作区文件还原及随后的回滚未能全部完成。原文件的备份已保留在磁盘上。"
+        "filesRestorePartialAfterRewind": "聊天已回溯，但工作区文件还原及随后的回滚未能全部完成。原文件的备份已保留在磁盘上。",
+        "folderUnverified": "Orca 无法确认此驱动器指向的位置。未做任何更改。请重试；如果问题持续存在，请重启或更新 Orca。",
+        "folderChanged": "Orca 无法确认此驱动器号是否仍指向创建快照时的文件夹。未做任何更改。",
+        "unavailableFolderUnverified": "Orca 无法确认此驱动器指向的位置。请重试；如果问题持续存在，请重启或更新 Orca。",
+        "unavailableFolderChanged": "Orca 无法确认此驱动器号是否仍指向创建快照时的文件夹。",
+        "filesPartlyRestored": "聊天已回溯，但 {{folder}} 中的文件可能仅恢复了一部分。之前文件的备份已保存在 {{backupDir}}。"
       },
       "visualUnavailable": "可视化不可用",
       "visualImageNotFound": "找不到图片",
@@ -25685,6 +25694,15 @@
       },
       "plugins": {
         "localOnlyNotice": "安装在此电脑上的插件。{{host}} 有自己的插件。"
+      },
+      "orchestration": {
+        "workerNoProgress": "工作代理无进展提醒",
+        "workerNoProgressDescription": "无进展多少分钟后由 Orca 提醒协调者。聊天工作代理开始工作时生效。",
+        "workerToolQuiet": "工作代理工具无输出提醒",
+        "workerToolQuietDescription": "运行中的工具持续多少分钟无输出后由 Orca 提醒协调者。聊天工作代理开始工作时生效。",
+        "workerInactivitySearchTitle": "工作代理停滞提醒",
+        "workerInactivitySearchDescription": "设置聊天工作代理无进展或工具无输出多久后通知协调者。",
+        "workerInactivitySearchKeyword": "工作代理不活动超时"
       }
     },
     "agentChildRow": {
@@ -30499,7 +30517,10 @@
       "hostPathConflict": "其文件夹已在 WSL 主机上对应另一个项目，因此保留在此电脑上。请移除其中一个，然后点击“重新检查”。",
       "movePathDuplicate": "此次移动中的另一个项目使用了相同的文件夹，因此保留在此电脑上。请移除其中一个，然后点击“重新检查”。",
       "outsideWorkspaceTabsMore": "它在当前发行版无法访问的文件夹中有打开的标签页（{{paths}}，以及另外 {{more}} 个）。请在 WSL 中挂载对应驱动器，或关闭这些工作区中的终端、文件和浏览器标签页，然后选择“重新检查”。聊天可以保持打开",
-      "outsideWorkspaceTabs": "它在当前发行版无法访问的文件夹中有打开的标签页（{{paths}}）。请在 WSL 中挂载对应驱动器，或关闭该处的终端、文件和浏览器标签页，然后选择“重新检查”。聊天可以保持打开"
+      "outsideWorkspaceTabs": "它在当前发行版无法访问的文件夹中有打开的标签页（{{paths}}）。请在 WSL 中挂载对应驱动器，或关闭该处的终端、文件和浏览器标签页，然后选择“重新检查”。聊天可以保持打开",
+      "savedStateBlocked": "Orca 暂时无法移动它的部分已保存数据，因此保留在此电脑上。",
+      "sharedAutomationBlocked": "它与另一个项目共用同一项自动化，且 Orca 暂时无法移动它们的部分已保存数据，因此两者保留在此电脑上。",
+      "savedStateClash": "它的已保存数据与本次移动中的另一个项目冲突，因此保留在此电脑上。"
     },
     "reloadToast": {
       "title": "重新加载以完成移动"
@@ -30560,7 +30581,13 @@
       "autoMovedNoticeSkippedNamed_one": "{{count}} 个项目留在此电脑上，因为其文件夹已是 WSL 主机上的项目：{{names}}。请移除不需要的副本。如果要保留此电脑上的副本，请先在 {{distro}} 主机上移除该项目，然后在设置中对该主机使用“移动项目”。",
       "autoMovedNoticeSkippedNamed_other": "{{count}} 个项目留在此电脑上，因为其文件夹已是 WSL 主机上的项目：{{names}}。请移除不需要的副本。如果要保留此电脑上的副本，请先在 {{distro}} 主机上移除该项目，然后在设置中对该主机使用“移动项目”。",
       "autoMovedNoticeSkippedNamesMore": "{{names}} 及其他 {{others}} 个",
-      "distroReplacedWindowNotSaved": "未移动任何内容。请检查每个窗口中未保存的更改，并在再次尝试“移到主机”前保留每个版本的副本。"
+      "distroReplacedWindowNotSaved": "未移动任何内容。请检查每个窗口中未保存的更改，并在再次尝试“移到主机”前保留每个版本的副本。",
+      "autoMovedNoticeBlockedNamed_one": "{{count}} 个项目留在此电脑上，因为 Orca 暂时无法移动它的部分已保存数据：{{names}}。设置中 {{distro}} 主机的“移动项目”说明了原因。",
+      "autoMovedNoticeBlockedNamed_other": "{{count}} 个项目留在此电脑上，因为 Orca 暂时无法移动它们的部分已保存数据：{{names}}。设置中 {{distro}} 主机的“移动项目”说明了原因。",
+      "autoMovedNoticeBlocked_one": "{{count}} 个项目留在此电脑上，因为 Orca 暂时无法移动它的部分已保存数据。设置中 {{distro}} 主机的“移动项目”说明了原因。",
+      "autoMovedNoticeBlocked_other": "{{count}} 个项目留在此电脑上，因为 Orca 暂时无法移动它们的部分已保存数据。设置中 {{distro}} 主机的“移动项目”说明了原因。",
+      "autoMovedNoticeUnlisted_one": "还有 {{count}} 个项目也留在此电脑上。设置中 {{distro}} 主机的“移动项目”说明了原因。",
+      "autoMovedNoticeUnlisted_other": "还有 {{count}} 个项目也留在此电脑上。设置中 {{distro}} 主机的“移动项目”说明了原因。"
     },
     "bridgePrompt": {
       "label": "将项目移至 {{distro}} 主机",
@@ -30624,6 +30651,21 @@
       "title": "正在完成项目移动…",
       "giveBackTitle": "正在准备再次移动项目…",
       "description": "未保存的文本会保留。稍后即可继续输入。终端和聊天会继续运行"
+    },
+    "leftOut": {
+      "remove": "从此电脑移除",
+      "nowOnHost": "其文件夹现已成为 {{distro}} 主机上的项目。",
+      "removeFolderConfirm": "此操作仅会将 {{name}} 从这台电脑的 Orca 中移除。其文件会留在原处，且所属分组的归档脚本不会运行。",
+      "adding": "正在添加…",
+      "openChats_one": "此项目中 {{count}} 个已打开的聊天将会关闭。",
+      "openChats_other": "此项目中 {{count}} 个已打开的聊天将会关闭。",
+      "openTerminals_one": "此项目中 {{count}} 个已打开的终端将会关闭。",
+      "openTerminals_other": "此项目中 {{count}} 个已打开的终端将会关闭。",
+      "addConfirm": "这会在 {{distro}} 主机上将同一文件夹作为新项目打开，并在 {{distro}} 已停止时将其启动。它的聊天、历史记录和自动化会留在此电脑上，不会随同迁移。此处的副本会一直保留直到你将其移除，但无法再移动到该主机。",
+      "addFolderConfirm": "这会在 {{distro}} 主机上将同一文件夹作为新文件夹项目打开（不在当前的分组中），并在 {{distro}} 已停止时将其启动。它的聊天、历史记录和自动化会留在此电脑上，不会随同迁移。此处的副本会一直保留直到你将其移除。",
+      "removeFailed": "无法从 Orca 移除 {{name}}",
+      "removeLeavesHistory": "{{distro}} 主机上不会有任何改动。此副本的标签页和终端历史记录会从 Orca 中移除，其聊天也不再显示在项目下。其自动化仍会列出，但会停止运行。这些内容都不会迁移到主机。",
+      "nowInHostProject": "在 {{distro}} 主机上，其文件夹会在位于 {{path}} 的项目中打开。"
     }
   },
   "automations": {
@@ -35453,7 +35495,9 @@
       "unavailable": "暂无待决定的事项。",
       "activity": "查看活动",
       "loadFailed": "无法加载待决定的事项。",
-      "hiddenByHost": "“主机”筛选器隐藏了 {{name}}。"
+      "hiddenByHost": "“主机”筛选器隐藏了 {{name}}。",
+      "addTo": "添加到 {{name}}",
+      "fromFolder": "来自 {{name}}"
     },
     "chatAgentSwitch": {
       "thisChatOnly": "仅限此聊天",
@@ -36069,7 +36113,11 @@
     "unreads": "未读",
     "rowUnread": "未读",
     "rowRead": "已读",
-    "rowCount_one": "{{count}} 项"
+    "rowCount_one": "{{count}} 项",
+    "groupByBot": "按 Bot 分组",
+    "groupLabelUnread": "{{label}}，{{count}} 条未读",
+    "otherActivity": "其他动态",
+    "unreadCount": "{{count}} 条未读"
   },
   "statusBar": {
     "attention": {
