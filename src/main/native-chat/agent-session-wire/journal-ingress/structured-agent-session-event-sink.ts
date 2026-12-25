@@ -1,4 +1,5 @@
 import type { JournalItemEcho } from '../../agent-session-journal/projection/journal-item-echo'
+import type { WorkerTokenBinding } from '../observations/worker-token-usage'
 import { agentJournalItemKey } from '../../../../shared/agent-session/journal/agent-session-journal-item-key'
 import type {
   AgentJournalItemBody,
@@ -87,6 +88,7 @@ export type StructuredAgentSessionItemCommitted = (
 
 export type StructuredAgentSessionEventSink = StructuredAgentSessionTransitionSink &
   Partial<ReturnType<typeof structuredAgentSessionEphemeralPublications>> & {
+    workerTokens?: WorkerTokenBinding
     /** Reads the existing stream owner; no text is copied into the sink. */
     bindLiveText?(source: StructuredAgentSessionLiveTextSource): () => void
     publishLiveText?(): StructuredAgentSessionSinkAdmission
@@ -286,6 +288,7 @@ export function createDeferredStructuredAgentSessionEventSink(deps: {
   return {
     exitObservation: () => exit,
     sink: {
+      workerTokens: {},
       bindLiveText: queue.bindLiveText,
       publishLiveText: queue.publishLiveText,
       observeExit: exit.record,
@@ -305,11 +308,8 @@ export function createDeferredStructuredAgentSessionEventSink(deps: {
       appendLifecycleBatch: (settlementId, mutations) => {
         const admission = appendLifecycleBatch(settlementId, mutations)
         if (!admission.accepted) {
-          failed(
-            new Error(
-              `lifecycle journal batch ${settlementId} rejected by sink ${admission.reason}`
-            )
-          )
+          const msg = `lifecycle journal batch ${settlementId} rejected by sink ${admission.reason}`
+          failed(new Error(msg))
         }
         return admission
       },

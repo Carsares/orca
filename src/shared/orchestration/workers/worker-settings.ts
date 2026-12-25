@@ -3,6 +3,7 @@ import { isPlainRecord } from '../../validation/plain-record'
 export type WorkerSelection = { model?: string; effort?: string }
 export type WorkerRuntime = WorkerSelection & { source: 'admitted' }
 export type WorkerSettings = {
+  agent?: string
   requested?: WorkerSelection
   configured?: WorkerSelection
   runtime?: WorkerRuntime
