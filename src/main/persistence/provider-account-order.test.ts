@@ -182,4 +182,11 @@ describe('provider account order', () => {
     expect(afterOptOut.experimentalAccountSwitching).toBe(false)
     expect(afterOptOut.hostSettingWrites).not.toContain('experimentalAccountSwitching')
   })
+
+  it('leaves automatic account switching off in a profile that never chose it', () => {
+    writeDataFile({ schemaVersion: 1, settings: {} })
+    const store = createStore()
+    expect(store.getSettings().automaticAccountSwitching ?? false).toBe(false)
+    expect(projectHostOwnedSettings(store.getSettings()).automaticAccountSwitching).toBe(false)
+  })
 })

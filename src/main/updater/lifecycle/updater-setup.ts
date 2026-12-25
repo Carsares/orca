@@ -1,14 +1,12 @@
 import { app } from 'electron'
 import type { BrowserWindow } from 'electron'
 import type { ReleaseBuild, ReleaseChannel } from '../../../shared/updater/release-channel'
-import type { AutomaticUpdateMode } from '../../../shared/updater/automatic-update-mode'
 import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
 import type { ReleaseBuildListOptions } from '../releases/updater-release-build-cache'
 import {
   managesUpdates,
   requiredMinimumVersion,
-  sameTeamUpdatePolicy,
-  type TeamUpdatePolicy
+  sameTeamUpdatePolicy
 } from '../releases/updater-release-policy'
 import type {
   LinuxPackageInstallInstructions,
@@ -25,59 +23,51 @@ import type {
 import { getLinuxPackageType } from '../linux-package/linux-update-package-type'
 import { createUpdaterDiagnosticLogger } from '../linux-package/linux-package-install-diagnostic'
 import { LinuxPackageRecoveryActions } from '../linux-package/updater-package-recovery'
-import type { UpdateNudgeStore } from '../nudges/update-nudge-campaign'
 import { registerAutoUpdaterHandlers } from '../updater-events'
 import { getServeUpdateHandoffFailure } from '../serve-update-handoff'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
 import { reportUpdateBlockedMarker } from '../update-blocked-marker'
 import { UpdaterDownloadInstall } from './updater-download-install'
-import type { TeamRestartOptions } from './updater-required-restart'
 import { sameTeamUpdateRestartScope } from './team-update-restart-record'
+import { MacUpdatePolicy } from '../mac-update-policy'
 import { configureMacShipItScheduling } from '../mac-install/macos-shipit-scheduling'
 import { handleElectronUpdaterProxyLogin } from './electron-updater-proxy-session'
 import { resolveWindowsUpdateInstallDirectory } from './windows-update-install-directory'
-import type {
-  PreQuitCleanupFailureMode,
-  UpdateInstallMode,
-  UpdateInstallTrigger
-} from './updater-state'
+import type { UpdateInstallMode, UpdateInstallTrigger } from './updater-state'
 import { getGenericUpdateFeedOptions } from '../updater-generic-feed-options'
+import type { UpdaterSetupOptions } from './updater-types'
 
-export type UpdaterSetupOptions = UpdateNudgeStore & {
-  getMainWindow?: () => BrowserWindow | null
-  getLastUpdateCheckAt?: () => number | null
-  onBeforeQuit?: () => void | Promise<void>
-  setLastUpdateCheckAt?: (timestamp: number) => void
-  getReleaseChannelOverride?: () => ReleaseChannel | null
-  getTeamUpdatePolicy?: () => TeamUpdatePolicy | undefined
-  onTeamUpdatePolicyChanged?: (listener: () => void) => void
-  teamRestart?: TeamRestartOptions
-  getUpdateDelayDays?: () => number
-  getAutomaticUpdateMode?: () => AutomaticUpdateMode
-  getAutomaticUpdates?: () => boolean
-  installMode?: UpdateInstallMode
-  onBeforeQuitFailure?: PreQuitCleanupFailureMode
-}
+export type { UpdaterSetupOptions } from './updater-types'
 
 export class UpdaterSetup extends UpdaterDownloadInstall {
+  private readonly macPolicy = new MacUpdatePolicy()
   private readonly linuxPackageRecovery = new LinuxPackageRecoveryActions({
     getStatus: () => this.currentStatus,
     sendStatus: (status) => this.sendStatus(status)
   })
 
   checkForUpdates(): void {
-    this.checkForUpdatesInBackground()
+    this.macPolicy.whenAllowed(() => this.checkForUpdatesInBackground())
   }
 
   checkForUpdatesFromMenu(options?: UpdateCheckOptions): void {
-    super.checkForUpdatesFromMenu(options)
+    this.macPolicy.whenAllowed(
+      () => super.checkForUpdatesFromMenu(options),
+      () => this.sendStatus({ state: 'not-available', userInitiated: true })
+    )
   }
 
   downloadUpdate(automatic = false): void {
+    if (this.macPolicy.blocked) {
+      return
+    }
     super.downloadUpdate(automatic)
   }
 
   applyAutomaticUpdatesSetting(): void {
+    if (this.macPolicy.blocked) {
+      return
+    }
     if (!this.areBackgroundUpdateChecksEnabled()) {
       this.clearAutomaticUpdateTimers()
       this.cancelInFlightBackgroundUpdateCheck()
@@ -100,6 +90,9 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
     trigger: UpdateInstallTrigger,
     isCurrentTeamRestart?: () => boolean
   ): QuitAndInstallAdmission {
+    if (this.macPolicy.blocked) {
+      return { accepted: false, reason: 'unsupported-install' }
+    }
     return super.quitAndInstall(trigger, isCurrentTeamRestart)
   }
 
@@ -153,6 +146,9 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
     channel: ReleaseChannel,
     options?: ReleaseBuildListOptions
   ): Promise<ReleaseBuild[]> {
+    if (!(await this.macPolicy.allowed())) {
+      return []
+    }
     return super.listAvailableReleaseBuilds(channel, options)
   }
 
@@ -167,6 +163,10 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
   setupAutoUpdater(mainWindow: BrowserWindow | null, opts?: UpdaterSetupOptions): void {
     // Keep direct-window callers compatible; desktop composition supplies the lifecycle getter.
     this.getMainWindow = opts?.getMainWindow ?? (mainWindow ? () => mainWindow : this.getMainWindow)
+    this.macPolicy.whenAllowed(() => this.initializeUpdater(opts))
+  }
+
+  private initializeUpdater(opts?: UpdaterSetupOptions): void {
     this.onBeforeQuitCleanup = opts?.onBeforeQuit ?? null
     this.onBeforeQuitFailure = opts?.onBeforeQuitFailure ?? 'continue'
     this.persistLastUpdateCheckAt = opts?.setLastUpdateCheckAt ?? null

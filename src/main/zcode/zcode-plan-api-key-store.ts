@@ -1,3 +1,4 @@
+import { sealApiKey } from '../credentials/seal-api-key'
 import {
   inCredentialFileOrder,
   credentialFileExists,
@@ -94,37 +95,6 @@ export async function getZcodePlanApiKeyProtection(): Promise<SecretAtRestProtec
   })
 }
 
-async function rollbackPlaintextEnvelope(
-  keyPath: string,
-  attemptedEnvelope: string,
-  previousEnvelope: Buffer | null
-): Promise<void> {
-  const attempted = Buffer.from(attemptedEnvelope, 'utf8')
-  try {
-    if (!(await readFile(keyPath)).equals(attempted)) {
-      return
-    }
-    if (previousEnvelope) {
-      try {
-        await writeSecureFile(keyPath, previousEnvelope.toString('utf8'), {
-          shouldPublish: async () => (await readFile(keyPath)).equals(attempted)
-        })
-      } catch {
-        // A failed restore may already have published the previous envelope.
-      }
-    }
-    const currentEnvelope = await readFile(keyPath)
-    if (
-      currentEnvelope.equals(attempted) &&
-      (!previousEnvelope || !currentEnvelope.equals(previousEnvelope))
-    ) {
-      await rm(keyPath, { force: true })
-    }
-  } catch {
-    // Unreadable current bytes do not establish ownership of the rejected write.
-  }
-}
-
 export async function saveZcodePlanApiKey(key: string): Promise<void> {
   return inCredentialFileOrder(`${getZcodePlanApiKeyPath()}.mutation`, async () => {
     const trimmed = key.trim()
@@ -134,34 +104,12 @@ export async function saveZcodePlanApiKey(key: string): Promise<void> {
     if (/[\r\n]/.test(trimmed)) {
       throw new Error('GLM Coding Plan API key must be a single line')
     }
-    if (getSecretStore().isEncryptionAvailable()) {
-      await writeSecureFile(
-        getZcodePlanApiKeyPath(),
-        encodeApiKeyEnvelope('encrypted', getSecretStore().encryptString(trimmed))
-      )
-      cachedZcodePlanApiKey = trimmed
-      return
-    }
-    console.warn(
-      '[zcode] safeStorage encryption unavailable — storing GLM Coding Plan API key in plaintext'
+    const path = getZcodePlanApiKeyPath()
+    cachedZcodePlanApiKey = null
+    const { sealed, shouldPublish } = await sealApiKey(path, 'GLM Coding Plan', trimmed, (raw) =>
+      readEnvelope(decodeApiKeyEnvelope(raw))
     )
-    const keyPath = getZcodePlanApiKeyPath()
-    // Capture old bytes before secure publication can replace them yet report restriction failure; rollback must preserve the working key.
-    let previousEnvelope: Buffer | null = null
-    if (await credentialFileExists(keyPath)) {
-      try {
-        previousEnvelope = await readFile(keyPath)
-      } catch {
-        previousEnvelope = null
-      }
-    }
-    const attemptedEnvelope = encodeApiKeyEnvelope('plaintext', Buffer.from(trimmed, 'utf8'))
-    const wroteRestricted = await writeSecureFile(keyPath, attemptedEnvelope)
-    // Unrestricted plaintext must never be acknowledged as saved.
-    if (!wroteRestricted) {
-      await rollbackPlaintextEnvelope(keyPath, attemptedEnvelope, previousEnvelope)
-      throw new Error('GLM Coding Plan API key could not be stored securely on this device')
-    }
+    await writeSecureFile(path, encodeApiKeyEnvelope('encrypted', sealed), { shouldPublish })
     cachedZcodePlanApiKey = trimmed
   })
 }

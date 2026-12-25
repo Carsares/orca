@@ -7,7 +7,7 @@ const {
   rmSync,
   writeFileSync
 } = require('node:fs')
-const { execFileSync } = require('node:child_process')
+const { execFileSync, spawnSync } = require('node:child_process')
 const { join, resolve } = require('node:path')
 const {
   WSL_BROWSER_NETWORK_RELAY_BUNDLE_NAME,
@@ -173,6 +173,11 @@ const isLinuxHourly = process.env.ORCA_LINUX_HOURLY === '1'
 const isLinuxAdhoc = process.env.ORCA_LINUX_ADHOC === '1'
 const isLinuxDevChannel = isLinuxHourly || isLinuxAdhoc
 const isMacRelease = process.env.ORCA_MAC_RELEASE === '1' || isMacHourly || isMacAdhoc
+const personalMac = process.env.ORCA_PERSONAL_MAC === '1'
+if (personalMac && (isMacRelease || isWinDevChannel || isLinuxDevChannel)) {
+  throw new Error('ORCA_PERSONAL_MAC cannot be combined with official release or dev channels')
+}
+const personalApps = new Set()
 const isLinuxArm64Release = process.env.ORCA_LINUX_ARM64_RELEASE === '1'
 const localBuildVersion =
   isMacRelease || isWinDevChannel || isLinuxDevChannel
@@ -195,6 +200,10 @@ const extraMetadata = buildElectronBuilderExtraMetadata({
   isWindowsBuild,
   windowsSigningProvider: process.env.ORCA_WINDOWS_SIGNING_PROVIDER
 })
+if (personalMac) {
+  // electron-builder derives updaterCacheDirName from the package name.
+  Object.assign(extraMetadata, { name: 'orca-personal', orcaPersonalMac: true })
+}
 // Separate dev-channel repos: 24 hourly tags/day would evict stable/RC from the ten-entry release feed; isolate adhoc from hourly subscribers too.
 const devChannelRepo = isHourlyChannel ? 'orca-hourly' : isAdhocChannel ? 'orca-adhoc' : null
 const appId = 'com.stablyai.orca'
@@ -640,7 +649,26 @@ module.exports = {
       )
     ])
   },
+  ...(personalMac
+    ? {
+        afterAllArtifactBuild: async () => {
+          if (!personalApps.size) {
+            throw new Error('No personal Mac app packaged')
+          }
+          for (const path of personalApps) {
+            verifyPersonalMac(path)
+          }
+          return []
+        }
+      }
+    : {}),
   afterPack: async (context) => {
+    if (personalMac) {
+      if (context.electronPlatformName !== 'darwin') {
+        throw new Error('ORCA_PERSONAL_MAC requires macOS')
+      }
+      personalApps.add(join(context.appOutDir, `${context.packager.appInfo.productFilename}.app`))
+    }
     if (context.electronPlatformName === 'win32') {
       packageWindowsWerHelper(context.appOutDir, context.packager.appInfo.productFilename)
     }
@@ -1009,6 +1037,7 @@ module.exports = {
     include: resolve(__dirname, 'nsis', 'orca-installer-hooks.nsh')
   },
   mac: {
+    ...(personalMac ? { identity: '-' } : {}),
     // Alternate rank preserves Finder’s default; one entry per extension because app-builder globs the value as a string.
     fileAssociations: [
       ...MARKDOWN_FILE_EXTENSIONS.map((ext) => ({
@@ -1242,7 +1271,7 @@ module.exports = {
   npmRebuild: true,
   publish: {
     provider: 'github',
-    owner: 'stablyai',
+    owner: personalMac ? 'Carsares' : 'stablyai',
     repo: devChannelRepo ?? 'orca',
     // Keep main-repo releases draft until release-cut verifies all assets; early --publish always would expose missing Windows installers.
     releaseType: devChannelRepo ? 'prerelease' : 'draft',
@@ -1305,11 +1334,12 @@ async function signMacComputerUseHelper(helperAppPath, packager) {
     isMacRelease && process.env.CSC_LINK && packager?.codeSigningInfo?.value
       ? await packager.codeSigningInfo.value
       : null
-  const identity =
-    process.env.ORCA_COMPUTER_MACOS_SIGN_IDENTITY ??
-    process.env.CSC_NAME ??
-    findInstalledMacSigningIdentity(codeSigningInfo?.keychainFile) ??
-    (isMacRelease ? null : '-')
+  const identity = personalMac
+    ? '-'
+    : (process.env.ORCA_COMPUTER_MACOS_SIGN_IDENTITY ??
+      process.env.CSC_NAME ??
+      findInstalledMacSigningIdentity(codeSigningInfo?.keychainFile) ??
+      (isMacRelease ? null : '-'))
   if (!identity) {
     throw new Error('Missing signing identity for Orca Computer Use helper app')
   }
@@ -1366,10 +1396,11 @@ async function signMacStandaloneHelper(helperPath, helperName, packager, entitle
     isMacRelease && process.env.CSC_LINK && packager?.codeSigningInfo?.value
       ? await packager.codeSigningInfo.value
       : null
-  const identity =
-    process.env.CSC_NAME ??
-    findInstalledMacSigningIdentity(codeSigningInfo?.keychainFile) ??
-    (isMacRelease ? null : '-')
+  const identity = personalMac
+    ? '-'
+    : (process.env.CSC_NAME ??
+      findInstalledMacSigningIdentity(codeSigningInfo?.keychainFile) ??
+      (isMacRelease ? null : '-'))
   if (!identity) {
     throw new Error(`Missing signing identity for ${helperName} helper`)
   }
@@ -1424,4 +1455,32 @@ function findInstalledMacSigningIdentity(keychainFile) {
     }
   } catch {}
   return null
+}
+
+function verifyPersonalMac(appPath) {
+  const resources = join(appPath, 'Contents', 'Resources')
+  const { extractFile } = require(
+    require.resolve('@electron/asar', {
+      paths: [require.resolve('app-builder-lib')]
+    })
+  )
+  const metadata = JSON.parse(extractFile(join(resources, 'app.asar'), 'package.json').toString())
+  const feed = require('yaml').parse(readFileSync(join(resources, 'app-update.yml'), 'utf8'))
+  if (
+    metadata.name !== 'orca-personal' ||
+    metadata.orcaPersonalMac !== true ||
+    feed.provider !== 'github' ||
+    feed.owner !== 'Carsares' ||
+    feed.repo !== 'orca' ||
+    feed.updaterCacheDirName !== 'orca-personal-updater'
+  ) {
+    throw new Error('Invalid personal Mac package or update configuration')
+  }
+  execFileSync('/usr/bin/codesign', ['--verify', '--deep', '--strict', appPath])
+  const details = spawnSync('/usr/bin/codesign', ['-dv', '--verbose=4', appPath], {
+    encoding: 'utf8'
+  })
+  if (details.status !== 0 || !details.stderr.includes('Signature=adhoc')) {
+    throw new Error('Expected ad-hoc personal Mac signature')
+  }
 }

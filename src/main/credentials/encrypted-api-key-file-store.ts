@@ -1,3 +1,4 @@
+import { sealApiKey } from './seal-api-key'
 import type { BigIntStats } from 'node:fs'
 import { getSecretStore } from '../../shared/secure-storage/secret-store'
 import { readFile, rm, stat } from 'node:fs/promises'
@@ -156,22 +157,15 @@ export function createEncryptedApiKeyFileStore({
     }
     // Leave cache empty after write so a concurrent writer in another process cannot be pinned to stale plaintext.
     cachedApiKey = null
-    if (getSecretStore().isEncryptionAvailable()) {
-      await stageCredentialFile(
-        getApiKeyPath(),
-        encodeApiKeyEnvelope('encrypted', getSecretStore().encryptString(trimmed)),
-        { durable: true, createDirectory: true }
-      )
-      return
-    }
-    console.warn(
-      `[${logScope}] safeStorage encryption unavailable — storing ${providerLabel} API key in plaintext`
+    const path = getApiKeyPath()
+    const { sealed, shouldPublish } = await sealApiKey(path, providerLabel, trimmed, (raw) =>
+      readEnvelope(decodeApiKeyEnvelope(raw))
     )
-    await stageCredentialFile(
-      getApiKeyPath(),
-      encodeApiKeyEnvelope('plaintext', Buffer.from(trimmed, 'utf8')),
-      { durable: true, createDirectory: true }
-    )
+    await stageCredentialFile(path, encodeApiKeyEnvelope('encrypted', sealed), {
+      shouldPublish,
+      durable: true,
+      createDirectory: true
+    })
   }
 
   async function read(): Promise<string | null> {

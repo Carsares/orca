@@ -1,3 +1,4 @@
+import { sealApiKey } from './seal-api-key'
 import { chmod, stat } from 'node:fs/promises'
 import { getSecretStore } from '../../shared/secure-storage/secret-store'
 import { inCredentialFileOrder, stageCredentialFile } from './credential-file-io'
@@ -35,19 +36,31 @@ export async function credentialFileHasContent(path: string): Promise<boolean> {
   }
 }
 
-// Owner-only plaintext permits connections when the OS keyring is unavailable.
 export async function writeEncryptedCredential(
   service: IntegrationCredentialService,
   path: string,
   value: string
 ): Promise<void> {
   const store = getSecretStore()
-  if (store.isEncryptionAvailable('electron-sync')) {
+  const encryptElectronSync = async (): Promise<Buffer> => {
     const encryptAsync = store.encryptStringAsync
-    const sealed = encryptAsync
-      ? await withAsyncSecretSlot(() => encryptAsync.call(store, value, 'electron-sync'))
+    return encryptAsync
+      ? withAsyncSecretSlot(() => encryptAsync.call(store, value, 'electron-sync'))
       : store.encryptString(value)
-    await writeCredentialFileAtomic(path, sealed)
+  }
+  if (service === 'Linear' || service === 'Jira' || service === 'Bitbucket') {
+    const { sealed, shouldPublish } = await sealApiKey(
+      path,
+      service,
+      value,
+      (raw) => readStoredCredentialToken(service, raw),
+      { encryptElectronSync }
+    )
+    await writeCredentialFileAtomic(path, sealed, shouldPublish)
+    return
+  }
+  if (store.isEncryptionAvailable('electron-sync')) {
+    await writeCredentialFileAtomic(path, await encryptElectronSync())
     return
   }
   console.warn(
@@ -120,7 +133,7 @@ function readPlaintextLegacyCredential(
 ): string | null {
   const plaintext = decodeUtf8(raw)
   // Legacy plaintext is printable UTF-8; reject ciphertext masquerading as an auth-header value.
-  if (plaintext === null || hasControlCharacter(plaintext)) {
+  if (plaintext === null || /^v1[01]/.test(plaintext) || hasControlCharacter(plaintext)) {
     throw new CredentialDecryptionError(service)
   }
   return usableToken(plaintext)

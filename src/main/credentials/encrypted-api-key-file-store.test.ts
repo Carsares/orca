@@ -1,9 +1,13 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import type * as Os from 'node:os'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { _resetSecretStoreForTests, setSecretStore } from '../../shared/secure-storage/secret-store'
+import {
+  getSecretStore,
+  _resetSecretStoreForTests,
+  setSecretStore
+} from '../../shared/secure-storage/secret-store'
 
 const homeState = vi.hoisted(() => ({ dir: '' }))
 
@@ -15,6 +19,8 @@ vi.mock('node:os', async (importOriginal) => {
   }
 })
 
+import { saveZcodePlanApiKey, getZcodePlanApiKeyPath } from '../zcode/zcode-plan-api-key-store'
+import { saveOpenAiSpeechApiKey, getOpenAiKeyPath } from '../speech/openai-api-key-store'
 import { createEncryptedApiKeyFileStore } from './encrypted-api-key-file-store'
 
 function createStoreInstance() {
@@ -26,17 +32,13 @@ function createStoreInstance() {
   })
 }
 
-describe('createEncryptedApiKeyFileStore cross-process invalidation', () => {
-  let decryptCalls = 0
-
+describe('createEncryptedApiKeyFileStore sealing invariants', () => {
   beforeEach(() => {
     homeState.dir = mkdtempSync(join(tmpdir(), 'orca-key-store-'))
-    decryptCalls = 0
     setSecretStore({
       isEncryptionAvailable: () => true,
       encryptString: (plaintext) => Buffer.from(`sealed:${plaintext}`, 'utf8'),
       decryptString: (ciphertext) => {
-        decryptCalls += 1
         const text = ciphertext.toString('utf8')
         if (!text.startsWith('sealed:')) {
           throw new Error('foreign ciphertext')
@@ -48,53 +50,54 @@ describe('createEncryptedApiKeyFileStore cross-process invalidation', () => {
   })
 
   afterEach(() => {
-    vi.useRealTimers()
     _resetSecretStoreForTests()
     vi.restoreAllMocks()
     rmSync(homeState.dir, { recursive: true, force: true })
   })
 
-  it('invalidates cached plaintext on cross-process forget, rotation, and foreign reseal while caching unchanged reads', async () => {
-    const processA = createStoreInstance()
-    const processB = createStoreInstance()
+  it('refuses unprotected writes and preserves unreadable bytes even after a cached save', async () => {
+    const store = createStoreInstance()
+    const backend = getSecretStore()
+    for (const [path, save, foreign] of [
+      [store.envelopeFile().path, store.save, 'orca-deepseek-api-key:v1:encrypted:YmFk'],
+      [getZcodePlanApiKeyPath(), saveZcodePlanApiKey, 'orca-zcode-plan-api-key:v1:encrypted:YmFk'],
+      [getOpenAiKeyPath(), saveOpenAiSpeechApiKey, 'v10broken']
+    ] as const) {
+      setSecretStore({ ...backend, isEncryptionAvailable: () => false })
+      await expect(save('test-key')).rejects.toThrow('encryption unavailable')
+      expect(existsSync(path)).toBe(false)
+      setSecretStore(backend)
+      await save('test-key')
+      writeFileSync(path, foreign)
+      await expect(save('replacement')).rejects.toThrow('could not be decrypted')
+      expect(readFileSync(path, 'utf8')).toBe(foreign)
+    }
+  })
 
-    await processB.save('sk-initial-001')
-    expect(await processA.read()).toBe('sk-initial-001')
-    expect(decryptCalls).toBe(1)
+  it('rejects a concurrent foreign reseal before publishing', async () => {
+    const store = createStoreInstance()
+    const path = store.envelopeFile().path
+    await store.save('initial')
+    const backend = getSecretStore()
+    const foreign = 'orca-deepseek-api-key:v1:encrypted:YmFk'
+    setSecretStore({
+      ...backend,
+      encryptString: (key) => {
+        writeFileSync(path, foreign)
+        return backend.encryptString(key)
+      }
+    })
+    await expect(store.save('replacement')).rejects.toThrow('changed during save')
+    expect(readFileSync(path, 'utf8')).toBe(foreign)
+  })
 
-    // Unchanged disk file hits the stat-validated cache without re-decrypting.
-    expect(await processA.read()).toBe('sk-initial-001')
-    expect(decryptCalls).toBe(1)
-
-    // Cross-process Forget: Process B deletes the shared file; Process A returns null immediately.
-    await processB.clear()
-    expect(await processA.read()).toBeNull()
-
-    // Cross-process Rotation: Process A caches key-1, Process B rotates to key-2 (same length).
-    await processB.save('sk-rotated-001')
-    expect(await processA.read()).toBe('sk-rotated-001')
-    const decryptsAfterFirstRotationRead = decryptCalls
-    expect(await processA.read()).toBe('sk-rotated-001')
-    expect(decryptCalls).toBe(decryptsAfterFirstRotationRead)
-
-    await processB.save('sk-rotated-002')
-    expect(await processA.read()).toBe('sk-rotated-002')
-    expect(decryptCalls).toBe(decryptsAfterFirstRotationRead + 1)
-
-    // Cross-process Forget + Re-save with same-length key.
-    await processB.clear()
-    await processB.save('sk-rotated-003')
-    expect(await processA.read()).toBe('sk-rotated-003')
-
-    // Cross-process replacement with foreign ciphertext must reject rather than returning the old cached key.
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-    writeFileSync(
-      processA.envelopeFile().path,
-      `orca-deepseek-api-key:v1:encrypted:${Buffer.from('other-app-seal', 'utf8').toString('base64')}`,
-      'utf8'
-    )
-    await expect(processA.read()).rejects.toThrow('DeepSeek API key could not be decrypted')
-    await expect(processA.read()).rejects.toThrow('DeepSeek API key could not be decrypted')
-    errorSpy.mockRestore()
+  it('reads a legacy plaintext envelope and seals its replacement', async () => {
+    const store = createStoreInstance()
+    await store.save('initial')
+    writeFileSync(store.envelopeFile().path, 'orca-deepseek-api-key:v1:plaintext:b2xk')
+    expect(await store.read()).toBe('old')
+    await store.save('new')
+    expect(await store.protection()).toBe('sealed')
+    expect(await store.read()).toBe('new')
   })
 })
