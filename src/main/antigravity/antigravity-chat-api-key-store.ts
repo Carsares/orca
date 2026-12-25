@@ -1,9 +1,10 @@
 // The Gemini API key a person pasted for Orca's Antigravity chat, sealed by the host's OS keyring.
 
+import { sealApiKey } from '../credentials/seal-api-key'
 import { mkdir, readFile, rm, stat } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { getSecretStore } from '../../shared/secure-storage/secret-store'
-import { durableWriteTempPath, writeFileDurable } from '../filesystem/durable-file-write'
+import { durableWriteTempPath, writeFileDurableIfCurrent } from '../filesystem/durable-file-write'
 import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
 import { ANTIGRAVITY_CHAT_HOME_FOLDER } from './antigravity-chat-home'
 
@@ -35,19 +36,20 @@ export async function saveAntigravityChatApiKey(apiKey: string): Promise<void> {
   if (!trimmed) {
     throw new Error('Enter a Gemini API key.')
   }
-  const store = getSecretStore()
-  // Never write the key unsealed or weakly sealed; the environment variable remains the alternative.
-  if (!store.isEncryptionAvailable() || store.describeProtectionGap() !== null) {
-    throw new Error(
-      "This host can't encrypt saved keys. Set GEMINI_API_KEY in your shell or in Antigravity's environment variables instead."
-    )
-  }
   const path = keyPath()
+  const { sealed, shouldPublish } = await sealApiKey(
+    path,
+    'Gemini',
+    trimmed,
+    (raw) => getSecretStore().decryptString(Buffer.from(raw.toString('utf8'), 'base64')),
+    { requireKeychain: true }
+  )
   await mkdir(dirname(path), { recursive: true, mode: 0o700 })
-  await writeFileDurable(
+  await writeFileDurableIfCurrent(
     durableWriteTempPath(path),
     path,
-    store.encryptString(trimmed).toString('base64'),
+    sealed.toString('base64'),
+    shouldPublish,
     0o600
   )
 }
