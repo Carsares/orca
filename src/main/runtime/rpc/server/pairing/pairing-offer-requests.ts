@@ -22,6 +22,7 @@ import type { RuntimeRpcPairing } from '../runtime-rpc-pairing'
 import {
   pairingUnavailable,
   RELAY_PAIRING_REQUEST_SUPERSEDED,
+  WS_BIND_HOST_LOOPBACK,
   type MobilePairingOffer,
   type MobilePairingOfferArgs,
   type MobilePairingOfferAvailable,
@@ -229,10 +230,25 @@ export async function createOwnerPairingOffer(
       qr: await renderServePairingQr(offer.pairingUrl)
     }
   }
+  let address = params.address
+  if (params.reach === 'this-computer') {
+    // A fixed listener may answer only on another loopback address, such as ::1.
+    const host = server.getNetworkExposureBindHost()
+    address ??= pinnedListenerAddress(host) === undefined ? WS_BIND_HOST_LOOPBACK : host
+    if (!servesThisComputerOnly(params.reach, address)) {
+      return pairingUnavailable(
+        'invalid_advertised_endpoint',
+        params.address === undefined
+          ? 'This Orca is bound to a network address. Use --address with a local forward or start Orca on loopback.'
+          : 'Use a loopback address such as 127.0.0.1 with --this-computer.'
+      )
+    }
+  }
   const offer = await requestRuntimePairingOffer(
     server,
     {
-      address: params.address,
+      address,
+      reach: params.reach,
       rotate: params.rotate,
       grants: params.grantDesktopControl ? ['desktop-control'] : [],
       createdByDeviceId
