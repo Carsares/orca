@@ -2737,6 +2737,10 @@
       "planChanged": "The uninstall plan changed. Review it and confirm again."
     },
     "notifications": {
+      "activeWorkerComplete": {
+        "label": "Selected worker completion",
+        "description": "Show a desktop alert when the worker in the selected chat or terminal finishes a turn, even if Orca is minimized."
+      },
       "claudeUsageLimit": {
         "label": "Claude usage near limit",
         "description": "The selected Claude account reaches {{session}}% of its 5-hour limit or {{weekly}}% of its weekly limit. Once per window.",

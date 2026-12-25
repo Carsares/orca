@@ -127,3 +127,46 @@ it('mutes a project on this desktop before any other desktop gate, and leaves ph
   ).toEqual({ delivered: true })
   expect(deliverNative).toHaveBeenCalledTimes(2)
 })
+
+it('a desktop-only worker burst leaves coordinator desktop, phone and tray alerts intact', () => {
+  const phone: string[] = []
+  let trayAttention = false
+  const service = createNotificationDeliveryService({
+    readNotificationSettings: () => ({
+      ...getDefaultNotificationSettings(),
+      mutedNotificationProjectKeys: ['local\0app']
+    }),
+    findActiveWindow: () => null,
+    isWindowVisible: () => false,
+    isAppFocused: () => false,
+    setTrayAttention: (attention) => {
+      trayAttention = attention
+    },
+    isNotificationSupported: () => true,
+    dispatchMobileNotification: (event) => {
+      if (event.type === 'notification' && event.notificationId) {
+        phone.push(event.notificationId)
+      }
+    },
+    readAuthorizationStatus: async () => 'authorized',
+    recordDeliveryOutcome: () => {},
+    deliverNative: () => ({ delivered: true }),
+    platform: 'linux',
+    now: () => 1
+  })
+  const done = { source: 'agent-task-complete', agentState: 'done', worktreeId: 'ws' } as const
+  expect(
+    service.dispatch({ ...done, desktopOnly: true, notificationProjectKey: 'local\0app' })
+  ).toEqual({ delivered: false, reason: 'project-muted' })
+  expect(service.dispatch({ ...done, notificationId: 'worker', desktopOnly: true })).toEqual({
+    delivered: true
+  })
+  expect(service.dispatch({ ...done, notificationId: 'worker-2', desktopOnly: true })).toEqual({
+    delivered: false,
+    reason: 'cooldown'
+  })
+  expect(trayAttention).toBe(false)
+  expect(service.dispatch({ ...done, notificationId: 'coordinator' })).toEqual({ delivered: true })
+  expect(phone).toEqual(['coordinator'])
+  expect(trayAttention).toBe(true)
+})

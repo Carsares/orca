@@ -13,6 +13,7 @@ export function getDefaultNotificationSettings(): NotificationSettings {
     mutedNotificationSourceIds: [],
     mutedNotificationProjectKeys: [],
     notifyHiddenWorkspaces: false,
+    notifyActiveWorkerComplete: false,
     dockUnreadBadge: false
   }
 }

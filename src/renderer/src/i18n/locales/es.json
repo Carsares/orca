@@ -1105,6 +1105,10 @@
           "memory": "memoria"
         }
       },
+      "activeWorkerComplete": {
+        "label": "Finalización del trabajador seleccionado",
+        "description": "Muestra una notificación de escritorio cuando el trabajador del chat o terminal seleccionado termina un turno, incluso si Orca está minimizado."
+      },
       "dockUnreadBadge": {
         "label": "Recuento de no leídos en el icono del Dock",
         "taskbarLabel": "Recuento de no leídos en el icono de la barra de tareas",

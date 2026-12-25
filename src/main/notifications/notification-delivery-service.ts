@@ -71,6 +71,7 @@ export function createNotificationDeliveryService(
   deps: NotificationDeliveryDependencies
 ): NotificationDeliveryService {
   const recentDesktopNotifications = new Map<string, number>()
+  const recentDesktopOnlyNotifications = new Map<string, number>()
   const recentMobileNotifications = new Map<string, number>()
 
   // Keyed news is announced once by its producer, so only its own repeat may collapse it.
@@ -83,20 +84,22 @@ export function createNotificationDeliveryService(
   // Unkeyed worktree events collapse across sources, but a pane waiting for input yields only to its own alerts.
   const reserveDesktopCooldown = (request: NotificationDispatchRequest): boolean => {
     const now = deps.now()
+    // Worker completions keep their own window, so a burst never collapses the coordinator's alert.
+    const recent = request.desktopOnly ? recentDesktopOnlyNotifications : recentDesktopNotifications
     const workspaceKey = dedupeKeyFor(request)
     if (request.attentionKey || !request.paneKey) {
-      return reserveNotificationCooldown(recentDesktopNotifications, workspaceKey, now)
+      return reserveNotificationCooldown(recent, workspaceKey, now)
     }
     const paneKey = JSON.stringify([workspaceKey, request.paneKey])
     const needsInput = isAgentNeedsInputAlert(request.source, request.agentState)
     const cooldownKey = needsInput ? paneKey : workspaceKey
-    if (!reserveNotificationCooldown(recentDesktopNotifications, cooldownKey, now)) {
+    if (!reserveNotificationCooldown(recent, cooldownKey, now)) {
       return false
     }
     // Restart both windows so this pane's bell cannot repeat the alert.
     for (const key of [workspaceKey, paneKey]) {
-      recentDesktopNotifications.delete(key)
-      recentDesktopNotifications.set(key, now)
+      recent.delete(key)
+      recent.set(key, now)
     }
     return true
   }
@@ -154,7 +157,10 @@ export function createNotificationDeliveryService(
         return { delivered: false, reason: 'quiet-bot-reply' }
       }
       // Desktop gates must not suppress tray attention.
-      if (request.source === 'agent-task-complete' || request.source === 'terminal-bell') {
+      if (
+        !request.desktopOnly &&
+        (request.source === 'agent-task-complete' || request.source === 'terminal-bell')
+      ) {
         // Linux reports a window on another virtual desktop as visible, so focus decides there.
         const awayFromApp = deps.platform === 'linux' && !deps.isAppFocused()
         if (awayFromApp || !deps.isWindowVisible(deps.findActiveWindow(request))) {
@@ -202,6 +208,7 @@ export function createNotificationDeliveryService(
       // Desktop focus need not silence phones; execution hosts retire their own delivered alerts.
       // A viewed prompt the user already read alerts only this desktop, never phones.
       if (
+        !request.desktopOnly &&
         !request.mobileDeliveredByHost &&
         !alreadyRead &&
         deps.dispatchMobileNotification &&
@@ -259,17 +266,14 @@ export function createNotificationDeliveryService(
         }
       }
 
-      if (!desktopAllowed || hostMuted || projectMuted) {
-        return {
-          delivered: false,
-          reason: !settings.enabled
-            ? 'disabled'
-            : hostMuted
-              ? 'host-muted'
-              : projectMuted
-                ? 'project-muted'
-                : 'source-disabled'
-        }
+      if (!settings.enabled) {
+        return { delivered: false, reason: 'disabled' }
+      }
+      if (hostMuted || projectMuted) {
+        return { delivered: false, reason: hostMuted ? 'host-muted' : 'project-muted' }
+      }
+      if (!desktopAllowed) {
+        return { delivered: false, reason: 'source-disabled' }
       }
 
       const browserWindow = deps.findActiveWindow(request)

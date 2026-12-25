@@ -39,6 +39,7 @@ const TEST_NOTIFICATION_SETTINGS: NotificationSettings = {
   mutedNotificationSourceIds: [],
   mutedNotificationProjectKeys: [],
   notifyHiddenWorkspaces: true,
+  notifyActiveWorkerComplete: false,
   dockUnreadBadge: true
 }
 
