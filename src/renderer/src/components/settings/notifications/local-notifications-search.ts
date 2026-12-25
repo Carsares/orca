@@ -1,3 +1,4 @@
+import { CLAUDE_USAGE_LIMIT_NOTICE_PERCENT } from '../../../../../shared/agent-accounts/claude/claude-usage-limit-notice'
 import { translate } from '@/i18n/i18n'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import type { Translate } from '@/i18n/use-translate'
@@ -23,6 +24,19 @@ const getLocalNotificationsCatalog = createLocalizedCatalog((): SettingsSearchEn
       ...translateSearchKeyword('auto.components.settings.notifications.search.remote', 'remote'),
       ...translateSearchKeyword('auto.components.settings.notifications.search.ssh', 'ssh'),
       ...translateSearchKeyword('auto.components.settings.notifications.search.mute', 'mute')
+    ]
+  },
+  {
+    title: translate('settings.notifications.claudeUsageLimit.label', 'Claude usage near limit'),
+    description: translate(
+      'settings.notifications.claudeUsageLimit.description',
+      'The selected Claude account reaches {{session}}% of its 5-hour limit or {{weekly}}% of its weekly limit. Once per window.',
+      CLAUDE_USAGE_LIMIT_NOTICE_PERCENT
+    ),
+    keywords: [
+      ...translateSearchKeyword('settings.notifications.claudeUsageLimit.search.claude', 'claude'),
+      ...translateSearchKeyword('settings.notifications.claudeUsageLimit.search.usage', 'usage'),
+      ...translateSearchKeyword('settings.notifications.claudeUsageLimit.search.limit', 'limit')
     ]
   },
   createHiddenWorkspacesSearchEntry(),

@@ -1,3 +1,4 @@
+import { createClaudeUsageLimitNotices } from '../../claude-accounts/claude-usage-limit-notice'
 import {
   desktopWorkspaceSleepPlatform,
   installDesktopWorkspaceVmWaker
@@ -235,6 +236,11 @@ export function configureRuntimeServices(
     getSettings: () => store.getSettings()
   })
   runtime.setAccountServices({ claudeAccounts, codexAccounts, rateLimits })
+  const claudeUsageLimitNotices = createClaudeUsageLimitNotices({
+    settings: () => store.getSettings(),
+    notify: (notice) => runtime.dispatchOwnerNotice(notice, store.getSettings().notifications)
+  })
+  rateLimits.onStateChange(({ rateLimits: state }) => claudeUsageLimitNotices(state))
   installWslOrcadAccountShim(store)
   runtime.setCommitMessageAgentEnvironmentResolvers({
     // Resolve every Codex launch through runtime-home, including default-account hooks/auth.

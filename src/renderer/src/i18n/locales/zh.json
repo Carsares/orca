@@ -1085,6 +1085,15 @@
           "badge": "角标",
           "unread": "未读"
         }
+      },
+      "claudeUsageLimit": {
+        "label": "Claude 用量接近上限",
+        "description": "所选 Claude 账号的 5 小时用量达到上限的 {{session}}% 或每周用量达到上限的 {{weekly}}% 时提醒。每个周期提醒一次。",
+        "search": {
+          "claude": "claude",
+          "usage": "用量",
+          "limit": "上限"
+        }
       }
     },
     "general": {
@@ -16148,11 +16157,11 @@
             "a1f2c8d901": "查看"
           },
           "SourceControl": {
+            "1406954883": "清除所有笔记...",
             "memberPushSkipped": "已在本地提交。另一项操作正在进行，请在操作完成后推送",
             "memberReviewChanged": "仓库已发生变化。请刷新并检查更改后重试",
             "incompleteTaskIndex": "源代码控制无法显示所有更改。请缩小更改范围并刷新，然后再提交",
             "createPrIntentReviewStaged": "请检查已暂存的更改，然后重试“创建 PR”",
-            "1406954883": "清除所有笔记...",
             "conflictsSection": "冲突",
             "cc05b2d088": "在文件资源管理器中打开",
             "03194cfff4": "本地会话状态源自你在此处打开的冲突",
@@ -28329,7 +28338,15 @@
       "personalOrganization": "个人",
       "signedInAsOther": "当前登录的是 {{value0}}。请重新登录以使用此账户",
       "signedInAsOtherInfo": "需要注意 · 当前登录的是 {{value0}}",
-      "signedInAsOtherShort": "当前登录的是 {{value0}}"
+      "signedInAsOtherShort": "当前登录的是 {{value0}}",
+      "usageLimitNotice": {
+        "session": "5 小时",
+        "weekly": "每周",
+        "fableWeekly": "Fable 每周",
+        "title": "Claude 用量接近上限",
+        "bodyWithReset": "你的 Claude 账号已使用 {{window}} 配额的 {{percent}}%。重置时间为 {{reset}}。",
+        "body": "你的 Claude 账号已使用 {{window}} 配额的 {{percent}}%。"
+      }
     },
     "codex": {
       "usageSignInLabel": "已退出登录",
