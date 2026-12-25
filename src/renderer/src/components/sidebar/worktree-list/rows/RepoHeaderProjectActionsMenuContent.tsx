@@ -35,6 +35,7 @@ import {
 import { getProjectGroupMoveTargetHosts } from '@/store/project-groups/project-group-owner-routing'
 import { setProjectHidden } from '../../hidden-projects/set-project-hidden'
 import { ProjectGroupMoveTargetName } from './ProjectGroupMoveTargetName'
+import { ProjectNotificationMuteMenuItem } from './RepoHeaderNotificationMute'
 import { stopRepoHeaderMenuEvent } from './header-event-guards'
 import type { RepoHeaderProjectActions } from './repo-header-project-actions'
 import {
@@ -150,6 +151,7 @@ export function RepoHeaderProjectActionsMenuContent({
       <WslMoveProjectMenuItem repo={repo} />
       <RepoHeaderWindowMenuItems resolvedEntries={resolvedWindowEntries} />
       <DropdownMenuSeparator />
+      <ProjectNotificationMuteMenuItem repo={repo} hostRepos={hostRepos} />
       <DropdownMenuItem
         onSelect={() =>
           void setProjectHidden(hostRepos ? [...hostRepos.values()] : [repo], true, label)
