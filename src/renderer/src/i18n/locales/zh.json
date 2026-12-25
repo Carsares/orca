@@ -185,7 +185,17 @@
         "increase": "增大字体大小"
       },
       "manageSessions": {
-        "degraded": "退出 Orca 时，新建的本地 Shell 会话将结束。请重启守护进程，让终端会话在退出 Orca 后仍能继续运行。"
+        "degraded": "退出 Orca 时，新建的本地 Shell 会话将结束。请重启守护进程，让终端会话在退出 Orca 后仍能继续运行。",
+        "currentHost": "当前终端主机上的会话",
+        "hostStarted": "主机启动于 {{when}}",
+        "olderHosts": "更新前保留的旧终端主机上的会话",
+        "olderHostsRemaining": "旧主机上的部分会话可能仍在运行。",
+        "olderHostsStopFailed": "无法停止旧主机上的会话。",
+        "olderHostsStopped": "已停止旧主机上的所有会话。",
+        "stopAll": "全部停止",
+        "stopAllOlderHosts": "停止旧主机上的所有会话",
+        "stopOlderHostsDescription": "强制退出旧终端主机上列出的所有会话及其智能体，包括标签页仍打开的会话。未保存的工作将丢失，此操作无法撤销。",
+        "stopOlderHostsTitle": "停止旧主机上的所有会话？"
       }
     },
     "appearance": {
@@ -1264,7 +1274,13 @@
         "keywordSsh": "ssh"
       },
       "diffEncodingKeywordGbk": "GBK",
-      "diffEncodingKeywordGb18030": "GB18030"
+      "diffEncodingKeywordGb18030": "GB18030",
+      "ambiguousCharactersTitle": "突出显示易混淆字符",
+      "ambiguousCharactersDescription": "框出形似常用 ASCII 字符的字母，例如土耳其语的无点 i。Markdown 中不会显示边框。",
+      "ambiguousCharactersKeywordUnicode": "unicode",
+      "ambiguousCharactersKeywordAmbiguous": "歧义",
+      "ambiguousCharactersKeywordConfusable": "易混淆",
+      "ambiguousCharactersKeywordHighlight": "突出显示"
     },
     "openInApp": {
       "preset": {
@@ -2032,6 +2048,9 @@
         "remoteHostUnsupported": "请更新此主机上的 Orca 或设置 <baseUrlEnv>{{baseUrlEnv}}</baseUrlEnv> 以配置 Gitea 服务器 URL。",
         "loadFailed": "无法加载此主机保存的 Gitea 服务器 URL。",
         "retryLoad": "重试"
+      },
+      "azureDevOps": {
+        "selfHostedBaseUrlHint": "对于自托管的 Azure DevOps Server，还需设置 ORCA_AZURE_DEVOPS_API_BASE_URL。"
       }
     },
     "keepAwake": {
@@ -2432,6 +2451,27 @@
     "openIn": {
       "labelRequired": "请输入菜单标签以保存此应用。",
       "commandRequired": "请输入终端命令以保存此应用。"
+    },
+    "sidebarSections": {
+      "title": "侧边栏分区",
+      "hide": "隐藏此分区",
+      "customize": "自定义侧边栏",
+      "open": "侧边栏设置",
+      "intro": {
+        "title": "按需设置侧边栏",
+        "body": "仅显示常用分区，可选择项目、机器人或全新的线程视图。",
+        "notNow": "暂不",
+        "preview": "试试看",
+        "previewTitle": "选择分区",
+        "previewBody": "切换时侧边栏会实时更新。返回即可撤销更改。",
+        "failed": "无法保存侧边栏设置，请重试。",
+        "laterTitle": "已保留原有侧边栏布局",
+        "laterDescription": "你随时可以在“设置 › 外观”中显示或隐藏分区。",
+        "keptTitle": "已保存侧边栏分区",
+        "keptDescription": "你随时可以在“设置 › 外观”中更改分区。"
+      },
+      "description": "请至少保留一个可见分区。",
+      "botsUnavailable": "机器人已关闭。"
     }
   },
   "menu": {
@@ -3643,7 +3683,12 @@
           "antigravityCliTooOld": "获取 Antigravity 用量需要 agy {{minVersion}} 或更高版本（当前为 {{detectedVersion}}）。请更新 agy CLI，以在状态栏中显示配额。",
           "antigravityCliVersionUnreadable": "无法获取 Antigravity 用量，因为无法读取 agy CLI 版本。请将 agy 更新到 {{minVersion}} 或更高版本。",
           "antigravityUnifiedSessionCliTooOld": "当前统一会话需要 agy {{minVersion}} 或更高版本才能获取 Antigravity 用量（当前为 {{detectedVersion}}）。请运行 `agy update` 以显示准确配额。",
-          "zcodeAccountChanged": "刷新期间 ZCode Coding Plan 账户已更改"
+          "zcodeAccountChanged": "刷新期间 ZCode Coding Plan 账户已更改",
+          "copilotCachedGhSignedOut": "正在显示 Copilot CLI 缓存的用量。运行 `gh auth login` 登录以刷新。",
+          "copilotCachedGhMissing": "正在显示 Copilot CLI 缓存的用量。请安装 GitHub CLI 并登录以刷新。",
+          "copilotCachedGhMismatch": "正在显示 Copilot CLI 为 @{{copilotLogin}} 缓存的用量。GitHub CLI 当前登录账号为 @{{ghLogin}}。",
+          "copilotCachedRefreshFailed": "GitHub CLI 无法刷新 Copilot CLI 缓存的用量。",
+          "copilotCachedWslGhSetup": "正在显示 WSL（{{distro}}）中 Copilot CLI 缓存的用量。请在 Windows GitHub CLI 中以 @{{login}} 登录以刷新。"
         }
       },
       "ephemeralVm": {
@@ -5572,7 +5617,10 @@
             "532aea14ce": "取消",
             "767951265d": "创建工作树时出现问题",
             "cancelProvisioning": "取消",
-            "vmProvisioningLogEmpty": "正在等待环境模板输出…"
+            "vmProvisioningLogEmpty": "正在等待环境模板输出…",
+            "openInTerminal": "正在终端中打开 {{agent}}",
+            "queueInChat": "等待时可将消息加入队列。",
+            "switchToChat": "切换到聊天"
           },
           "PendingNativeChatCreation": {
             "sendBlockedFailed": "请重试创建工作树后再发送",
@@ -6792,6 +6840,11 @@
               "refresh": {
                 "label": "运行 Vibe 以刷新",
                 "message": "请在运行 Orca 的计算机上打开终端并运行 vibe，等它启动后再尝试获取用量。"
+              }
+            },
+            "copilot": {
+              "cached": {
+                "label": "缓存的用量"
               }
             }
           },
@@ -9630,7 +9683,9 @@
           "bd16d363ed": "Codex 账户",
           "4d274a02f0": "OpenCode Go 会话 Cookie",
           "4d41177f74": "MiniMax 会话 Cookie",
-          "109431f707": "OpenCode Go 工作区 ID"
+          "109431f707": "OpenCode Go 工作区 ID",
+          "d5267cce63": "）。仅有旧的身份验证 Cookie 还不够。OpenCode Go 通过网页验证身份，Windows 和 WSL 终端共享登录状态。",
+          "37b4b4a3f7": "__Host-console_session=…"
         },
         "AdvancedPane": {
           "40b29e0bf3": "重新启动",
@@ -11910,7 +11965,9 @@
             "weekly": "每周",
             "5h": "5 小时",
             "statusBarShowBothQuotasTitle": "同时显示两项配额",
-            "statusBarShowBothQuotasDescription": "在紧凑视图中显示会话和每周用量百分比，不再只显示最紧张的配额。"
+            "statusBarShowBothQuotasDescription": "在紧凑视图中显示会话和每周用量百分比，不再只显示最紧张的配额。",
+            "mistral": "mistral",
+            "vibe": "vibe"
           }
         },
         "auto": {
@@ -22873,7 +22930,8 @@
         "harnessSwitched": "已从 {{from}} 切换到 {{to}}",
         "changedFromCli": "已从命令行更改 · {{when}}",
         "changedInChat": "已在此聊天中更改 · {{when}}",
-        "changedAt": "已更改 · {{when}}"
+        "changedAt": "已更改 · {{when}}",
+        "dshSandboxKept": "保存此聊天时已启用 DeepSeek Harness 沙箱，命令和文件更改会先在沙箱中执行。开启完全访问权限后，Orca 会自动批准在沙箱外运行的请求。若要停用沙箱，请新建聊天。"
       },
       "providerFrame": {
         "byteCount_other": "{{count}} 字节",
@@ -24436,6 +24494,22 @@
       },
       "groupMember": {
         "sendInRoom": "请在群聊中发送消息。"
+      },
+      "piGoal": {
+        "label": "目标",
+        "statusLabel": "状态",
+        "objectiveLabel": "目标",
+        "usageLabel": "用量",
+        "tokenUsage": "{{used}} / {{budget}} 个令牌",
+        "status": {
+          "active": "进行中",
+          "continuation": "继续中",
+          "paused": "已暂停",
+          "resumed": "已恢复",
+          "cleared": "已清除",
+          "budgetLimited": "已达到预算上限",
+          "complete": "已达成"
+        }
       }
     },
     "tab": {
@@ -24716,7 +24790,13 @@
       },
       "paste": {
         "clipboardUnpastable": "无法粘贴复制的文件。请把它拖进终端试试"
-      }
+      },
+      "draftRestored": "已在聊天中恢复未发送的草稿",
+      "draftChanged": "窗格或草稿已更改。请重新打开菜单后重试。",
+      "restoreDraft": "恢复上一份聊天草稿",
+      "draftCopied": "已复制草稿文本和其中的文件引用",
+      "draftCopyFailed": "无法复制草稿",
+      "copyPreviousDraft": "复制上一份聊天草稿"
     },
     "onboarding": {
       "flow": {
@@ -26749,7 +26829,8 @@
       "passwordsUndecryptableCsvHint": "{{count}} 条已保存的密码无法解密。请从 {{browser}} 导出 CSV 文件后再导入。",
       "passwordsUndecryptableCsvHint_one": "{{count}} 条已保存的密码无法解密。请从 {{browser}} 导出 CSV 文件后再导入。",
       "passwordsUndecryptableCsvHint_other": "{{count}} 条已保存的密码无法解密。请从 {{browser}} 导出 CSV 文件后再导入。",
-      "passwordsUnsupportedBrowser": "无法直接从 {{browser}} 导入密码。"
+      "passwordsUnsupportedBrowser": "无法直接从 {{browser}} 导入密码。",
+      "detectFailed": "无法查找已安装的浏览器。"
     },
     "passkey": {
       "notice": {
@@ -26937,7 +27018,8 @@
       "botsOff": "侧边栏未显示 Bots，因此列表中没有此 bot",
       "botHidden": "此 bot 已暂停，并被 Bot 选项隐藏",
       "renameBotPage": "bot 或群组的页面不是工作树。要重命名，请使用其行菜单中的“重命名”",
-      "renameUnlisted": "此工作区当前未列在侧边栏中，因此无法在那里重命名"
+      "renameUnlisted": "此工作区当前未列在侧边栏中，因此无法在那里重命名",
+      "projectsHidden": "显示“项目”以查看此工作区"
     },
     "wslMoved": {
       "movedToHost": "已移至 {{distro}} 主机",
@@ -27169,7 +27251,8 @@
       "failed": "无法将工作区移至窗口。",
       "projectOpenFailed": "无法在新窗口中打开项目。",
       "moveBackFailed": "无法将项目移回主窗口。",
-      "thisComputer": "此电脑"
+      "thisComputer": "此电脑",
+      "andMore_one": "及另外 {{count}} 项"
     },
     "projectWindow": {
       "searchProject": "搜索 {{project}}",
@@ -27203,6 +27286,10 @@
       "madeWithCli": "使用 Orca CLI 创建",
       "stopPort": "停止",
       "stopNamedPort": "停止 {{name}}"
+    },
+    "workspaceDelete": {
+      "startFailed": "无法开始删除",
+      "startFailedDetail": "未删除任何内容，请重试。"
     }
   },
   "editor": {
@@ -27585,7 +27672,9 @@
         "stackRegistrationFailed": "PR 已创建，但 GitHub 无法将其添加到堆栈。请重试以完成堆栈注册"
       },
       "baseHeadTitleRequired": "必须提供基础分支、源分支和标题",
-      "baseAndTitleRequired": "必须提供基础分支和标题。"
+      "baseAndTitleRequired": "必须提供基础分支和标题。",
+      "authRequiredAzureDevOps": "Azure DevOps 尚未认证。请在此环境中设置 ORCA_AZURE_DEVOPS_TOKEN（自托管服务器还需设置 ORCA_AZURE_DEVOPS_API_BASE_URL）。",
+      "signInHintAzureDevOps": "设置 ORCA_AZURE_DEVOPS_TOKEN（自托管服务器还需设置 ORCA_AZURE_DEVOPS_API_BASE_URL）"
     },
     "model": {
       "auto": "自动",
@@ -28508,7 +28597,8 @@
         "dotenv": "来自 Vibe 的 .env 文件的 API 密钥",
         "keyring": "Vibe 保存在系统密钥环中的 API 密钥",
         "oidc": "通过浏览器登录 Vibe"
-      }
+      },
+      "title": "Mistral Vibe"
     }
   },
   "osDocumentOpen": {
@@ -28587,7 +28677,11 @@
       "turnOffAndStop": "关闭共享并停止服务器"
     },
     "paneMove": {
-      "failed": "无法将窗格移动到新选项卡"
+      "failed": "无法将窗格移动到新选项卡",
+      "pending": "正在移动窗格…已暂停输入。",
+      "toTabFailed": "无法将窗格移至此标签页。",
+      "unconfirmed": "Orca 无法确认窗格是否已移动。请检查标签页后再试。",
+      "draftsUnavailable": "Orca 加载已保存的聊天草稿后才能移动此窗格。"
     },
     "paneTopBanner": {
       "openNewTerminal": "打开新终端",
@@ -34004,7 +34098,12 @@
         "closeAnytime": "可随时关闭",
         "failedFor": "无法为 {{name}} 生成头像",
         "setupAgents": "请设置 Codex、Grok 或 Antigravity 以生成图片。",
-        "signInForPicture": "登录以生成头像"
+        "signInForPicture": "登录以生成头像",
+        "tryAgain": "重试",
+        "discard": "舍弃",
+        "unsaved": "新头像尚未保存：{{description}}",
+        "readyFor": "{{name}} 的新头像已就绪",
+        "checking": "检查中…"
       }
     },
     "section": {
