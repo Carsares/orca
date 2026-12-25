@@ -25,7 +25,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { readBots, subscribeToBotChanges } from '@/lib/bot-catalog-snapshot'
 import { botRefKey } from '@/lib/bot-hosts'
 import { readBotItemsSeenVersion, subscribeBotItemsSeen } from '@/lib/bot-items-seen'
-import { VIRTUALIZED_LIST_MIN_ROWS, VirtualizedList } from '@/components/ui/virtualized-list'
+import { VIRTUALIZED_LIST_MIN_ROWS } from '@/components/ui/virtualized-list'
 import { getFocusedAgentPaneKeyForWorktree } from '@/components/sidebar/workspace-card/activity/focused-agent-row-highlight'
 import type { ThreadReadFilter } from '../../../../../shared/agent-status/presentation/agents-view-thread-filters'
 import { useAllAgentPaneThreads } from '../threads/use-agent-pane-threads'
@@ -33,15 +33,20 @@ import { useActivityThreadActionBindings } from '../thread-list/use-activity-thr
 import type { AgentPaneThread } from '../threads/activity-thread-types'
 import type { Bot } from '../../../../../shared/bot-types'
 import { botOfWorkspace } from './activity-inbox-bot-workspace'
-import { keptItemLeft, withOpenedEntry } from './activity-inbox-opened'
+import { withOpenedEntry } from './activity-inbox-opened'
 import { agentEntriesOf, type AgentEntryCache } from './activity-inbox-agent-entries'
 import { ActivityInboxBotItemsReader, useActivityInboxBotSources } from './ActivityInboxBotRows'
-import { ActivityInboxEntryRow, type ActivityInboxEntry } from './activity-inbox-entries'
+import type { ActivityInboxEntry } from './activity-inbox-entries'
 import { ActivityInboxEmpty } from './ActivityInboxEmpty'
 import { ActivityInboxHeaderCount } from './ActivityInboxHeaderCount'
 import { ActivityInboxMarkAllRead } from './ActivityInboxMarkAllRead'
 import { ActivityInboxToolbar } from './ActivityInboxToolbar'
+import { ActivityInboxList, useActivityInboxGroups } from './ActivityInboxList'
 import { filterActivityInboxEntries } from './activity-inbox-filters'
+import {
+  displayedActivityInboxEntries,
+  pickableActivityInboxEntries
+} from './activity-inbox-grouping'
 import { ActivityInboxRowHandlersContext } from './ActivityInboxRowControls'
 import { useActivityInboxActions } from './use-activity-inbox-actions'
 import {
@@ -51,7 +56,6 @@ import {
   type ItemEntry
 } from './activity-inbox-bot-item-reads'
 import { holdActivityInboxOpen } from './activity-inbox-open'
-import { isActivityInboxEntryNews } from './activity-inbox-entry-state'
 import {
   createActivityInboxSelection,
   useActivityInboxPickedKeys
@@ -64,9 +68,6 @@ import { appStoreActions } from '@/store/actions'
 type OpenItem = { key: string; worktreeId: string | null; windowed: boolean }
 
 const NO_BOTS: readonly Bot[] = []
-// Title, two body lines and the context line; rows measure themselves once mounted.
-const ROW_HEIGHT_ESTIMATE_PX = 96
-const getActivityInboxRowKey = (entry: ActivityInboxEntry): string => entry.key
 
 /**
  * Agents waiting on you, bots' items in Needs you, access requests, and finished turns, in one list, newest
@@ -188,6 +189,9 @@ export default function ActivityInbox({
   // Kept in the store, like Unreads: the inbox unmounts whenever Activity closes, and reopening it keeps the filter.
   const statusFilter = useAppStoreKey('activityInboxStatusFilter')
   const setStatusFilter = appStoreActions.setActivityInboxStatusFilter
+  // Group by bot, kept in the store like the status filter; grouping off is the flat list as before.
+  const groupByBot = useAppStoreKey('activityInboxGroupByBot')
+  const setGroupByBot = appStoreActions.setActivityInboxGroupByBot
   const [searchQuery, setSearchQuery] = useState('')
   const setUnreadsOnly = useCallback(
     (on: boolean) => setReadFilter(on ? 'unread' : 'all'),
@@ -210,6 +214,10 @@ export default function ActivityInbox({
       }),
     [orderedEntries, unreadsOnly, openedKey, statusFilter, searchQuery]
   )
+  const { listRows, orderedKeys, collapsedGroups, onToggleGroup } = useActivityInboxGroups(
+    shownEntries,
+    groupByBot && botsEnabled
+  )
 
   // Crossing back to natural flow remounts the open reply and rereads it from the host.
   const windowed = shownEntries.length >= VIRTUALIZED_LIST_MIN_ROWS
@@ -218,10 +226,9 @@ export default function ActivityInbox({
   }
 
   const [selection] = useState(createActivityInboxSelection)
-  const pickableEntries = useMemo(
-    () => shownEntries.filter(isActivityInboxEntryNews),
-    [shownEntries]
-  )
+  // Picks and keys act on the rows as displayed: grouped order, collapsed groups hidden.
+  const displayedEntries = useMemo(() => displayedActivityInboxEntries(listRows), [listRows])
+  const pickableEntries = useMemo(() => pickableActivityInboxEntries(listRows), [listRows])
   useLayoutEffect(() => {
     selection.setPickable(pickableEntries.map((entry) => entry.key))
   }, [selection, pickableEntries])
@@ -254,7 +261,7 @@ export default function ActivityInbox({
   const hasUnread = threadActions.hasUnreadThreads || unreadItemRows.length > 0
 
   const actions = useActivityInboxActions({
-    shownEntries,
+    displayedEntries,
     itemsByBot,
     unreadItemRows,
     threadActions,
@@ -279,7 +286,6 @@ export default function ActivityInbox({
     setScrollElement(element)
   }, [])
   const listRef = useRef<HTMLDivElement | null>(null)
-  const orderedKeys = useMemo(() => shownEntries.map((entry) => entry.key), [shownEntries])
   const keyboard = useActivityInboxKeyboard({
     listRef,
     fallbackFocusRef: scrollRef,
@@ -317,39 +323,9 @@ export default function ActivityInbox({
     }
   )
   const closePopover = useCallback(() => setPopoverItem(null), [])
-  const firstRowKey = shownEntries[0]?.key ?? null
   // Under Unreads only the reply an item left under reads the bot's list for it; after that the inbox's own list tells.
   const keptPastReply =
     unreadsOnly && opened?.kind === 'item' && (popoverItemKey !== openedKey || opened.gone === true)
-  const renderRow = useCallback(
-    (entry: ActivityInboxEntry) => (
-      <ActivityInboxEntryRow
-        key={entry.key}
-        entry={entry}
-        isFirst={entry.key === firstRowKey}
-        selected={entry.key === selectedKey}
-        popoverOpen={entry.key === popoverItemKey}
-        keptLeft={
-          entry.kind === 'item' && entry.gone && keptPastReply ? keptItemLeft(entry) : undefined
-        }
-        onPopoverOpenChange={handlePopoverOpenChange}
-        onClosePopover={closePopover}
-        onOpened={keyboard.onOpened}
-        onOpenThread={threadActions.selectThread}
-      />
-    ),
-    [
-      firstRowKey,
-      selectedKey,
-      popoverItemKey,
-      keptPastReply,
-      handlePopoverOpenChange,
-      closePopover,
-      keyboard.onOpened,
-      threadActions.selectThread
-    ]
-  )
-
   const bulk = useCallback(
     (action: Parameters<typeof actions.bulk>[0]) => {
       actions.bulk(action)
@@ -388,6 +364,8 @@ export default function ActivityInbox({
           pickedHasClearable={actions.hasClearable(pickedEntries)}
           unreadsOnly={unreadsOnly}
           onUnreadsOnlyChange={setUnreadsOnly}
+          groupByBot={groupByBot}
+          onGroupByBotChange={botsEnabled ? setGroupByBot : undefined}
           statusFilter={statusFilter}
           onStatusFilterChange={setStatusFilter}
           searchQuery={searchQuery}
@@ -405,28 +383,27 @@ export default function ActivityInbox({
       >
         {shownEntries.length > 0 ? (
           <ActivityInboxRowHandlersContext.Provider value={actions.rowHandlers}>
-            <div
-              ref={listRef}
-              role="list"
-              aria-label={t('appRail.activity', 'Activity')}
-              data-picking={pickedEntries.length > 0 ? 'true' : undefined}
-              className="group/inbox isolate"
-              onMouseDownCapture={unreadsOnly ? keyboard.onClickCapture : undefined}
+            <ActivityInboxList
+              listRows={listRows}
+              collapsedGroups={collapsedGroups}
+              onToggleGroup={onToggleGroup}
+              selectedKey={selectedKey}
+              popoverItemKey={popoverItemKey}
+              keptPastReply={keptPastReply}
+              minimumRows={unreadsOnly && popoverItem?.windowed ? 1 : undefined}
+              activeRowKey={popoverItemKey ?? keyboard.focusedKey ?? undefined}
+              picking={pickedEntries.length > 0}
+              scrollElement={scrollElement}
+              listRef={listRef}
+              listLabel={t('appRail.activity', 'Activity')}
               onClickCapture={unreadsOnly ? keyboard.onClickCapture : undefined}
               onKeyDown={keyboard.onKeyDown}
               onFocus={keyboard.onFocus}
-            >
-              <VirtualizedList
-                rows={shownEntries}
-                minimumRows={unreadsOnly && popoverItem?.windowed ? 1 : undefined}
-                getRowKey={getActivityInboxRowKey}
-                renderRow={renderRow}
-                scrollElement={scrollElement}
-                estimateRowHeightPx={ROW_HEIGHT_ESTIMATE_PX}
-                activeRowKey={popoverItemKey ?? keyboard.focusedKey ?? undefined}
-                revealActiveRowOnKeyChangeOnly
-              />
-            </div>
+              onPopoverOpenChange={handlePopoverOpenChange}
+              onClosePopover={closePopover}
+              onOpened={keyboard.onOpened}
+              onOpenThread={threadActions.selectThread}
+            />
           </ActivityInboxRowHandlersContext.Provider>
         ) : itemsPending ? null : (
           <ActivityInboxEmpty
