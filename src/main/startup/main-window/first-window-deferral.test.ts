@@ -4,7 +4,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const electronApp = new EventEmitter()
 
 vi.mock('electron', () => ({ app: electronApp }))
-vi.mock('../../browser/hidden-helper-window', () => ({ isHiddenHelperContents: () => false }))
+vi.mock('../../browser/hidden-helper-window', () => ({
+  isHiddenHelperContents: (contents: { hidden?: boolean }) => contents.hidden === true
+}))
+
+function openWindow(webContents: { hidden?: boolean } = {}): EventEmitter {
+  const window = Object.assign(new EventEmitter(), { webContents })
+  electronApp.emit('browser-window-created', {}, window)
+  return window
+}
 
 describe('runAfterFirstWindowShown', () => {
   beforeEach(() => {
@@ -29,8 +37,7 @@ describe('runAfterFirstWindowShown', () => {
     for (const name of ['a', 'b', 'c']) {
       runAfterFirstWindowShown(() => ranAt.push([name, turn]), 60_000)
     }
-    const window = Object.assign(new EventEmitter(), { webContents: {} })
-    electronApp.emit('browser-window-created', {}, window)
+    const window = openWindow()
     setImmediate(countTurns)
     window.emit('ready-to-show')
     expect(ranAt).toEqual([])
@@ -58,5 +65,64 @@ describe('runAfterFirstWindowShown', () => {
     await vi.advanceTimersByTimeAsync(20)
     expect(ran).toEqual(['a', 'c'])
     warn.mockRestore()
+  })
+  it('shares one listener per window among many tasks and runs them in order past a failure', async () => {
+    const { runAfterFirstWindowShown } = await import('./first-window-deferral')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const ran: number[] = []
+    for (let index = 0; index < 20; index += 1) {
+      runAfterFirstWindowShown(() => {
+        ran.push(index)
+        if (index === 3) {
+          throw new Error('boom')
+        }
+      }, 60_000)
+    }
+    expect(electronApp.listenerCount('browser-window-created')).toBe(1)
+
+    const window = openWindow()
+    runAfterFirstWindowShown(() => ran.push(20), 60_000)
+    expect(window.listenerCount('ready-to-show')).toBe(1)
+    expect(window.listenerCount('closed')).toBe(1)
+
+    window.emit('ready-to-show')
+    expect(window.listenerCount('closed')).toBe(0)
+    await vi.waitFor(() => expect(ran).toHaveLength(21))
+    expect(ran).toEqual(Array.from({ length: 21 }, (_, index) => index))
+    expect(warn).toHaveBeenCalledTimes(1)
+    warn.mockRestore()
+  })
+
+  it('moves waiting tasks to the next window when one closes before it shows', async () => {
+    const { runAfterFirstWindowShown } = await import('./first-window-deferral')
+    const ran: string[] = []
+    runAfterFirstWindowShown(() => ran.push('a'), 60_000)
+
+    const closed = openWindow()
+    closed.emit('closed')
+    expect(closed.listenerCount('ready-to-show')).toBe(0)
+
+    const helper = openWindow({ hidden: true })
+    expect(helper.listenerCount('ready-to-show')).toBe(0)
+
+    const next = openWindow()
+    expect(next.listenerCount('ready-to-show')).toBe(1)
+    next.emit('ready-to-show')
+    await vi.waitFor(() => expect(ran).toEqual(['a']))
+    expect(electronApp.listenerCount('browser-window-created')).toBe(0)
+  })
+
+  it('runs a task once when its fallback fires before the window shows', async () => {
+    const { runAfterFirstWindowShown } = await import('./first-window-deferral')
+    vi.useFakeTimers()
+    const ran: string[] = []
+    runAfterFirstWindowShown(() => ran.push('early'), 5)
+    runAfterFirstWindowShown(() => ran.push('late'), 60_000)
+    const window = openWindow()
+    await vi.advanceTimersByTimeAsync(10)
+    expect(ran).toEqual(['early'])
+    window.emit('ready-to-show')
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(ran).toEqual(['early', 'late'])
   })
 })
